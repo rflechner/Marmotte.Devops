@@ -22,14 +22,24 @@ public class PathInfoTests
         Assert.Equal(Path.Combine("src", "a.cs"), result.Value);
     }
 
-    [Theory]
-    [InlineData("/**")]
-    [InlineData(@"\**")]
-    public void Slash_leading_separator_of_the_right_hand_side_only_separates(string right)
+    [Fact]
+    public void Slash_leading_separator_of_the_right_hand_side_only_separates()
     {
         PathInfo left = Path.GetTempPath();
 
-        PathInfo result = left / right;
+        PathInfo result = left / "/**";
+
+        Assert.Equal(new PathInfo(Path.Combine(Path.GetTempPath(), "**")), result);
+    }
+
+    [Fact]
+    public void Slash_leading_backslash_of_the_right_hand_side_only_separates_on_Windows()
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "A backslash is a separator only on Windows; elsewhere it is a valid file name character.");
+
+        PathInfo left = Path.GetTempPath();
+
+        PathInfo result = left / @"\**";
 
         Assert.Equal(new PathInfo(Path.Combine(Path.GetTempPath(), "**")), result);
     }
