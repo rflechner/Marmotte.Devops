@@ -1,0 +1,18 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>A minimalist C# DSL for scripting builds with .NET file-based apps.</Description>
+        <RepositoryUrl>https://github.com/rflechner/Marmotte.Devops</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="LibGit2Sharp" />
+        <PackageReference Include="Spectre.Console" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Marmotte.Devops.Build.Tests" />
+    </ItemGroup>
+
+</Project>

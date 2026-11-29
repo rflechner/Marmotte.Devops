@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-// Generates src/Marmotte.Build/Dotnet/Dotnet.<Group>.cs from the help of the installed .NET SDK and Specs.cs.
+// Generates src/Marmotte.Devops/DotnetCli/Dotnet.<Group>.cs from the help of the installed .NET SDK and Specs.cs.
 // Usage: dotnet run tools/generate-dotnet/Generate.cs [-- [--help-dir DIR] [--no-dump] [--output DIR]]
 // See README.md next to this file.
 #:include "Specs.cs"
@@ -11,7 +11,7 @@ using System.Text.RegularExpressions;
 var repository = Path.GetFullPath(Path.Combine(Generator.Directory(), "..", ".."));
 string? helpDir = null;
 var dump = true;
-var output = Path.Combine(repository, "src", "Marmotte.Build", "Dotnet");
+var output = Path.Combine(repository, "src", "Marmotte.Devops", "DotnetCli");
 
 for (var i = 0; i < args.Length; i++)
 {
@@ -32,7 +32,7 @@ for (var i = 0; i < args.Length; i++)
 
                   --help-dir DIR  where to write (or read, with --no-dump) the help dumps; a temporary directory by default
                   --no-dump       reuse the help dumps of --help-dir instead of running dotnet
-                  --output DIR    the directory of the generated files; src/Marmotte.Build/Dotnet by default
+                  --output DIR    the directory of the generated files; src/Marmotte.Devops/DotnetCli by default
                 """);
             return args[i] is "-h" or "--help" ? 0 : 1;
     }
@@ -395,13 +395,14 @@ static class Generator
                                     + (required.Count > 0 ? " with the arguments above" : "")
                                     + ". When omitted, the options are used as they are.", indent, " name=\"configure\""));
         lines.AddRange(Doc("param", "The directory to run in, or <see langword=\"null\"/> for the current directory.", indent, " name=\"workingDirectory\""));
-        parameters.AddRange([$"Func<{record}, {record}>? configure = null", "PathInfo? workingDirectory = null"]);
+        lines.AddRange(Doc("param", "Kills the dotnet process and its child processes when canceled.", indent, " name=\"cancellationToken\""));
+        parameters.AddRange([$"Func<{record}, {record}>? configure = null", "PathInfo? workingDirectory = null", "CancellationToken cancellationToken = default"]);
         var defaults = $"{record}.Default" + (assignments.Count > 0 ? $" with {{ {string.Join(", ", assignments)} }}" : "");
         var tokens = string.Join(", ", command.Tokens.Select(token => $"\"{token}\""));
         var sub = string.Join(", ", command.Sub.Select(token => $"\"{token}\""));
-        lines.Add($"{indent}public static Shell.ShellExecuteResult {command.Method}(");
+        lines.Add($"{indent}public static Task<Shell.ShellExecuteResult> {command.Method}Async(");
         lines.AddRange(parameters.Select((parameter, i) => $"{indent}    {parameter}{(i < parameters.Count - 1 ? "," : ")")}"));
-        lines.Add($"{indent}    => RunCommand([{tokens}], [{sub}], {defaults}, configure, workingDirectory);");
+        lines.Add($"{indent}    => RunCommandAsync([{tokens}], [{sub}], {defaults}, configure, workingDirectory, cancellationToken);");
         lines.Add("");
 
         var inner = indent + "    ";
@@ -448,7 +449,7 @@ static class Generator
         ];
         if (usesImmutable)
             output.AddRange(["using System.Collections.Immutable;", ""]);
-        output.AddRange(["namespace Marmotte.Build;", "", "public static partial class Dotnet", "{"]);
+        output.AddRange(["namespace Marmotte.Devops.DotnetCli;", "", "public static partial class Dotnet", "{"]);
         if (group.Class is null)
         {
             output.AddRange(body);

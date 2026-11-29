@@ -2,29 +2,18 @@
 #:package Spectre.Console
 #:package LibGit2Sharp
 #:property PublishAot=false
-#:include "src/Marmotte.Build/Runtime.cs"
-#:include "src/Marmotte.Build/PathInfo.cs"
-#:include "src/Marmotte.Build/CommandOptions.cs"
-#:include "src/Marmotte.Build/Shell.cs"
-#:include "src/Marmotte.Build/Targets.cs"
-#:include "src/Marmotte.Build/Dotnet/MSBuildCommandOptions.cs"
-#:include "src/Marmotte.Build/Dotnet/Dotnet.cs"
-#:include "src/Marmotte.Build/Dotnet/Dotnet.Clean.cs"
-#:include "src/Marmotte.Build/Dotnet/Dotnet.Build.cs"
-#:include "src/Marmotte.Build/Dotnet/Dotnet.Restore.cs"
-#:include "src/Marmotte.Build/Dotnet/Dotnet.Test.cs"
-#:include "src/Marmotte.Build/Dotnet/Dotnet.Pack.cs"
-#:include "src/Marmotte.Build/Dotnet/Dotnet.NuGet.cs"
-#:include "src/Marmotte.Build/ContinuousIntegration/GitHubActions.cs"
-#:include "src/Marmotte.Build/VersionControl/Git.cs"
+#:project "src/Marmotte.Devops/Marmotte.Devops.csproj"
+#:project "src/Marmotte.Devops.Build/Marmotte.Devops.Build.csproj"
+#:project "src/Marmotte.Devops.Deploy/Marmotte.Devops.Deploy.csproj"
 
 using System.Collections.Immutable;
-using Marmotte.Build;
-using Marmotte.Build.ContinuousIntegration;
-using Marmotte.Build.VersionControl;
+using Marmotte.Devops;
+using Marmotte.Devops.VersionControl;
+using Marmotte.Devops.ContinuousIntegration;
+using Marmotte.Devops.DotnetCli;
 using Spectre.Console;
-using static Marmotte.Build.Shell;
-using static Marmotte.Build.Targets;
+using static Marmotte.Devops.Shell;
+using static Marmotte.Devops.Build.Targets;
 
 const string nugetSource = "https://nuget.pkg.github.com/rflechner/index.json";
 const string configuration = "Release";
@@ -59,7 +48,7 @@ else if (GitHubActions.RefType == "tag")
 
 PathInfo root = Runtime.GetScriptDirectory();
 var solution = root / "Marmotte.Devops.slnx";
-var project = root / "src" / "Marmotte.Build" / "Marmotte.Build.csproj";
+var project = root / "src" / "Marmotte.Devops.Build" / "Marmotte.Devops.Build.csproj";
 var packagesDirectory = root / "artefacts" / "nugets";
 
 AnsiConsole.Write(new FigletText("Marmotte.Devops").Color(Color.Green1));
@@ -67,46 +56,46 @@ AnsiConsole.Write(new FigletText("Marmotte.Devops").Color(Color.Green1));
 AnsiConsole.MarkupLine($"[blue]Current branch:[/] {Git.CurrentRepository.Branch}");
 AnsiConsole.MarkupLine($"[blue]Current tag:[/] {Git.CurrentRepository.LatestTag?.Name}");
 
-Target("Clean", () =>
+Target("Clean", cancellationToken =>
 {
     if (packagesDirectory.IsDirectory)
         Directory.Delete(packagesDirectory, recursive: true);
     Directory.CreateDirectory(packagesDirectory);
 
-    return Dotnet.Clean(o => o with
+    return Dotnet.CleanAsync(o => o with
     {
         Project = solution,
         Configuration = configuration,
         Properties = properties,
-    }, workingDirectory: root);
+    }, workingDirectory: root, cancellationToken);
 });
 
-Target("Restore", () => Dotnet.Restore(o => o with
+Target("Restore", cancellationToken => Dotnet.RestoreAsync(o => o with
 {
     Project = solution,
     Properties = properties,
-}, workingDirectory: root));
+}, workingDirectory: root, cancellationToken));
 
-Target("Build", ["Clean", "Restore"], () => Dotnet.Build(o => o with
+Target("Build", ["Clean", "Restore"], cancellationToken => Dotnet.BuildAsync(o => o with
 {
     Project = solution,
     Configuration = configuration,
     NoRestore = true,
     Properties = properties,
-}, workingDirectory: root));
+}, workingDirectory: root, cancellationToken));
 
-Target("Test", ["Build"], () => Dotnet.Test(o => o with
+Target("Test", ["Build"], cancellationToken => Dotnet.TestAsync(o => o with
 {
     Solution = solution,
     Configuration = configuration,
     NoBuild = true,
     NoRestore = true,
     Properties = properties,
-}, workingDirectory: root));
+}, workingDirectory: root, cancellationToken));
 
-Target("Pack", ["Test"], () =>
+Target("Pack", ["Test"], async cancellationToken =>
 {
-    Dotnet.Pack(o => o with
+    (await Dotnet.PackAsync(o => o with
     {
         Project = project,
         Configuration = configuration,
@@ -114,7 +103,7 @@ Target("Pack", ["Test"], () =>
         NoRestore = true,
         Output = packagesDirectory,
         Properties = properties,
-    }, workingDirectory: root).ThrowIfNotFailed();
+    }, workingDirectory: root, cancellationToken)).ThrowIfNotFailed();
 
     if (FindPackages().Length == 0)
         throw new InvalidOperationException($"No NuGet packages were produced in {packagesDirectory}.");
@@ -122,7 +111,7 @@ Target("Pack", ["Test"], () =>
     Console.WriteLine($"Packages created in {packagesDirectory}.");
 });
 
-Target("Publish", ["Pack"], () =>
+Target("Publish", ["Pack"], async cancellationToken =>
 {
     var githubToken = GitHubActions.GithubToken;
     if (string.IsNullOrWhiteSpace(githubToken))
@@ -133,12 +122,12 @@ Target("Publish", ["Pack"], () =>
     try
     {
         Environment.SetEnvironmentVariable("NUGET_API_KEY", githubToken);
-        Dotnet.NuGet.Push(FindPackages(), o => o with
+        (await Dotnet.NuGet.PushAsync(FindPackages(), o => o with
         {
             Source = nugetSource,
             SkipDuplicate = true,
             NoSymbols = true,
-        }, workingDirectory: root).ThrowIfNotFailed();
+        }, workingDirectory: root, cancellationToken)).ThrowIfNotFailed();
     }
     finally
     {
@@ -146,7 +135,7 @@ Target("Publish", ["Pack"], () =>
     }
 }, when: () => args.Contains("--publish"));
 
-return RunTarget(args, defaultTarget: "Publish");
+return await RunTargetAsync(args, defaultTarget: "Publish");
 
 PathInfo[] FindPackages() => (packagesDirectory / "*.nupkg").GetChildren()
     .Where(path => path.IsFile && !path.Name.EndsWith(".symbols.nupkg", StringComparison.OrdinalIgnoreCase))

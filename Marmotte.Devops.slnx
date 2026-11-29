@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/docs/">
     <File Path="docs/images/README.md" />
+    <File Path="docs/ssh-deploy.md" />
     <File Path="docs/windows-remoting-poc.md" />
   </Folder>
   <Folder Name="/Solution Items/">
@@ -11,10 +12,11 @@
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Marmotte.Deploy.Windows/Marmotte.Deploy.Windows.csproj" />
-    <Project Path="src/Marmotte.Deploy/Marmotte.Deploy.csproj" />
-    <Project Path="src\Marmotte.Build\Marmotte.Build.csproj" />
+    <Project Path="src/Marmotte.Devops.Build/Marmotte.Devops.Build.csproj" />
+    <Project Path="src/Marmotte.Devops.Deploy/Marmotte.Devops.Deploy.csproj" />
+    <Project Path="src/Marmotte.Devops/Marmotte.Devops.csproj" />
   </Folder>
   <Folder Name="/tests/">
-    <Project Path="tests\Marmotte.Build.Tests\Marmotte.Build.Tests.csproj" />
+    <Project Path="tests/Marmotte.Devops.Build.Tests/Marmotte.Devops.Build.Tests.csproj" />
   </Folder>
 </Solution>

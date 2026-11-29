@@ -1,6 +1,6 @@
 # generate-dotnet
 
-Generates the typed `Dotnet` API (`src/Marmotte.Build/Dotnet/Dotnet.<Group>.cs`) for the Build component of [Marmotte.Devops](../../README.md) from the help of the installed .NET SDK.
+Generates the typed `Dotnet` API (`src/Marmotte.Devops/DotnetCli/Dotnet.<Group>.cs`) for the Build component of [Marmotte.Devops](../../README.md) from the help of the installed .NET SDK.
 
 It is a [file-based app](https://learn.microsoft.com/dotnet/core/sdk/file-based-apps): run it after installing a new
 SDK, to pick up new commands and options:
@@ -50,4 +50,4 @@ Pass them after `--`, such as `dotnet run tools/generate-dotnet/Generate.cs -- -
 
 - `--help-dir DIR` keeps the help dumps in `DIR`, to compare two SDK versions for example.
 - `--no-dump` reuses the dumps of `--help-dir` instead of running `dotnet`.
-- `--output DIR` writes the generated files to `DIR` instead of `src/Marmotte.Build/Dotnet`.
+- `--output DIR` writes the generated files to `DIR` instead of `src/Marmotte.Devops/DotnetCli`.

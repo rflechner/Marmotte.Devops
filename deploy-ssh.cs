@@ -1,16 +1,17 @@
 #!/usr/bin/env dotnet
 #:package Spectre.Console
 #:property PublishAot=false
-#:include "src/Marmotte.Build/Runtime.cs"
-#:include "src/Marmotte.Build/PathInfo.cs"
-#:include "src/Marmotte.Build/Shell.cs"
+#:project "src/Marmotte.Devops/Marmotte.Devops.csproj"
+#:project "src/Marmotte.Devops.Build/Marmotte.Devops.Build.csproj"
+#:project "src/Marmotte.Devops.Deploy/Marmotte.Devops.Deploy.csproj"
 
 // SSH deployment smoke test. Uses the OpenSSH client (ssh, scp) shipped with
 // Windows 10/11, Windows Server 2019+, Linux and macOS: no extra NuGet package.
 
-using Marmotte.Build;
+using Marmotte.Devops.Build;
+using Marmotte.Devops.Deploy;
 using Spectre.Console;
-using static Marmotte.Build.Shell;
+using static Marmotte.Devops.Shell;
 
 AnsiConsole.Write(new FigletText("Marmotte Deploy"));
 
@@ -58,6 +59,8 @@ string[] scpOptions = port is null ? options : [.. options, "-P", port];
 // names relative to a working directory instead of absolute paths.
 var localDirectory = Directory.CreateTempSubdirectory("marmotte-deploy-");
 
+await Ssh.OpenAsync(string.Empty, "localhost", identity: "");
+
 try
 {
     // Use a unique name so an existing remote file is never overwritten.
@@ -67,9 +70,9 @@ try
 
     File.WriteAllText(Path.Combine(localDirectory.FullName, "upload.txt"), payload);
 
-    Step("Remote computer name", Execute("ssh", [.. sshOptions, destination, "hostname"], null));
-    Step("Upload", Execute("scp", [.. scpOptions, "upload.txt", $"{destination}:{remoteFile}"], localDirectory.FullName));
-    Step("Download", Execute("scp", [.. scpOptions, $"{destination}:{remoteFile}", "download.txt"], localDirectory.FullName));
+    Step("Remote computer name", await ExecuteAsync("ssh", [.. sshOptions, destination, "hostname"], null));
+    Step("Upload", await ExecuteAsync("scp", [.. scpOptions, "upload.txt", $"{destination}:{remoteFile}"], localDirectory.FullName));
+    Step("Download", await ExecuteAsync("scp", [.. scpOptions, $"{destination}:{remoteFile}", "download.txt"], localDirectory.FullName));
 
     var actual = File.ReadAllText(Path.Combine(localDirectory.FullName, "download.txt"));
     if (!string.Equals(payload, actual, StringComparison.Ordinal))
