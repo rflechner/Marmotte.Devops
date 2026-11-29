@@ -6,46 +6,32 @@
 
 using System.Collections.Immutable;
 using Marmotte.Devops;
+using Marmotte.Devops.Build;
 using Marmotte.Devops.VersionControl;
 using Marmotte.Devops.ContinuousIntegration;
 using Marmotte.Devops.DotnetCli;
-using static Marmotte.Devops.Shell;
+using Spectre.Console;
 using static Marmotte.Devops.Build.Targets;
 
 const string nugetSource = "https://nuget.pkg.github.com/rflechner/index.json";
 const string configuration = "Release";
 var properties = ImmutableDictionary<string, string>.Empty;
 
-var versionIndex = Array.IndexOf(args, "--version");
-if (versionIndex >= 0)
-{
-    if (versionIndex + 1 >= args.Length || string.IsNullOrWhiteSpace(args[versionIndex + 1])
-        || args[versionIndex + 1].StartsWith('-'))
-    {
-        Console.Error.WriteLine("--version requires a NuGet version, such as 1.2.3 or 1.2.3-preview.1.");
-        return 1;
-    }
+var versionSuffix = AppVersion.GetVersionSuffixFromBranchName();
+var version = AppVersion.GetAppVersion("--version", versionSuffix, useGitTag: true);
 
-    properties = properties.SetItem("Version", args[versionIndex + 1]);
-}
-else if (GitHubActions.RefType == "tag")
-{
-    var version = GitHubActions.RefName;
-    if (version?.StartsWith('v') == true)
-        version = version[1..];
-
-    if (string.IsNullOrWhiteSpace(version))
-    {
-        Console.Error.WriteLine("GITHUB_REF_NAME must contain a NuGet version when GITHUB_REF_TYPE is tag.");
-        return 1;
-    }
-
+if (!string.IsNullOrWhiteSpace(version)) 
     properties = properties.SetItem("Version", version);
-}
 
 PathInfo root = Runtime.GetScriptDirectory();
 var solution = root / "Marmotte.Devops.slnx";
-var project = root / "src" / "Marmotte.Devops.Build" / "Marmotte.Devops.Build.csproj";
+
+PathInfo[] publishedProjects = [
+    root / "src" / "Marmotte.Devops" / "Marmotte.Devops.csproj",
+    root / "src" / "Marmotte.Devops.Build" / "Marmotte.Devops.Build.csproj",
+    root / "src" / "Marmotte.Devops.Deploy" / "Marmotte.Devops.Deploy.csproj",
+];
+
 var packagesDirectory = root / "artefacts" / "nugets";
 
 AnsiConsole.Write(new FigletText("Marmotte.Devops").Color(Color.Green1));
@@ -92,16 +78,19 @@ Target("Test", ["Build"], cancellationToken => Dotnet.Test(o => o with
 
 Target("Pack", ["Test"], async cancellationToken =>
 {
-    (await Dotnet.Pack(o => o with
+    foreach (var project in publishedProjects)
     {
-        Project = project,
-        Configuration = configuration,
-        NoBuild = true,
-        NoRestore = true,
-        Output = packagesDirectory,
-        Properties = properties,
-    }, workingDirectory: root, cancellationToken)).ThrowIfNotFailed();
-
+        await Dotnet.Pack(o => o with
+        {
+            Project = project,
+            Configuration = configuration,
+            NoBuild = true,
+            NoRestore = true,
+            Output = packagesDirectory,
+            Properties = properties,
+        }, workingDirectory: root, cancellationToken).ThrowIfNotFailedAsync();    
+    }
+    
     if (FindPackages().Length == 0)
         throw new InvalidOperationException($"No NuGet packages were produced in {packagesDirectory}.");
 

@@ -5,6 +5,7 @@
     <File Path="docs/windows-remoting-poc.md" />
   </Folder>
   <Folder Name="/Solution Items/">
+    <File Path=".github/workflows/publish-nuget.yml" />
     <File Path="build.cs" />
     <File Path="deploy-ssh.cs" />
     <File Path="deploy.cs" />

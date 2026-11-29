@@ -144,9 +144,12 @@ public static class Targets
     }
 
     /// <inheritdoc cref="Target(string, IReadOnlyList{string}, Func{Shell.ShellExecuteResult}, Func{bool})"/>
+    /// <param name="name">Name of the target.</param>
+    /// <param name="dependsOn">Targets this target depends on.</param>
     /// <param name="action">
     /// The command to run, which receives the build cancellation token. A failed or unstarted command fails the build.
     /// </param>
+    /// <param name="when">Condition to run the target.</param>
     public static void Target(string name, IReadOnlyList<string> dependsOn, Func<CancellationToken, Task<Shell.ShellExecuteResult>> action, Func<bool>? when = null)
     {
         ArgumentNullException.ThrowIfNull(action);
@@ -233,7 +236,7 @@ public static class Targets
                     continue;
                 }
 
-                AnsiConsole.MarkupLine($"[gold3]Running target {currentName}...[/]");
+                AnsiConsole.MarkupLine($"[yellow]Running target {currentName}...[/]");
                 if (current.Action is not null)
                     await current.Action(cancellationToken);
             }

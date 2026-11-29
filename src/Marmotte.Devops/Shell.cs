@@ -52,6 +52,20 @@ public static class Shell
         }
     }
     
+    public static async Task ThrowIfNotFailedAsync(this Task<ShellExecuteResult> resultTask)
+    {
+        var result = await resultTask;
+        if (result is ShellExecuteNotStarted notStarted)
+        {
+            throw new InvalidOperationException($"Could not start shell command: {notStarted.Command} - {notStarted.Reason}.");
+        }
+        
+        if (result is ShellExecuteFailure failure)
+        {
+            throw new InvalidOperationException($"Shell command failed with exit code {failure.ExitCode}.");
+        }
+    }
+    
     /// <summary>
     /// Executes the specified command with the provided arguments and waits for the process to exit.
     /// </summary>
@@ -204,7 +218,7 @@ public static class Shell
                     continue;
 
                 var output = new string(buffer, 0, count);
-                await writer.WriteAsync(output);
+                await writer.WriteAsync(output, cancellationToken);
 
                 if (onOutput(output) is InputTextOnExecuteInteractiveOutput input)
                 {
