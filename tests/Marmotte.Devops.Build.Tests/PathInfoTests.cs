@@ -22,14 +22,37 @@ public class PathInfoTests
         Assert.Equal(Path.Combine("src", "a.cs"), result.Value);
     }
 
-    [Fact]
-    public void Slash_absolute_right_hand_side_wins()
+    [Theory]
+    [InlineData("/**")]
+    [InlineData(@"\**")]
+    public void Slash_leading_separator_of_the_right_hand_side_only_separates(string right)
     {
-        string absolute = Path.GetTempPath();
+        PathInfo left = Path.GetTempPath();
 
-        PathInfo result = new PathInfo("relative") / new PathInfo(absolute);
+        PathInfo result = left / right;
 
-        Assert.Equal(new PathInfo(absolute), result);
+        Assert.Equal(new PathInfo(Path.Combine(Path.GetTempPath(), "**")), result);
+    }
+
+    [Fact]
+    public void Slash_rooted_right_hand_side_is_appended_on_every_platform()
+    {
+        PathInfo result = new PathInfo("src") / "/etc/app.json";
+
+        Assert.Equal(Path.Combine("src", "etc", "app.json"), result.Value);
+    }
+
+    [Theory]
+    [InlineData(@"C:\app")]
+    [InlineData("C:app")]
+    [InlineData(@"\\server\share")]
+    public void Slash_right_hand_side_with_a_drive_or_a_share_is_rejected(string right)
+    {
+        Assert.SkipUnless(OperatingSystem.IsWindows(), "Drives and shares only exist on Windows.");
+
+        var exception = Assert.Throws<ArgumentException>(() => new PathInfo("src") / right);
+
+        Assert.Contains(right, exception.Message);
     }
 
     [Fact]

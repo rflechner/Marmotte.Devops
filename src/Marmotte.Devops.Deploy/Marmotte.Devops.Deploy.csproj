@@ -9,4 +9,8 @@
       <ProjectReference Include="..\Marmotte.Devops\Marmotte.Devops.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <InternalsVisibleTo Include="Marmotte.Devops.Deploy.Tests" />
+    </ItemGroup>
+
 </Project>

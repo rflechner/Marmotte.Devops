@@ -32,7 +32,23 @@ if (identity is ['~', '/' or '\\', ..])
 var session = await Ssh.Open(string.Empty, hostname);
 var output = await session.TestConnection();
 
-Console.WriteLine(output);
+AnsiConsole.MarkupLine("[tan]Connection test result:[/]");
+AnsiConsole.WriteLine(output);
+
+
+var id = Guid.NewGuid().ToString("N");
+var remoteFile = $"marmotte-deploy-{id}.txt"; // Relative: resolved in the remote user's home directory.
+var payload = $"Hello from Marmotte Build! {id}";
+
+PathInfo localDirectory = Directory.CreateTempSubdirectory("marmotte-deploy-").FullName;
+var localUploadedFile = localDirectory / "upload.txt";
+File.WriteAllText(localUploadedFile, payload);
+
+var sourceFolder = localDirectory / "/**";
+
+AnsiConsole.MarkupLine($"[tan]Uploading folder {sourceFolder} to remote host:[/]");
+
+await session.Upload(sourceFolder, "d:\\marmotte-tests");
 
 // // BatchMode: never prompt (fail instead), so a missing key or an unknown host key
 // // is reported as an error rather than blocking an unattended deployment.

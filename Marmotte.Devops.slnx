@@ -18,5 +18,6 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/Marmotte.Devops.Build.Tests/Marmotte.Devops.Build.Tests.csproj" />
+    <Project Path="tests/Marmotte.Devops.Deploy.Tests/Marmotte.Devops.Deploy.Tests.csproj" />
   </Folder>
 </Solution>

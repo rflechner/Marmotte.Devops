@@ -42,5 +42,76 @@ public class SshSession(SshOptions options) : IRemoteSession
     {
         return Shell.Execute("ssh", [..options.ToSshCommandArgs(), command], workingDirectory: null, cancellationToken);
     }
-    
+
+    /// <inheritdoc/>
+    /// <remarks>
+    /// <para>
+    /// The remote directories are created with <c>sftp</c>, which works the same whatever the shell of the remote
+    /// host, Linux or Windows. The files are then copied with <c>scp</c>, one command per remote directory, split when
+    /// there are too many files for one command line.
+    /// </para>
+    /// <para>
+    /// <c>scp</c> runs in the local directory of the files, which are passed as relative paths: an absolute Windows
+    /// path such as <c>C:\app</c> would be read as a file on a host named <c>C</c>.
+    /// </para>
+    /// </remarks>
+    public async Task<Shell.ShellExecuteResult> Upload(PathInfo source, string remoteDirectory, CancellationToken cancellationToken = default)
+    {
+        var plan = ScpUploadPlan.Create(source, remoteDirectory);
+        if (plan.Batches.Count == 0)
+            return new Shell.ShellExecuteNotStarted("scp", $"No file matches {source}.");
+
+        var created = await CreateRemoteDirectories(plan.RemoteDirectories, cancellationToken);
+        if (created is not Shell.ShellExecuteSuccess)
+            return created;
+
+        var standardOutput = new StringBuilder();
+        var errorOutput = new StringBuilder();
+        foreach (var batch in plan.Batches)
+        {
+            var result = await Shell.Execute(
+                "scp",
+                [.. options.ToScpCommandArgs(), .. batch.LocalFiles, options.ToScpTarget(batch.RemoteDirectory + "/")],
+                plan.LocalDirectory,
+                cancellationToken);
+
+            if (result is not Shell.ShellExecuteSuccess success)
+                return result;
+
+            standardOutput.Append(success.StandardOutput);
+            errorOutput.Append(success.ErrorOutput);
+        }
+
+        return new Shell.ShellExecuteSuccess(0, standardOutput.ToString(), errorOutput.ToString());
+    }
+
+    /// <summary>
+    /// Creates the remote directories with an <c>sftp</c> batch of <c>-mkdir</c> commands: the leading <c>-</c>
+    /// ignores the error of a directory that already exists.
+    /// </summary>
+    private async Task<Shell.ShellExecuteResult> CreateRemoteDirectories(IReadOnlyList<string> directories, CancellationToken cancellationToken)
+    {
+        if (directories.Count == 0)
+            return new Shell.ShellExecuteSuccess(0, "", "");
+
+        var batchFile = Path.GetTempFileName();
+        try
+        {
+            await File.WriteAllLinesAsync(
+                batchFile,
+                directories.Select(directory => $"-mkdir \"{directory.Replace("\\", "\\\\").Replace("\"", "\\\"")}\""),
+                cancellationToken);
+
+            return await Shell.Execute(
+                "sftp",
+                [.. options.ToScpCommandArgs(), "-b", batchFile, options.FileTransferDestination],
+                workingDirectory: null,
+                cancellationToken);
+        }
+        finally
+        {
+            File.Delete(batchFile);
+        }
+    }
+
 }

@@ -35,12 +35,30 @@ public record PathInfo(string Value)
     public string Value { get; } = Normalize(Value);
 
     /// <summary>
-    /// Combines two paths using <see cref="Path.Combine(string, string)"/>.
-    /// If <paramref name="right"/> is absolute, it replaces <paramref name="left"/>:
-    /// <c>new PathInfo("src") / "/etc"</c> returns <c>/etc</c>.
+    /// Appends <paramref name="right"/> to <paramref name="left"/>, as a path inside it.
+    /// A leading separator of <paramref name="right"/> only separates the two paths, on every platform:
+    /// <c>new PathInfo("src") / "/**"</c> returns <c>src/**</c>, not the root <c>/**</c>.
     /// </summary>
+    /// <exception cref="ArgumentException">
+    /// <paramref name="right"/> has a drive or a share, such as <c>C:\app</c>: it cannot be inside
+    /// <paramref name="left"/>. Use it on its own instead.
+    /// </exception>
     public static PathInfo operator /(PathInfo left, PathInfo right)
-        => new(Path.Combine(left.Value, right.Value));
+    {
+        ArgumentNullException.ThrowIfNull(left);
+        ArgumentNullException.ThrowIfNull(right);
+
+        var relative = right.Value.TrimStart(Path.DirectorySeparatorChar);
+        if (Path.IsPathRooted(relative) || IsShare(right.Value))
+            throw new ArgumentException(
+                $"Cannot append the absolute path {right.Value} to {left.Value}. Use it on its own instead.", nameof(right));
+
+        return new(Path.Combine(left.Value, relative));
+
+        // \\server\share on Windows: trimming its separators would turn it into the relative path server\share.
+        static bool IsShare(string path)
+            => OperatingSystem.IsWindows() && path.StartsWith(@"\\", StringComparison.Ordinal);
+    }
 
     public static implicit operator string(PathInfo path) => path.Value;
 

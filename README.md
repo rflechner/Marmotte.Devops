@@ -250,7 +250,7 @@ foreach (var file in (source / "**" / "*.cs").GetChildren())
     Console.WriteLine(file);
 ```
 
-`PathInfo` converts implicitly to and from `string`. It normalizes the platform's alternate directory separator and trims a trailing separator, preserving filesystem roots. Combining paths follows `Path.Combine`: a rooted right-hand operand replaces the left-hand path.
+`PathInfo` converts implicitly to and from `string`. It normalizes the platform's alternate directory separator and trims a trailing separator, preserving filesystem roots. `/` puts the right-hand path inside the left-hand one: a leading separator only separates them, so `root / "/**"` is `root/**` on every platform, not the root of the drive. A right-hand path with a drive or a share, such as `C:pp`, cannot be inside another path: `/` throws an `ArgumentException`.
 
 | Pattern | Matches |
 | --- | --- |
