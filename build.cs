@@ -1,6 +1,4 @@
 #!/usr/bin/env dotnet
-#:package Spectre.Console
-#:package LibGit2Sharp
 #:property PublishAot=false
 #:project "src/Marmotte.Devops/Marmotte.Devops.csproj"
 #:project "src/Marmotte.Devops.Build/Marmotte.Devops.Build.csproj"
@@ -11,7 +9,6 @@ using Marmotte.Devops;
 using Marmotte.Devops.VersionControl;
 using Marmotte.Devops.ContinuousIntegration;
 using Marmotte.Devops.DotnetCli;
-using Spectre.Console;
 using static Marmotte.Devops.Shell;
 using static Marmotte.Devops.Build.Targets;
 
