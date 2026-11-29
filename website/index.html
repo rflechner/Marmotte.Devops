@@ -1,0 +1,210 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071f23">
+  <meta name="description" content="Code your pipeline. Shorten the feedback loop. Marmotte.Devops keeps C# build logic with your project, for local iteration and less coupling to your CI provider.">
+  <title>Marmotte.Devops — Code your pipeline.</title>
+  <link rel="icon" href="assets/marmotte-mascot.png" type="image/png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.12-1.25-5.12-5.57 0-1.23.44-2.23 1.15-3.02-.12-.28-.5-1.43.11-2.98 0 0 .94-.3 3.08 1.15a10.73 10.73 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.11 2.98.72.79 1.15 1.79 1.15 3.02 0 4.33-2.63 5.28-5.14 5.56.4.35.76 1.03.76 2.08v3.11c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></symbol>
+    <symbol id="icon-code" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="14" rx="2"/><path d="M1 21h22M9 7l-3 3 3 3m6-6 3 3-3 3m-2-7-2 8"/></symbol>
+    <symbol id="icon-layers" viewBox="0 0 24 24"><path d="m12 2 10 5-10 5L2 7l10-5ZM2 12l10 5 10-5M2 17l10 5 10-5"/></symbol>
+    <symbol id="icon-branch" viewBox="0 0 24 24"><circle cx="6" cy="5" r="3"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="19" r="3"/><path d="M6 8v8m0-3c8 0 12 0 12-4"/></symbol>
+    <symbol id="icon-box" viewBox="0 0 24 24"><path d="m12 2 9 5v10l-9 5-9-5V7l9-5Zm-9 5 9 5 9-5M12 12v10M7.5 4.5l9 5"/></symbol>
+    <symbol id="icon-terminal" viewBox="0 0 24 24"><rect x="2" y="3" width="20" height="18" rx="3"/><path d="m6 8 4 4-4 4m7 0h5"/></symbol>
+    <symbol id="icon-stopwatch" viewBox="0 0 32 36"><path d="M12 3h8m-4 0v5m8 3 3-3m-2-2 4 4"/><circle cx="16" cy="21" r="11"/><path d="M16 13v1m8 7h-1m-7 8v-1m-8-7h1"/></symbol>
+    <symbol id="icon-mountain" viewBox="0 0 80 28"><path d="m1 27 23-17 10 5L47 2l32 25M24 10l-3 11 9-6m17-13-3 14 7-5 9 7"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="#" aria-label="Marmotte.Devops home">
+        <img src="assets/marmotte-mascot.png" alt="" width="44" height="44">
+        <span>Marmotte<span class="brand-accent">.Devops</span></span>
+      </a>
+      <span class="badge experimental-badge">Experimental</span>
+      <nav aria-label="Main navigation">
+        <a href="#why-csharp">Why C#</a>
+        <a href="#build">Build</a>
+        <a href="#deploy">Deploy</a>
+        <a href="https://github.com/rflechner/Marmotte.Devops#readme">Docs</a>
+        <a class="button button-small button-outline" href="https://github.com/rflechner/Marmotte.Devops"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>GitHub</a>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <svg class="contours" viewBox="0 0 1400 700" fill="none" aria-hidden="true"><g stroke="currentColor"><path d="M0 490C230 240 310 640 570 350S960 10 1400 190"/><path d="M0 525C230 275 320 675 580 385S970 45 1400 225"/><path d="M0 560C230 310 330 710 590 420S980 80 1400 260"/><path d="M0 595C230 345 340 745 600 455S990 115 1400 295"/><path d="M0 630C230 380 350 780 610 490S1000 150 1400 330"/><path d="M0 665C230 415 360 815 620 525S1010 185 1400 365"/></g></svg>
+      <div class="container hero-grid">
+        <div class="hero-copy">
+          <p class="eyebrow">C# pipelines. Faster feedback.</p>
+          <h1 id="hero-title">Code your pipeline.<br><span>Shorten the <br>feedback loop.</span></h1>
+          <p class="hero-description">Write build logic in C#. Run it locally.<br class="desktop-break"> Bring the same script to CI.</p>
+          <div class="hero-actions">
+            <a class="button button-primary" href="#quickstart">Explore the quickstart</a>
+            <a class="button button-outline" href="https://github.com/rflechner/Marmotte.Devops"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>View on GitHub</a>
+          </div>
+          <p class="hero-note">Your language. Your IDE. Your choice of CI.</p>
+        </div>
+
+        <div class="hero-demo" aria-label="Example C# targets and illustrative local output">
+          <div class="editor-window">
+            <div class="window-bar">
+              <span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="file-tab">build.cs</span>
+              <span class="language-label">C#</span>
+            </div>
+            <pre class="code-editor" tabindex="0" aria-label="C# target definitions, excerpt"><code><span class="code-line"><span class="syntax-keyword">using</span> Marmotte.Devops.DotnetCli;</span>
+<span class="code-line"><span class="syntax-keyword">using static</span> Marmotte.Devops.Build.Targets;</span>
+<span class="code-line"> </span>
+<span class="code-line"><span class="syntax-function">Target</span>(<span class="syntax-string">"Restore"</span>, () =&gt; Dotnet.Restore());</span>
+<span class="code-line"><span class="syntax-function">Target</span>(<span class="syntax-string">"Build"</span>, [<span class="syntax-string">"Restore"</span>], () =&gt; Dotnet.Build());</span>
+<span class="code-line"><span class="syntax-function">Target</span>(<span class="syntax-string">"Test"</span>, [<span class="syntax-string">"Build"</span>], () =&gt; Dotnet.Test());</span>
+<span class="code-line"> </span>
+<span class="code-line"><span class="syntax-keyword">return await</span> <span class="syntax-function">RunTarget</span>(args, defaultTarget: <span class="syntax-string">"Test"</span>);</span></code></pre>
+            <div class="editor-caption">Target definitions <span>Full setup in the docs</span></div>
+          </div>
+          <div class="terminal-window">
+            <div class="window-bar"><span class="terminal-title">Terminal</span><span class="local-label">Example local run</span></div>
+            <div class="terminal-body">
+              <p class="terminal-command"><span aria-hidden="true">$</span> dotnet run --file build.cs</p>
+              <ul class="terminal-results" aria-label="Illustrative successful results">
+                <li><span class="success-check" aria-hidden="true">✓</span><span>Restore</span><span>passed</span></li>
+                <li><span class="success-check" aria-hidden="true">✓</span><span>Build</span><span>passed</span></li>
+                <li><span class="success-check" aria-hidden="true">✓</span><span>Test</span><span>passed</span></li>
+              </ul>
+            </div>
+          </div>
+          <img class="hero-mascot" src="assets/marmotte-mascot.png" alt="The turquoise Marmotte mascot, wearing its red alpine scarf" width="1280" height="1280" fetchpriority="high">
+        </div>
+      </div>
+      <div class="container">
+        <div class="toolchain" aria-label="Compatible toolchain">
+          <p>Fits your existing toolchain</p>
+          <ul><li>.NET</li><li>C#</li><li>GitHub Actions</li><li>Azure Pipelines</li></ul>
+        </div>
+      </div>
+    </section>
+
+    <section class="feedback section-space" id="why-csharp" aria-labelledby="feedback-title">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow">Less waiting. More building.</p>
+          <h2 id="feedback-title">Feedback before the commit.</h2>
+          <p>Try the build logic locally, then let CI run the same script.</p>
+        </div>
+        <div class="workflow-comparison">
+          <div class="workflow-row workflow-remote">
+            <div class="workflow-label">A common CI edit loop<span>Feedback from the runner</span></div>
+            <div class="workflow-path">
+              <ol class="workflow-steps">
+                <li>Edit YAML</li>
+                <li>Commit &amp; push</li>
+                <li class="timed-step wait-step"><svg class="icon stopwatch" viewBox="0 0 32 36" aria-hidden="true"><circle class="stopwatch-face" cx="16" cy="21" r="11"/><use href="#icon-stopwatch"/><path d="M16 16v5l4 3"/><circle cx="16" cy="21" r="1" fill="currentColor" stroke="none"/></svg><span>Wait for CI</span></li>
+                <li>Read logs</li>
+              </ol>
+              <div class="loop-line" aria-hidden="true"><span>Repeat after a failed run</span></div>
+            </div>
+          </div>
+          <div class="workflow-row workflow-local">
+            <div class="workflow-label">With Marmotte<span>Feedback on your machine</span></div>
+            <div class="workflow-path">
+              <ol class="workflow-steps">
+                <li>Edit C#</li>
+                <li class="timed-step local-run-step"><svg class="icon stopwatch" viewBox="0 0 32 36" aria-hidden="true"><circle class="stopwatch-face" cx="16" cy="21" r="11"/><use href="#icon-stopwatch"/><path d="m17 16-5 6h4l-1 5 5-7h-4l1-4Z" fill="currentColor" stroke="none"/></svg><span>Run locally</span></li>
+                <li>Inspect &amp; refine</li>
+                <li class="commit-step">Commit when ready</li>
+              </ol>
+              <div class="loop-line" aria-hidden="true"><span>Your local feedback loop</span></div>
+            </div>
+          </div>
+        </div>
+        <p class="workflow-footnote">CI still validates the real runner environment. Local iteration brings feedback on your build logic earlier.</p>
+      </div>
+    </section>
+
+    <section class="benefits section-space" aria-labelledby="benefits-title">
+      <div class="container">
+        <p class="eyebrow">Built for the people who write the code</p>
+        <h2 id="benefits-title">Pipeline code is application code.</h2>
+        <div class="benefit-grid">
+          <article class="benefit"><svg class="icon feature-icon" aria-hidden="true"><use href="#icon-code"/></svg><h3>Your IDE, fully involved</h3><p>Completion, navigation, refactoring and compiler checks. The tools you already use, working on your pipeline too.</p></article>
+          <article class="benefit"><svg class="icon feature-icon" aria-hidden="true"><use href="#icon-layers"/></svg><h3>Logic you can maintain</h3><p>Use functions, loops and reusable C# code. Let developers evolve the build alongside the application.</p></article>
+          <article class="benefit"><svg class="icon feature-icon" aria-hidden="true"><use href="#icon-branch"/></svg><h3>Less coupling to your CI</h3><p>Keep build rules with your project. Reuse them locally and across CI providers, with a small integration layer.</p></article>
+        </div>
+        <section class="yaml-bridge" id="ci-portability" aria-labelledby="portability-title">
+          <div class="portability-copy">
+            <h3 id="portability-title">Your build logic.<br><span>Your choice of CI.</span></h3>
+            <p>Keep YAML for the runner. Put the build logic in C#.</p>
+            <p>When your CI changes, adapt the integration around your script. The core build rules stay with the project.</p>
+          </div>
+          <div class="ci-examples" aria-label="Two CI providers invoking the same C# script">
+            <div class="ci-example">
+              <p class="ci-example-label">GitHub Actions</p>
+              <pre tabindex="0" aria-label="GitHub Actions step invoking build.cs"><code><span class="syntax-function">steps:</span>
+  - <span class="syntax-function">run:</span> dotnet run --file build.cs</code></pre>
+            </div>
+            <div class="ci-example">
+              <p class="ci-example-label">Azure Pipelines</p>
+              <pre tabindex="0" aria-label="Azure Pipelines step invoking build.cs"><code><span class="syntax-function">steps:</span>
+  - <span class="syntax-function">script:</span> dotnet run --file build.cs</code></pre>
+            </div>
+          </div>
+          <p class="ci-boundary">Steps shown after checkout and SDK setup. CI manages triggers, runners and secrets; provider-specific variables and publishing integrations still need adapting when you move.</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="toolkit section-space" aria-labelledby="toolkit-title">
+      <div class="container">
+        <div class="section-heading"><p class="eyebrow">Small building blocks. Familiar code.</p><h2 id="toolkit-title">From source to delivery.</h2><p>Two responsibilities. One language you already know.</p></div>
+        <div class="toolkit-grid">
+          <article class="toolkit-item" id="build">
+            <div class="toolkit-title"><svg class="icon feature-icon" aria-hidden="true"><use href="#icon-box"/></svg><h3>Build</h3></div>
+            <p>Restore, compile, test and package with typed .NET CLI helpers. Compose paths, run commands, read Git and CI context, and add named targets when you need them.</p>
+            <ul class="capability-list" aria-label="Build capabilities"><li>Typed .NET commands</li><li>Paths &amp; globs</li><li>Target dependencies</li></ul>
+            <a class="text-link" href="https://github.com/rflechner/Marmotte.Devops#write-a-build-script">Read the build guide</a>
+          </article>
+          <article class="toolkit-item" id="deploy">
+            <div class="toolkit-title"><svg class="icon feature-icon" aria-hidden="true"><use href="#icon-terminal"/></svg><h3>Deploy</h3><span class="badge">Experimental</span></div>
+            <p>Explore remote commands and file delivery over SSH, plus Windows remoting through WinRM. Deployment APIs are still taking shape.</p>
+            <ul class="capability-list" aria-label="Experimental deployment capabilities"><li>SSH</li><li>WinRM</li><li>C# scripts</li></ul>
+            <a class="text-link" href="https://github.com/rflechner/Marmotte.Devops#build-and-deploy">Explore deployment</a>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="quickstart section-space" id="quickstart" aria-labelledby="quickstart-title">
+      <div class="container quickstart-grid">
+        <div><p class="eyebrow">Start on your machine</p><h2 id="quickstart-title">Meet your next <br>build.cs.</h2><p>Try the repository's own build script.<br>Inspect the plan, then run the Build target.</p><p class="requirement">Requires the .NET 11 SDK and Git.</p><a class="text-link" href="https://github.com/rflechner/Marmotte.Devops#prerequisites">Setup &amp; documentation</a></div>
+        <div class="quickstart-code">
+          <div class="window-bar"><span class="terminal-title">Quickstart</span><span class="local-label">Run locally</span></div>
+          <pre tabindex="0" aria-label="Commands to clone the repository, inspect the build plan and run Build"><code><span class="syntax-comment"># Get the project</span>
+git clone https://github.com/rflechner/Marmotte.Devops.git
+cd Marmotte.Devops
+
+<span class="syntax-comment"># Inspect the plan without running it</span>
+dotnet run --file build.cs -- --plan
+
+<span class="syntax-comment"># Build, including its dependencies</span>
+dotnet run --file build.cs -- --target Build</code></pre>
+        </div>
+      </div>
+    </section>
+    <aside class="project-status container" aria-label="Project status"><span class="badge">Experimental</span><p>A proof of concept, shaped in the open. APIs may change; the project is not production-ready.</p></aside>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner"><a class="brand" href="#" aria-label="Marmotte.Devops home"><img src="assets/marmotte-mascot.png" alt="" width="36" height="36" loading="lazy"><span>Marmotte<span class="brand-accent">.Devops</span></span></a><p>Build in C#. Iterate locally.</p><svg class="icon mountain-icon" aria-hidden="true"><use href="#icon-mountain"/></svg><a href="https://github.com/rflechner/Marmotte.Devops">Find us on GitHub</a></div>
+  </footer>
+</body>
+</html>

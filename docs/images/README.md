@@ -17,6 +17,12 @@ Both current assets were created with the built-in imagegen tool and copied into
 
 The exact prompts and generation details are recorded in [generation-prompts.md](generation-prompts.md).
 
+## Website concept
+
+[The landing page concept](marmotte-devops-website-concept.png) was generated with the built-in ImageGen tool using the existing banner and compact mascot as visual references, and copied here without further image processing. It presents C# pipeline authoring, local feedback before committing, IDE tooling, and a shared script for local and CI execution. YAML remains the runner entry point. The terminal output is illustrative; the project remains experimental.
+
+The exact prompt is recorded in [website-concept-prompt.md](website-concept-prompt.md).
+
 ## Previous Marmotte.Build artwork
 
 The original artwork was developed in two steps: first adapting the [Marmotte.ChatUi banner reference](references/marmotte-chatui-banner.png) to the Marmotte.Build name, then adding a C# build coding scene.
