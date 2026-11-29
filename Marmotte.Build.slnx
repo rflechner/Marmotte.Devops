@@ -1,8 +1,0 @@
-<Solution>
-  <Folder Name="/Solution Items/">
-    <File Path="build.cs" />
-    <File Path="README.md" />
-  </Folder>
-  <Project Path="src\Marmotte.Build\Marmotte.Build.csproj" />
-  <Project Path="tests\Marmotte.Build.Tests\Marmotte.Build.Tests.csproj" />
-</Solution>

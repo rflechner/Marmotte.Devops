@@ -1,10 +1,23 @@
-# Marmotte.Build
+# Marmotte.Devops
 
-![Marmotte.Build: the turquoise mascot coding a C# build pipeline on a laptop above a wooden sign](docs/images/marmotte-build-banner.png)
+![Marmotte.Devops: the turquoise mascot at a laptop with separate Build and Deploy workflows above a wooden sign](docs/images/marmotte-devops-banner.png)
 
-A minimalist C# DSL for scripting builds with .NET file-based apps.
+A minimalist C# toolkit for scripting builds and deployments with .NET file-based apps.
 
-Write your build as a C# file, compose paths with `/`, find files with globs, and run commands with explicit results. Build steps follow normal C# control flow: variables, functions, loops, and pattern matching.
+Marmotte.Devops is the repository and solution name. Build and Deploy have separate responsibilities: **Build** compiles, tests, and packages applications; **Deploy** handles remote execution and delivery to target machines.
+
+Write your automation as C# files, compose paths with `/`, find files with globs, and run commands with explicit results. Steps follow normal C# control flow: variables, functions, loops, and pattern matching.
+
+## Build and Deploy
+
+| Component | Responsibility | Entry point |
+| --- | --- | --- |
+| [Marmotte.Build](src/Marmotte.Build) | Build orchestration, .NET CLI commands, paths, processes, Git, and CI variables. | [build.cs](build.cs) and the [build scripting guide](#write-a-build-script). |
+| [Marmotte.Deploy](src/Marmotte.Deploy) | Shared deployment project, currently a scaffold. | Deployment APIs are still being developed. |
+| [Marmotte.Deploy.Windows](src/Marmotte.Deploy.Windows) | Experimental Windows deployment through PowerShell Remoting / WinRM. | [deploy.cs](deploy.cs) and the [Windows remoting guide](docs/windows-remoting-poc.md). |
+| SSH deployment script | Experimental cross-platform remote commands and file transfers using OpenSSH and Marmotte.Build's process helpers. | [deploy-ssh.cs](deploy-ssh.cs) and the [SSH deployment guide](docs/ssh-deploy.md). |
+
+The solution is [Marmotte.Devops.slnx](Marmotte.Devops.slnx). The build library and its NuGet package retain the name `Marmotte.Build`.
 
 ## Project status
 
@@ -13,7 +26,7 @@ Write your build as a C# file, compose paths with `/`, find files with globs, an
 
 <img src="docs/images/references/experimental-proof-of-concept.png" alt="The Marmotte mascot experimenting beside an Experimental Proof of Concept sign" width="320" />
 
-The current implementation provides the following building blocks:
+The `Marmotte.Build` library currently provides the following building blocks:
 
 | API | Purpose |
 | --- | --- |
@@ -35,7 +48,7 @@ Targets are optional: a script can also run its steps with plain C# control flow
 
 [Directory.Build.props](Directory.Build.props) defines the target framework and language version. [global.json](global.json) selects Microsoft.Testing.Platform for tests; it does not pin an SDK version.
 
-## Build and publish Marmotte.Build
+## Build Marmotte.Devops and publish Marmotte.Build
 
 From the repository root:
 
@@ -73,7 +86,7 @@ The script reads the version from `GitHubActions.RefName` when `GitHubActions.Re
 dotnet run --file build.cs -- --publish --version 0.1.1
 ```
 
-Omit `--publish` to validate and pack that version locally. Publishing requires `GITHUB_TOKEN` before any build step starts; existing package versions are skipped with `--skip-duplicate`, so increment the version to release changes. The package's repository metadata links it to `rflechner/Marmotte.Build` on GitHub.
+Omit `--publish` to validate and pack that version locally. Publishing requires `GITHUB_TOKEN`; existing package versions are skipped with `--skip-duplicate`, so increment the version to release changes. The package's repository metadata links it to `rflechner/Marmotte.Devops` on GitHub. The script builds and tests the solution, then packs and publishes only `Marmotte.Build`; the deployment projects are not published by this workflow.
 
 ### Publish from a Git tag
 
@@ -88,13 +101,12 @@ git push origin v0.1.1
 
 ## Write a build script
 
-The following example uses the sources directly. Save it as `build-pipeline.cs` at the repository root, then run it from that directory. The `#:include` directives bring the three building blocks into the file-based app without a separate script project.
+The following example references the local build project. Save it as `build-pipeline.cs` at the repository root, then run it from that directory. The `#:project` directive makes the library and its dependencies available to the file-based app without a published package.
 
 ```csharp
 #!/usr/bin/env dotnet
-#:include "src/Marmotte.Build/PathInfo.cs"
-#:include "src/Marmotte.Build/Shell.cs"
-#:include "src/Marmotte.Build/Dotnet.cs"
+#:project src/Marmotte.Build/Marmotte.Build.csproj
+#:property PublishAot=false
 
 using Marmotte.Build;
 using static Marmotte.Build.Shell;
@@ -105,15 +117,22 @@ var configuration = args.Length > 0 ? args[0] : "Release";
 foreach (var project in (root / "src" / "**" / "*.csproj").GetChildren())
     Console.WriteLine($"Project: {project}");
 
-var buildExitCode = GetExitCode(Dotnet.Build(
-    ["Marmotte.Build.slnx", "--configuration", configuration],
+var buildExitCode = GetExitCode(await Dotnet.Build(o => o with
+    {
+        Project = root / "Marmotte.Devops.slnx",
+        Configuration = configuration,
+    },
     workingDirectory: root));
 
 if (buildExitCode != 0)
     return buildExitCode;
 
-return GetExitCode(Dotnet.Test(
-    ["--solution", "Marmotte.Build.slnx", "--configuration", configuration, "--no-build"],
+return GetExitCode(await Dotnet.Test(o => o with
+    {
+        Solution = root / "Marmotte.Devops.slnx",
+        Configuration = configuration,
+        NoBuild = true,
+    },
     workingDirectory: root));
 
 static int GetExitCode(ShellExecuteResult result)
@@ -152,11 +171,11 @@ var shouldDeploy = args.Contains("--deploy");
 Target("Clean", () => Dotnet.Clean());
 Target("Restore", () => Dotnet.Restore());
 Target("Build", ["Clean", "Restore"], () => Dotnet.Build(o => o with { NoRestore = true }));
-Target("Test", ["Build"], () => Dotnet.Test(o => o with { NoBuild = true }));
+Target("Test", ["Build"], cancellationToken => Dotnet.Test(o => o with { NoBuild = true }, cancellationToken: cancellationToken));
 Target("Deploy", ["Test"], () => Console.WriteLine("Deploying..."), when: () => shouldDeploy);
 Target("All", ["Deploy"]);
 
-return RunTarget(args, defaultTarget: "All");
+return await RunTarget(args, defaultTarget: "All");
 ```
 
 ```sh
@@ -183,9 +202,9 @@ A target shared by several targets appears under each of them in the tree, but r
 | Feature | Behavior |
 | --- | --- |
 | Dependencies | Named by target, in any case, and declared in any order. They run depth first, in the order given, before the target. A target reached through several paths runs once. |
-| Actions | An `Action` fails the build by throwing. A lambda returning `ShellExecuteResult` fails the build when the command fails or cannot start. A target without an action only groups its dependencies. |
+| Actions | Synchronous (`Action`) or asynchronous (`Func<Task>`), with or without the build `CancellationToken` as parameter. An action fails the build by throwing. A lambda returning `ShellExecuteResult` or `Task<ShellExecuteResult>` fails the build when the command fails or cannot start. A target without an action only groups its dependencies. |
 | `when` | Evaluated right before the target runs, after its dependencies. When it returns `false`, the target is skipped, but its dependencies still run. |
-| `RunTarget(args, defaultTarget)` | Runs the target named by `--target <name>` (case-insensitive), or `defaultTarget`. With `--plan`, prints the plan instead of running it. Other arguments are ignored. Returns `0` on success and `1` on failure or unknown target, ready to `return` from the script. |
+| `RunTarget(args, defaultTarget, cancellationToken)` | Runs the target named by `--target <name>` (case-insensitive), or `defaultTarget`. With `--plan`, prints the plan instead of running it. Other arguments are ignored. Returns `0` on success and `1` on failure, cancellation or unknown target, ready to `return await` from the script. The optional `cancellationToken` is passed to the actions that take one; canceling it stops the running target and skips the remaining ones. |
 
 Before running anything, or printing the plan, `RunTarget` checks every declared target, not only the selected one. It reports duplicate names (ignoring case), dependencies on undeclared targets and dependency cycles together, then returns `1`:
 
@@ -197,15 +216,17 @@ Invalid targets:
 
 Once the build has started, the first failure stops it and prints the exception.
 
+Press Ctrl+C to cancel a running build: `RunTarget(args, defaultTarget)` cancels the token passed to the actions, so commands started with it are killed, the remaining targets are skipped, and the script returns `1`. `SIGTERM`, sent by CI runners when a job is canceled, does the same. Press Ctrl+C again to terminate the script at once. Pass the token to the commands, as in `cancellationToken => Dotnet.Test(cancellationToken: cancellationToken)`, so they stop with the build.
+
 ## Read GitHub Actions variables
 
 In a file-based build script, include the helper and type `GitHubActions.` to browse workflow variables or `GitHubActions.Runner.` for runner details.
 
 ```csharp
 #!/usr/bin/env dotnet
-#:include "src/Marmotte.Build/GitHubActions.cs"
+#:include "src/Marmotte.Build/ContinuousIntegration/GitHubActions.cs"
 
-using Marmotte.Build;
+using Marmotte.Build.ContinuousIntegration;
 
 if (GitHubActions.IsRunning)
     Console.WriteLine($"{GitHubActions.Repository} run #{GitHubActions.RunNumber} on {GitHubActions.Runner.OS}");
@@ -229,7 +250,7 @@ foreach (var file in (source / "**" / "*.cs").GetChildren())
     Console.WriteLine(file);
 ```
 
-`PathInfo` converts implicitly to and from `string`. It normalizes the platform's alternate directory separator and trims a trailing separator, preserving filesystem roots. Combining paths follows `Path.Combine`: a rooted right-hand operand replaces the left-hand path.
+`PathInfo` converts implicitly to and from `string`. It normalizes the platform's alternate directory separator and trims a trailing separator, preserving filesystem roots. `/` puts the right-hand path inside the left-hand one: a leading separator only separates them, so `root / "/**"` is `root/**` on every platform, not the root of the drive. A right-hand path with a drive or a share, such as `C:pp`, cannot be inside another path: `/` throws an `ArgumentException`.
 
 | Pattern | Matches |
 | --- | --- |
@@ -244,15 +265,17 @@ Here, `src` represents a `PathInfo` variable. `GetChildren()` enumerates lazily,
 ## Run commands
 
 ```csharp
-var version = Shell.Execute("dotnet", "--version");
+var version = await Shell.Execute("dotnet", "--version");
 
-var build = Shell.Execute(
+using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+var build = await Shell.Execute(
     "dotnet",
     ["build", "My Project.csproj", "--configuration", "Release"],
-    workingDirectory: PathInfo.CurrentDirectory / "src");
+    workingDirectory: PathInfo.CurrentDirectory / "src",
+    cancellationToken: timeout.Token);
 ```
 
-Each argument is passed separately, so a path containing spaces remains one argument. `Shell.Execute` starts the executable directly: shell operators such as `|`, `&&`, and `>` are not interpreted. Output goes to the current console; the API does not capture stdout or stderr.
+Each argument is passed separately, so a path containing spaces remains one argument. `Shell.Execute` starts the executable directly: shell operators such as `|`, `&&`, and `>` are not interpreted. Standard output and standard error are captured in the result (`StandardOutput` and `ErrorOutput`), not written to the console.
 
 Both `Shell` and `Dotnet` return `Shell.ShellExecuteResult`. Inspect its `.Value` with pattern matching:
 
@@ -262,18 +285,18 @@ Both `Shell` and `Dotnet` return `Shell.ShellExecuteResult`. Inspect its `.Value
 | `ShellExecuteFailure` | The process exited with a non-zero `ExitCode`. |
 | `ShellExecuteNotStarted` | The process could not start; `Command` and `Reason` describe the problem. This also covers a missing working directory. |
 
-Execution waits for the process to exit. Cancellation, timeouts, asynchronous execution, and output capture are not currently exposed.
+The returned task completes when the process exits. When the `cancellationToken` is canceled, the process and its child processes are killed and the task throws an `OperationCanceledException`; use a `CancellationTokenSource` with a delay for a timeout.
 
 ## Use the .NET CLI
 
 ```csharp
-var build = Dotnet.Build(["--configuration", "Release"]);
-var pack = Dotnet.Pack(["--configuration", "Release", "--output", "artifacts"]);
-var tools = Dotnet.Tool(["restore"]);
-var info = Dotnet.Execute("--info");
+var build = await Dotnet.Build(o => o with { Configuration = "Release" });
+var pack = await Dotnet.Pack(o => o with { Configuration = "Release", Output = "artifacts" });
+var tools = await Dotnet.Tool.Restore();
+var info = await Dotnet.Execute("--info");
 ```
 
-These are independent examples; handle each result when composing a pipeline. Every wrapper accepts an optional argument collection and `workingDirectory`. Arguments are forwarded to the installed .NET CLI without validation or additional defaults. Use `Dotnet.Execute` for commands without a dedicated wrapper or for global options. See [Dotnet.cs](src/Marmotte.Build/Dotnet.cs) for the complete set of wrappers.
+These are independent examples; handle each result when composing a pipeline. Like every method of the API that runs a command, the wrappers are asynchronous even though their names have no `Async` suffix: `await` them, or return them from a target lambda, as in `() => Dotnet.Build()`. A call that is neither awaited nor returned, such as `() => { Dotnet.Build(); }`, starts the command without waiting for it, and the compiler does not warn about it. Wrappers accept typed options, an optional `workingDirectory` and an optional `cancellationToken`; commands with required arguments take them before the options callback. Unset options use the installed .NET CLI's defaults. Use `AdditionalArguments` for options without a dedicated property, or `Dotnet.Execute` for raw commands and global options. See the [Dotnet API](src/Marmotte.Build/Dotnet) for the wrappers and the [generator guide](tools/generate-dotnet/README.md) for how they are maintained.
 
 ## Read and update the Git repository
 
@@ -328,7 +351,7 @@ CI runners usually have no Git identity: pass one, such as `git.Commit("chore: b
 Pushing and fetching are not wrapped: they need credentials, and LibGit2Sharp does not support SSH remotes. Run the Git CLI instead:
 
 ```csharp
-Shell.Execute("git", ["push", "origin", "v1.2.3"], workingDirectory: git.RootDirectory).ThrowIfNotFailed();
+(await Shell.Execute("git", ["push", "origin", "v1.2.3"], workingDirectory: git.RootDirectory)).ThrowIfNotFailed();
 ```
 
 ## Read Azure Pipelines variables
@@ -337,9 +360,9 @@ Include the helper in a file-based build script and type `AzureDevOps.Build.` in
 
 ```csharp
 #!/usr/bin/env dotnet
-#:include "src/Marmotte.Build/AzureDevOps.cs"
+#:include "src/Marmotte.Build/ContinuousIntegration/AzureDevOps.cs"
 
-using Marmotte.Build;
+using Marmotte.Build.ContinuousIntegration;
 
 if (AzureDevOps.IsRunning)
     Console.WriteLine($"Build {AzureDevOps.Build.BuildNumber} on {AzureDevOps.Build.SourceBranch}");
@@ -352,20 +375,31 @@ Each property reads a nullable string from the current process environment. A lo
 
 To read `AzureDevOps.System.AccessToken` in a YAML step, explicitly map `SYSTEM_ACCESSTOKEN: $(System.AccessToken)` under the step's `env`. See the [predefined build variables](https://learn.microsoft.com/en-us/azure/devops/pipelines/build/variables?view=azure-devops), [classic release variables](https://learn.microsoft.com/en-us/azure/devops/pipelines/release/variables?view=azure-devops), and [pipeline resource variables](https://learn.microsoft.com/en-us/azure/devops/pipelines/yaml-schema/resources-pipelines-pipeline?view=azure-pipelines).
 
-## Build and test the library
+## Deploy
+
+Deployment is a separate part of Marmotte.Devops. The current examples validate remote connectivity and file access; they do not yet implement a complete application deployment or rollback workflow.
+
+| Transport | Script | Guide |
+| --- | --- | --- |
+| OpenSSH (`ssh` / `scp`) on Windows, Linux, and macOS | [deploy-ssh.cs](deploy-ssh.cs) | [SSH setup and smoke test](docs/ssh-deploy.md) |
+| PowerShell Remoting / WinRM from Windows | [deploy.cs](deploy.cs), using `Marmotte.Deploy.Windows` | [Windows remoting setup and smoke test](docs/windows-remoting-poc.md) |
+
+Follow the relevant guide to configure a target before running a deployment script. These smoke tests are independent of `build.cs` and are not run by the normal build, test, or package workflow.
+
+## Build and test the solution
 
 From the repository root:
 
 ```sh
-dotnet restore Marmotte.Build.slnx
-dotnet build Marmotte.Build.slnx --configuration Release --no-restore
-dotnet test --solution Marmotte.Build.slnx --configuration Release --no-build --no-restore
+dotnet restore Marmotte.Devops.slnx
+dotnet build Marmotte.Devops.slnx --configuration Release --no-restore
+dotnet test --solution Marmotte.Devops.slnx --configuration Release --no-build --no-restore
 ```
 
 The tests cover path composition and normalization, glob matching, process results, argument handling, working directories, .NET command execution, and Git operations on temporary repositories. Some process tests intentionally invoke failing commands, so their console output includes expected errors. Two tests use the Unix `test` executable and are skipped on Windows.
 
 ## Mascot and license
 
-Marmotte.Build shares the turquoise mascot and red scarf used by [Marmotte.ChatUi](https://github.com/rflechner/Marmotte.ChatUi). Its banner adapts that visual identity to show the mascot coding a C# build pipeline above the Marmotte.Build sign. All images are stored locally; see [image provenance](docs/images/README.md).
+Marmotte.Devops shares the turquoise mascot and red scarf used by [Marmotte.ChatUi](https://github.com/rflechner/Marmotte.ChatUi). Its banner shows the mascot at a laptop with separate Build and Deploy workflows above the Marmotte.Devops sign. A matching [logo](docs/images/marmotte-devops-logo.png) is available for reuse. All images are stored locally; see [image provenance](docs/images/README.md).
 
 Licensed under the [BSD 3-Clause License](LICENSE).
