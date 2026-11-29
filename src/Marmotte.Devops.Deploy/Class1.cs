@@ -11,7 +11,7 @@ public interface IRemoteSession
 
 public class Ssh
 {
-    public static async Task<IRemoteSession> OpenAsync(
+    public static async Task<IRemoteSession> Open(
         string? username,
         string host,
         int port = 22,
@@ -19,7 +19,7 @@ public class Ssh
         CancellationToken cancellationToken = default)
     {
         var session = new SshSession(new SshOptions(username, host, port, identity));
-        await session.TestConnectionAsync(cancellationToken);
+        await session.TestConnection(cancellationToken);
 
         return session;
     }
@@ -50,19 +50,19 @@ public record SshOptions(string? Username, string Host, int Port = 22, string? I
 
 public class SshSession(SshOptions options) : IRemoteSession
 {
-    public async Task TestConnectionAsync(CancellationToken cancellationToken = default)
+    public async Task TestConnection(CancellationToken cancellationToken = default)
     {
         Func<string, Shell.ExecuteInteractiveAction> onOutput = line =>
         {
             Console.WriteLine(line);
             return new Shell.DoNothingOnExecuteInteractiveOutput();
         };
-        await Shell.ExecuteInteractiveAsync("ssh", options.ToSshCommandArgs(), onOutput, workingDirectory: null, cancellationToken);
+        await Shell.ExecuteInteractive("ssh", options.ToSshCommandArgs(), onOutput, workingDirectory: null, cancellationToken);
     }
 
-    public Task<Shell.ShellExecuteResult> ExecuteRemoteCommandAsync(string command, CancellationToken cancellationToken = default)
+    public Task<Shell.ShellExecuteResult> ExecuteRemoteCommand(string command, CancellationToken cancellationToken = default)
     {
-        return Shell.ExecuteAsync("ssh", [..options.ToSshCommandArgs(), command], workingDirectory: null, cancellationToken);
+        return Shell.Execute("ssh", [..options.ToSshCommandArgs(), command], workingDirectory: null, cancellationToken);
     }
     
 }

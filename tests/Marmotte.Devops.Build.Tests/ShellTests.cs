@@ -7,7 +7,7 @@ public class ShellTests
     [Fact]
     public async Task Zero_exit_code_is_a_success()
     {
-        var result = await Shell.ExecuteAsync("dotnet", "--version");
+        var result = await Shell.Execute("dotnet", "--version");
 
         Assert.Equal(0, Assert.IsType<Shell.ShellExecuteSuccess>(result.Value).ExitCode);
     }
@@ -15,7 +15,7 @@ public class ShellTests
     [Fact]
     public async Task Non_zero_exit_code_is_a_failure()
     {
-        var result = await Shell.ExecuteAsync("dotnet", "marmotte-unknown-command");
+        var result = await Shell.Execute("dotnet", "marmotte-unknown-command");
 
         Assert.IsType<Shell.ShellExecuteFailure>(result.Value);
     }
@@ -23,7 +23,7 @@ public class ShellTests
     [Fact]
     public async Task Missing_executable_is_not_started()
     {
-        var result = await Shell.ExecuteAsync("marmotte-missing-executable");
+        var result = await Shell.Execute("marmotte-missing-executable");
 
         var notStarted = Assert.IsType<Shell.ShellExecuteNotStarted>(result.Value);
         Assert.Equal("marmotte-missing-executable", notStarted.Command);
@@ -39,7 +39,7 @@ public class ShellTests
         Directory.CreateDirectory(directory);
         try
         {
-            var result = await Shell.ExecuteAsync("test", "-d", directory);
+            var result = await Shell.Execute("test", "-d", directory);
 
             Assert.Equal(0, Assert.IsType<Shell.ShellExecuteSuccess>(result.Value).ExitCode);
         }
@@ -59,7 +59,7 @@ public class ShellTests
         File.WriteAllText(directory / "marker.txt", "");
         try
         {
-            var result = await Shell.ExecuteAsync("test", ["-f", "marker.txt"], directory, TestContext.Current.CancellationToken);
+            var result = await Shell.Execute("test", ["-f", "marker.txt"], directory, TestContext.Current.CancellationToken);
 
             Assert.Equal(0, Assert.IsType<Shell.ShellExecuteSuccess>(result.Value).ExitCode);
         }
@@ -76,10 +76,10 @@ public class ShellTests
         using var timeout = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         timeout.CancelAfter(TimeSpan.FromSeconds(30));
         var result = OperatingSystem.IsWindows()
-            ? await Shell.ExecuteAsync("powershell.exe",
+            ? await Shell.Execute("powershell.exe",
                 ["-NoProfile", "-NonInteractive", "-Command", $"[Console]::Out.Write('o' * {length}); [Console]::Error.Write('e' * {length})"],
                 cancellationToken: timeout.Token)
-            : await Shell.ExecuteAsync("bash",
+            : await Shell.Execute("bash",
                 ["-c", $"head -c {length} /dev/zero | tr '\\0' o; head -c {length} /dev/zero | tr '\\0' e >&2"],
                 cancellationToken: timeout.Token);
 
@@ -96,9 +96,9 @@ public class ShellTests
         var stopwatch = System.Diagnostics.Stopwatch.StartNew();
 
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() => OperatingSystem.IsWindows()
-            ? Shell.ExecuteAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "Start-Sleep -Seconds 30"],
+            ? Shell.Execute("powershell.exe", ["-NoProfile", "-NonInteractive", "-Command", "Start-Sleep -Seconds 30"],
                 cancellationToken: cancellation.Token)
-            : Shell.ExecuteAsync("sleep", ["30"], cancellationToken: cancellation.Token));
+            : Shell.Execute("sleep", ["30"], cancellationToken: cancellation.Token));
 
         Assert.True(stopwatch.Elapsed < TimeSpan.FromSeconds(20), $"The command ran for {stopwatch.Elapsed}.");
     }
@@ -107,7 +107,7 @@ public class ShellTests
     public async Task Canceled_token_does_not_start_the_process()
     {
         await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            Shell.ExecuteAsync("dotnet", ["--version"], cancellationToken: new CancellationToken(canceled: true)));
+            Shell.Execute("dotnet", ["--version"], cancellationToken: new CancellationToken(canceled: true)));
     }
 
     [Fact]
@@ -115,7 +115,7 @@ public class ShellTests
     {
         PathInfo directory = Path.Combine(Path.GetTempPath(), "marmotte-missing-" + Guid.NewGuid().ToString("N"));
 
-        var result = await Shell.ExecuteAsync("dotnet", ["--version"], directory, TestContext.Current.CancellationToken);
+        var result = await Shell.Execute("dotnet", ["--version"], directory, TestContext.Current.CancellationToken);
 
         var notStarted = Assert.IsType<Shell.ShellExecuteNotStarted>(result.Value);
         Assert.Contains(directory.Value, notStarted.Reason);

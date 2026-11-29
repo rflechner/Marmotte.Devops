@@ -18,7 +18,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> AddAsync(
+        public static Task<Shell.ShellExecuteResult> Add(
             IEnumerable<PathInfo> projectPaths,
             Func<AddOptions, AddOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -71,7 +71,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> RemoveAsync(
+        public static Task<Shell.ShellExecuteResult> Remove(
             IEnumerable<PathInfo> projectPaths,
             Func<RemoveOptions, RemoveOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -116,7 +116,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> ListAsync(
+        public static Task<Shell.ShellExecuteResult> List(
             Func<ListOptions, ListOptions>? configure = null,
             PathInfo? workingDirectory = null,
             CancellationToken cancellationToken = default)

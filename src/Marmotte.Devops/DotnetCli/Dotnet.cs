@@ -10,13 +10,13 @@ namespace Marmotte.Devops.DotnetCli;
 /// token that kills the process. Commands with subcommands are grouped in a nested class, such as <see cref="Tool"/>:
 /// </para>
 /// <code>
-/// await Dotnet.BuildAsync(o => o with { Configuration = "Release" }, workingDirectory: root / "src");
-/// await Dotnet.TestAsync(o => o with { NoBuild = true, MaximumFailedTests = 1 });
-/// await Dotnet.Tool.InstallAsync("dotnet-ef", o => o with { Global = true });
-/// await Dotnet.ExecuteAsync("--list-sdks");
+/// await Dotnet.Build(o => o with { Configuration = "Release" }, workingDirectory: root / "src");
+/// await Dotnet.Test(o => o with { NoBuild = true, MaximumFailedTests = 1 });
+/// await Dotnet.Tool.Install("dotnet-ef", o => o with { Global = true });
+/// await Dotnet.Execute("--list-sdks");
 /// </code>
 /// <para>
-/// <see cref="ExecuteAsync"/> runs any other command or global option with raw arguments, and every options record
+/// <see cref="Execute"/> runs any other command or global option with raw arguments, and every options record
 /// has <see cref="Marmotte.Devops.Build.Dotnet.CommandOptions.AdditionalArguments"/> for an argument without a dedicated option.
 /// </para>
 /// </remarks>
@@ -42,12 +42,12 @@ public static partial class Dotnet
     /// The directory to run in, or <see langword="null"/> for the current directory.
     /// </param>
     /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-    public static Task<Shell.ShellExecuteResult> ExecuteAsync(
+    public static Task<Shell.ShellExecuteResult> Execute(
         string command,
         IEnumerable<string>? arguments = null,
         PathInfo? workingDirectory = null,
         CancellationToken cancellationToken = default)
-        => Shell.ExecuteAsync("dotnet", [command, .. arguments ?? []], workingDirectory, cancellationToken);
+        => Shell.Execute("dotnet", [command, .. arguments ?? []], workingDirectory, cancellationToken);
 
     /// <summary>
     /// Runs <c>dotnet &lt;command&gt; [arguments before the subcommand] &lt;subcommand&gt; &lt;arguments&gt;</c>
@@ -63,6 +63,6 @@ public static partial class Dotnet
         where TOptions : CommandOptions
     {
         var options = configure is null ? defaults : configure(defaults);
-        return ExecuteAsync(command[0], [.. command.Skip(1), .. options.ToArguments(subcommand)], workingDirectory, cancellationToken);
+        return Execute(command[0], [.. command.Skip(1), .. options.ToArguments(subcommand)], workingDirectory, cancellationToken);
     }
 }

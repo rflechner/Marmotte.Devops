@@ -100,7 +100,7 @@ public class ShellInteractiveTests
     public async Task Missing_executable_is_not_started()
     {
         await Assert.ThrowsAsync<InvalidOperationException>(() =>
-            ExecuteInteractiveAsync("marmotte-missing-executable", [],
+            ExecuteInteractive("marmotte-missing-executable", [],
                 _ => throw new InvalidOperationException("No output was expected."), null, TestContext.Current.CancellationToken));
     }
 
@@ -109,7 +109,7 @@ public class ShellInteractiveTests
     {
         PathInfo directory = Path.Combine(Path.GetTempPath(), "marmotte-missing-" + Guid.NewGuid().ToString("N"));
 
-        var exception = await Assert.ThrowsAsync<ArgumentException>(() => ExecuteInteractiveAsync("dotnet", ["--version"],
+        var exception = await Assert.ThrowsAsync<ArgumentException>(() => ExecuteInteractive("dotnet", ["--version"],
             _ => throw new InvalidOperationException("No output was expected."), directory, TestContext.Current.CancellationToken));
 
         Assert.Contains(directory.Value, exception.Message);
@@ -219,10 +219,10 @@ public class ShellInteractiveTests
         {
             var script = "$ErrorActionPreference = 'Stop'; $ProgressPreference = 'SilentlyContinue'; " + powershell;
             var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(script));
-            return ExecuteInteractiveAsync("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
+            return ExecuteInteractive("powershell.exe", ["-NoProfile", "-NonInteractive", "-EncodedCommand", encoded],
                 onOutput, workingDirectory, cancellationToken);
         }
 
-        return ExecuteInteractiveAsync("bash", ["-c", bash], onOutput, workingDirectory, cancellationToken);
+        return ExecuteInteractive("bash", ["-c", bash], onOutput, workingDirectory, cancellationToken);
     }
 }

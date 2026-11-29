@@ -23,7 +23,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> PushAsync(
+        public static Task<Shell.ShellExecuteResult> Push(
             IEnumerable<PathInfo> packagePaths,
             Func<PushOptions, PushOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -121,7 +121,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> DeleteAsync(
+        public static Task<Shell.ShellExecuteResult> Delete(
             string packageId,
             string packageVersion,
             Func<DeleteOptions, DeleteOptions>? configure = null,
@@ -189,7 +189,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> LocalsAsync(
+        public static Task<Shell.ShellExecuteResult> Locals(
             Func<LocalsOptions, LocalsOptions>? configure = null,
             PathInfo? workingDirectory = null,
             CancellationToken cancellationToken = default)
@@ -233,7 +233,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> VerifyAsync(
+        public static Task<Shell.ShellExecuteResult> Verify(
             IEnumerable<PathInfo> packagePaths,
             Func<VerifyOptions, VerifyOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -297,7 +297,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> SignAsync(
+        public static Task<Shell.ShellExecuteResult> Sign(
             IEnumerable<PathInfo> packagePaths,
             Func<SignOptions, SignOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -419,7 +419,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> WhyAsync(
+        public static Task<Shell.ShellExecuteResult> Why(
             string package,
             Func<WhyOptions, WhyOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -463,7 +463,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> AddSourceAsync(
+        public static Task<Shell.ShellExecuteResult> AddSource(
             string source,
             Func<AddSourceOptions, AddSourceOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -555,7 +555,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> AddClientCertAsync(
+        public static Task<Shell.ShellExecuteResult> AddClientCert(
             Func<AddClientCertOptions, AddClientCertOptions>? configure = null,
             PathInfo? workingDirectory = null,
             CancellationToken cancellationToken = default)
@@ -629,7 +629,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> UpdateSourceAsync(
+        public static Task<Shell.ShellExecuteResult> UpdateSource(
             string name,
             Func<UpdateSourceOptions, UpdateSourceOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -721,7 +721,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> UpdateClientCertAsync(
+        public static Task<Shell.ShellExecuteResult> UpdateClientCert(
             Func<UpdateClientCertOptions, UpdateClientCertOptions>? configure = null,
             PathInfo? workingDirectory = null,
             CancellationToken cancellationToken = default)
@@ -795,7 +795,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> RemoveSourceAsync(
+        public static Task<Shell.ShellExecuteResult> RemoveSource(
             string name,
             Func<RemoveSourceOptions, RemoveSourceOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -840,7 +840,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> RemoveClientCertAsync(
+        public static Task<Shell.ShellExecuteResult> RemoveClientCert(
             Func<RemoveClientCertOptions, RemoveClientCertOptions>? configure = null,
             PathInfo? workingDirectory = null,
             CancellationToken cancellationToken = default)
@@ -882,7 +882,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> EnableSourceAsync(
+        public static Task<Shell.ShellExecuteResult> EnableSource(
             string name,
             Func<EnableSourceOptions, EnableSourceOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -925,7 +925,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> DisableSourceAsync(
+        public static Task<Shell.ShellExecuteResult> DisableSource(
             string name,
             Func<DisableSourceOptions, DisableSourceOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -967,7 +967,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> ListSourceAsync(
+        public static Task<Shell.ShellExecuteResult> ListSource(
             Func<ListSourceOptions, ListSourceOptions>? configure = null,
             PathInfo? workingDirectory = null,
             CancellationToken cancellationToken = default)
@@ -1010,7 +1010,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> ListClientCertAsync(
+        public static Task<Shell.ShellExecuteResult> ListClientCert(
             Func<ListClientCertOptions, ListClientCertOptions>? configure = null,
             PathInfo? workingDirectory = null,
             CancellationToken cancellationToken = default)
@@ -1050,7 +1050,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> ConfigGetAsync(
+        public static Task<Shell.ShellExecuteResult> ConfigGet(
             string key,
             Func<ConfigGetOptions, ConfigGetOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -1101,7 +1101,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> ConfigSetAsync(
+        public static Task<Shell.ShellExecuteResult> ConfigSet(
             string key,
             string value,
             Func<ConfigSetOptions, ConfigSetOptions>? configure = null,
@@ -1152,7 +1152,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> ConfigUnsetAsync(
+        public static Task<Shell.ShellExecuteResult> ConfigUnset(
             string key,
             Func<ConfigUnsetOptions, ConfigUnsetOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -1197,7 +1197,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> ConfigPathsAsync(
+        public static Task<Shell.ShellExecuteResult> ConfigPaths(
             Func<ConfigPathsOptions, ConfigPathsOptions>? configure = null,
             PathInfo? workingDirectory = null,
             CancellationToken cancellationToken = default)
@@ -1233,7 +1233,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> TrustListAsync(
+        public static Task<Shell.ShellExecuteResult> TrustList(
             Func<TrustListOptions, TrustListOptions>? configure = null,
             PathInfo? workingDirectory = null,
             CancellationToken cancellationToken = default)
@@ -1282,7 +1282,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> TrustAuthorAsync(
+        public static Task<Shell.ShellExecuteResult> TrustAuthor(
             string name,
             PathInfo package,
             Func<TrustAuthorOptions, TrustAuthorOptions>? configure = null,
@@ -1348,7 +1348,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> TrustRepositoryAsync(
+        public static Task<Shell.ShellExecuteResult> TrustRepository(
             string name,
             PathInfo package,
             Func<TrustRepositoryOptions, TrustRepositoryOptions>? configure = null,
@@ -1420,7 +1420,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> TrustCertificateAsync(
+        public static Task<Shell.ShellExecuteResult> TrustCertificate(
             string name,
             string fingerprint,
             Func<TrustCertificateOptions, TrustCertificateOptions>? configure = null,
@@ -1491,7 +1491,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> TrustSourceAsync(
+        public static Task<Shell.ShellExecuteResult> TrustSource(
             string name,
             Func<TrustSourceOptions, TrustSourceOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -1557,7 +1557,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> TrustSyncAsync(
+        public static Task<Shell.ShellExecuteResult> TrustSync(
             string name,
             Func<TrustSyncOptions, TrustSyncOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -1609,7 +1609,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> TrustRemoveAsync(
+        public static Task<Shell.ShellExecuteResult> TrustRemove(
             string name,
             Func<TrustRemoveOptions, TrustRemoveOptions>? configure = null,
             PathInfo? workingDirectory = null,

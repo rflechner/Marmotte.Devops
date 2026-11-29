@@ -59,7 +59,7 @@ string[] scpOptions = port is null ? options : [.. options, "-P", port];
 // names relative to a working directory instead of absolute paths.
 var localDirectory = Directory.CreateTempSubdirectory("marmotte-deploy-");
 
-await Ssh.OpenAsync(string.Empty, "localhost", identity: "");
+await Ssh.Open(string.Empty, "localhost", identity: "");
 
 try
 {
@@ -70,9 +70,9 @@ try
 
     File.WriteAllText(Path.Combine(localDirectory.FullName, "upload.txt"), payload);
 
-    Step("Remote computer name", await ExecuteAsync("ssh", [.. sshOptions, destination, "hostname"], null));
-    Step("Upload", await ExecuteAsync("scp", [.. scpOptions, "upload.txt", $"{destination}:{remoteFile}"], localDirectory.FullName));
-    Step("Download", await ExecuteAsync("scp", [.. scpOptions, $"{destination}:{remoteFile}", "download.txt"], localDirectory.FullName));
+    Step("Remote computer name", await Execute("ssh", [.. sshOptions, destination, "hostname"], null));
+    Step("Upload", await Execute("scp", [.. scpOptions, "upload.txt", $"{destination}:{remoteFile}"], localDirectory.FullName));
+    Step("Download", await Execute("scp", [.. scpOptions, $"{destination}:{remoteFile}", "download.txt"], localDirectory.FullName));
 
     var actual = File.ReadAllText(Path.Combine(localDirectory.FullName, "download.txt"));
     if (!string.Equals(payload, actual, StringComparison.Ordinal))

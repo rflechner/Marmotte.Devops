@@ -117,7 +117,7 @@ var configuration = args.Length > 0 ? args[0] : "Release";
 foreach (var project in (root / "src" / "**" / "*.csproj").GetChildren())
     Console.WriteLine($"Project: {project}");
 
-var buildExitCode = GetExitCode(await Dotnet.BuildAsync(o => o with
+var buildExitCode = GetExitCode(await Dotnet.Build(o => o with
     {
         Project = root / "Marmotte.Devops.slnx",
         Configuration = configuration,
@@ -127,7 +127,7 @@ var buildExitCode = GetExitCode(await Dotnet.BuildAsync(o => o with
 if (buildExitCode != 0)
     return buildExitCode;
 
-return GetExitCode(await Dotnet.TestAsync(o => o with
+return GetExitCode(await Dotnet.Test(o => o with
     {
         Solution = root / "Marmotte.Devops.slnx",
         Configuration = configuration,
@@ -168,14 +168,14 @@ using static Marmotte.Build.Targets;
 
 var shouldDeploy = args.Contains("--deploy");
 
-Target("Clean", () => Dotnet.CleanAsync());
-Target("Restore", () => Dotnet.RestoreAsync());
-Target("Build", ["Clean", "Restore"], () => Dotnet.BuildAsync(o => o with { NoRestore = true }));
-Target("Test", ["Build"], cancellationToken => Dotnet.TestAsync(o => o with { NoBuild = true }, cancellationToken: cancellationToken));
+Target("Clean", () => Dotnet.Clean());
+Target("Restore", () => Dotnet.Restore());
+Target("Build", ["Clean", "Restore"], () => Dotnet.Build(o => o with { NoRestore = true }));
+Target("Test", ["Build"], cancellationToken => Dotnet.Test(o => o with { NoBuild = true }, cancellationToken: cancellationToken));
 Target("Deploy", ["Test"], () => Console.WriteLine("Deploying..."), when: () => shouldDeploy);
 Target("All", ["Deploy"]);
 
-return await RunTargetAsync(args, defaultTarget: "All");
+return await RunTarget(args, defaultTarget: "All");
 ```
 
 ```sh
@@ -204,9 +204,9 @@ A target shared by several targets appears under each of them in the tree, but r
 | Dependencies | Named by target, in any case, and declared in any order. They run depth first, in the order given, before the target. A target reached through several paths runs once. |
 | Actions | Synchronous (`Action`) or asynchronous (`Func<Task>`), with or without the build `CancellationToken` as parameter. An action fails the build by throwing. A lambda returning `ShellExecuteResult` or `Task<ShellExecuteResult>` fails the build when the command fails or cannot start. A target without an action only groups its dependencies. |
 | `when` | Evaluated right before the target runs, after its dependencies. When it returns `false`, the target is skipped, but its dependencies still run. |
-| `RunTargetAsync(args, defaultTarget, cancellationToken)` | Runs the target named by `--target <name>` (case-insensitive), or `defaultTarget`. With `--plan`, prints the plan instead of running it. Other arguments are ignored. Returns `0` on success and `1` on failure, cancellation or unknown target, ready to `return await` from the script. The optional `cancellationToken` is passed to the actions that take one; canceling it stops the running target and skips the remaining ones. |
+| `RunTarget(args, defaultTarget, cancellationToken)` | Runs the target named by `--target <name>` (case-insensitive), or `defaultTarget`. With `--plan`, prints the plan instead of running it. Other arguments are ignored. Returns `0` on success and `1` on failure, cancellation or unknown target, ready to `return await` from the script. The optional `cancellationToken` is passed to the actions that take one; canceling it stops the running target and skips the remaining ones. |
 
-Before running anything, or printing the plan, `RunTargetAsync` checks every declared target, not only the selected one. It reports duplicate names (ignoring case), dependencies on undeclared targets and dependency cycles together, then returns `1`:
+Before running anything, or printing the plan, `RunTarget` checks every declared target, not only the selected one. It reports duplicate names (ignoring case), dependencies on undeclared targets and dependency cycles together, then returns `1`:
 
 ```text
 Invalid targets:
@@ -216,7 +216,7 @@ Invalid targets:
 
 Once the build has started, the first failure stops it and prints the exception.
 
-Press Ctrl+C to cancel a running build: `RunTargetAsync(args, defaultTarget)` cancels the token passed to the actions, so commands started with it are killed, the remaining targets are skipped, and the script returns `1`. `SIGTERM`, sent by CI runners when a job is canceled, does the same. Press Ctrl+C again to terminate the script at once. Pass the token to the commands, as in `cancellationToken => Dotnet.TestAsync(cancellationToken: cancellationToken)`, so they stop with the build.
+Press Ctrl+C to cancel a running build: `RunTarget(args, defaultTarget)` cancels the token passed to the actions, so commands started with it are killed, the remaining targets are skipped, and the script returns `1`. `SIGTERM`, sent by CI runners when a job is canceled, does the same. Press Ctrl+C again to terminate the script at once. Pass the token to the commands, as in `cancellationToken => Dotnet.Test(cancellationToken: cancellationToken)`, so they stop with the build.
 
 ## Read GitHub Actions variables
 
@@ -265,17 +265,17 @@ Here, `src` represents a `PathInfo` variable. `GetChildren()` enumerates lazily,
 ## Run commands
 
 ```csharp
-var version = await Shell.ExecuteAsync("dotnet", "--version");
+var version = await Shell.Execute("dotnet", "--version");
 
 using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(10));
-var build = await Shell.ExecuteAsync(
+var build = await Shell.Execute(
     "dotnet",
     ["build", "My Project.csproj", "--configuration", "Release"],
     workingDirectory: PathInfo.CurrentDirectory / "src",
     cancellationToken: timeout.Token);
 ```
 
-Each argument is passed separately, so a path containing spaces remains one argument. `Shell.ExecuteAsync` starts the executable directly: shell operators such as `|`, `&&`, and `>` are not interpreted. Standard output and standard error are captured in the result (`StandardOutput` and `ErrorOutput`), not written to the console.
+Each argument is passed separately, so a path containing spaces remains one argument. `Shell.Execute` starts the executable directly: shell operators such as `|`, `&&`, and `>` are not interpreted. Standard output and standard error are captured in the result (`StandardOutput` and `ErrorOutput`), not written to the console.
 
 Both `Shell` and `Dotnet` return `Shell.ShellExecuteResult`. Inspect its `.Value` with pattern matching:
 
@@ -290,13 +290,13 @@ The returned task completes when the process exits. When the `cancellationToken`
 ## Use the .NET CLI
 
 ```csharp
-var build = await Dotnet.BuildAsync(o => o with { Configuration = "Release" });
-var pack = await Dotnet.PackAsync(o => o with { Configuration = "Release", Output = "artifacts" });
-var tools = await Dotnet.Tool.RestoreAsync();
-var info = await Dotnet.ExecuteAsync("--info");
+var build = await Dotnet.Build(o => o with { Configuration = "Release" });
+var pack = await Dotnet.Pack(o => o with { Configuration = "Release", Output = "artifacts" });
+var tools = await Dotnet.Tool.Restore();
+var info = await Dotnet.Execute("--info");
 ```
 
-These are independent examples; handle each result when composing a pipeline. Wrappers accept typed options, an optional `workingDirectory` and an optional `cancellationToken`; commands with required arguments take them before the options callback. Unset options use the installed .NET CLI's defaults. Use `AdditionalArguments` for options without a dedicated property, or `Dotnet.ExecuteAsync` for raw commands and global options. See the [Dotnet API](src/Marmotte.Build/Dotnet) for the wrappers and the [generator guide](tools/generate-dotnet/README.md) for how they are maintained.
+These are independent examples; handle each result when composing a pipeline. Like every method of the API that runs a command, the wrappers are asynchronous even though their names have no `Async` suffix: `await` them, or return them from a target lambda, as in `() => Dotnet.Build()`. A call that is neither awaited nor returned, such as `() => { Dotnet.Build(); }`, starts the command without waiting for it, and the compiler does not warn about it. Wrappers accept typed options, an optional `workingDirectory` and an optional `cancellationToken`; commands with required arguments take them before the options callback. Unset options use the installed .NET CLI's defaults. Use `AdditionalArguments` for options without a dedicated property, or `Dotnet.Execute` for raw commands and global options. See the [Dotnet API](src/Marmotte.Build/Dotnet) for the wrappers and the [generator guide](tools/generate-dotnet/README.md) for how they are maintained.
 
 ## Read and update the Git repository
 
@@ -351,7 +351,7 @@ CI runners usually have no Git identity: pass one, such as `git.Commit("chore: b
 Pushing and fetching are not wrapped: they need credentials, and LibGit2Sharp does not support SSH remotes. Run the Git CLI instead:
 
 ```csharp
-(await Shell.ExecuteAsync("git", ["push", "origin", "v1.2.3"], workingDirectory: git.RootDirectory)).ThrowIfNotFailed();
+(await Shell.Execute("git", ["push", "origin", "v1.2.3"], workingDirectory: git.RootDirectory)).ThrowIfNotFailed();
 ```
 
 ## Read Azure Pipelines variables

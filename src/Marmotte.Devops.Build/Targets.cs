@@ -6,7 +6,7 @@ namespace Marmotte.Devops.Build;
 
 /// <summary>
 /// A minimal target DSL: declare named targets with the names of the targets they depend on,
-/// then run one of them with <see cref="RunTargetAsync(string[], string, CancellationToken)"/>.
+/// then run one of them with <see cref="RunTarget(string[], string, CancellationToken)"/>.
 /// </summary>
 /// <remarks>
 /// <para>
@@ -15,7 +15,7 @@ namespace Marmotte.Devops.Build;
 /// </para>
 /// <para>
 /// A target action can be synchronous or asynchronous, and can take the <see cref="CancellationToken"/> passed to
-/// <see cref="RunTargetAsync(string[], string, CancellationToken)"/> to forward it to the commands it runs.
+/// <see cref="RunTarget(string[], string, CancellationToken)"/> to forward it to the commands it runs.
 /// An action that returns a <see cref="Shell.ShellExecuteResult"/> fails the build when the command failed or
 /// did not start.
 /// </para>
@@ -24,11 +24,11 @@ namespace Marmotte.Devops.Build;
 /// <code>
 /// using static Marmotte.Devops.Build.Targets;
 ///
-/// Target("Clean", () => Dotnet.CleanAsync());
-/// Target("Build", ["Clean"], cancellationToken => Dotnet.BuildAsync(cancellationToken: cancellationToken));
+/// Target("Clean", () => Dotnet.Clean());
+/// Target("Build", ["Clean"], cancellationToken => Dotnet.Build(cancellationToken: cancellationToken));
 /// Target("Deploy", ["Build"], () => Console.WriteLine("Deploying"), when: () => args.Contains("--deploy"));
 ///
-/// return await RunTargetAsync(args, defaultTarget: "Deploy");
+/// return await RunTarget(args, defaultTarget: "Deploy");
 /// </code>
 /// </example>
 public static class Targets
@@ -155,7 +155,7 @@ public static class Targets
 
     /// <summary>
     /// Runs the target named by <c>--target &lt;name&gt;</c> in <paramref name="args"/>, or <paramref name="defaultTarget"/>
-    /// when the option is absent, after its dependencies. See <see cref="RunTargetAsync(string, CancellationToken)"/>.
+    /// when the option is absent, after its dependencies. See <see cref="RunTarget(string, CancellationToken)"/>.
     /// With <c>--plan</c>, only checks the targets and prints the dependency tree and execution order, without running anything.
     /// </summary>
     /// <param name="args">The script arguments. Arguments other than <c>--target</c> and <c>--plan</c> are ignored.</param>
@@ -170,7 +170,7 @@ public static class Targets
     /// <paramref name="cancellationToken"/>: commands started with the token are killed and the remaining targets
     /// are skipped. A second Ctrl+C terminates the script at once.
     /// </remarks>
-    public static async Task<int> RunTargetAsync(string[] args, string defaultTarget, CancellationToken cancellationToken = default)
+    public static async Task<int> RunTarget(string[] args, string defaultTarget, CancellationToken cancellationToken = default)
     {
         ArgumentNullException.ThrowIfNull(args);
         ArgumentException.ThrowIfNullOrWhiteSpace(defaultTarget);
@@ -192,7 +192,7 @@ public static class Targets
             return ShowPlan(name);
 
         using var interrupt = new InterruptCancellation(cancellationToken);
-        return await RunTargetAsync(name, interrupt.Token);
+        return await RunTarget(name, interrupt.Token);
     }
 
     /// <summary>
@@ -209,7 +209,7 @@ public static class Targets
     /// remaining targets are not run.
     /// </param>
     /// <returns>0 when every target succeeded or was skipped, otherwise 1.</returns>
-    public static async Task<int> RunTargetAsync(string name, CancellationToken cancellationToken = default)
+    public static async Task<int> RunTarget(string name, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 

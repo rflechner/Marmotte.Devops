@@ -17,7 +17,7 @@ public static partial class Dotnet
     /// The directory to run in, or <see langword="null"/> for the current directory.
     /// </param>
     /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-    public static Task<Shell.ShellExecuteResult> FormatAsync(
+    public static Task<Shell.ShellExecuteResult> Format(
         Func<FormatOptions, FormatOptions>? configure = null,
         PathInfo? workingDirectory = null,
         CancellationToken cancellationToken = default)
@@ -110,7 +110,7 @@ public static partial class Dotnet
     /// The directory to run in, or <see langword="null"/> for the current directory.
     /// </param>
     /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-    public static Task<Shell.ShellExecuteResult> FormatWhitespaceAsync(
+    public static Task<Shell.ShellExecuteResult> FormatWhitespace(
         Func<FormatWhitespaceOptions, FormatWhitespaceOptions>? configure = null,
         PathInfo? workingDirectory = null,
         CancellationToken cancellationToken = default)
@@ -191,7 +191,7 @@ public static partial class Dotnet
     /// The directory to run in, or <see langword="null"/> for the current directory.
     /// </param>
     /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-    public static Task<Shell.ShellExecuteResult> FormatStyleAsync(
+    public static Task<Shell.ShellExecuteResult> FormatStyle(
         Func<FormatStyleOptions, FormatStyleOptions>? configure = null,
         PathInfo? workingDirectory = null,
         CancellationToken cancellationToken = default)
@@ -284,7 +284,7 @@ public static partial class Dotnet
     /// The directory to run in, or <see langword="null"/> for the current directory.
     /// </param>
     /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-    public static Task<Shell.ShellExecuteResult> FormatAnalyzersAsync(
+    public static Task<Shell.ShellExecuteResult> FormatAnalyzers(
         Func<FormatAnalyzersOptions, FormatAnalyzersOptions>? configure = null,
         PathInfo? workingDirectory = null,
         CancellationToken cancellationToken = default)

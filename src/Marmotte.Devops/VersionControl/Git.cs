@@ -49,7 +49,7 @@ public sealed record GitIdentity(string Name, string Email);
 /// </code>
 /// <para>
 /// Pushing and fetching are not wrapped: they need credentials, and LibGit2Sharp does not support SSH remotes.
-/// Run <c>git push</c> with <see cref="Shell.ExecuteAsync(string, string[])"/> instead, or use <see cref="Repository"/>
+/// Run <c>git push</c> with <see cref="Shell.Execute(string, string[])"/> instead, or use <see cref="Repository"/>
 /// for anything else.
 /// </para>
 /// </remarks>

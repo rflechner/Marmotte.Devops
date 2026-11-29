@@ -23,7 +23,7 @@ public sealed class TargetsTests : IDisposable
         Recording("Restore");
         Recording("Build", ["Clean", "Restore"]);
 
-        Assert.Equal(0, await RunTargetAsync("Build", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunTarget("Build", TestContext.Current.CancellationToken));
         Assert.Equal(["Clean", "Restore", "Build"], _runs);
     }
 
@@ -33,7 +33,7 @@ public sealed class TargetsTests : IDisposable
         Recording("Build", ["restore"]);
         Recording("Restore");
 
-        Assert.Equal(0, await RunTargetAsync("build", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunTarget("build", TestContext.Current.CancellationToken));
         Assert.Equal(["Restore", "Build"], _runs);
     }
 
@@ -44,7 +44,7 @@ public sealed class TargetsTests : IDisposable
         Recording("Build", ["Restore"]);
         Recording("Test", ["Restore", "Build"]);
 
-        Assert.Equal(0, await RunTargetAsync("Test", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunTarget("Test", TestContext.Current.CancellationToken));
         Assert.Equal(["Restore", "Build", "Test"], _runs);
     }
 
@@ -54,7 +54,7 @@ public sealed class TargetsTests : IDisposable
         Recording("Pack");
         Recording("Publish", ["Pack"], when: () => false);
 
-        Assert.Equal(0, await RunTargetAsync("Publish", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunTarget("Publish", TestContext.Current.CancellationToken));
         Assert.Equal(["Pack"], _runs);
     }
 
@@ -64,7 +64,7 @@ public sealed class TargetsTests : IDisposable
         Recording("Pack");
         Recording("Publish", ["Pack"], when: () => _runs.Contains("Pack"));
 
-        Assert.Equal(0, await RunTargetAsync("Publish", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunTarget("Publish", TestContext.Current.CancellationToken));
         Assert.Equal(["Pack", "Publish"], _runs);
     }
 
@@ -75,7 +75,7 @@ public sealed class TargetsTests : IDisposable
         Target("Build", (Action)(() => throw new InvalidOperationException("Broken build.")));
         Recording("Test", ["Build"]);
 
-        Assert.Equal(1, await RunTargetAsync("Test", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await RunTarget("Test", TestContext.Current.CancellationToken));
         Assert.Empty(_runs);
     }
 
@@ -84,7 +84,7 @@ public sealed class TargetsTests : IDisposable
     {
         Target("Build", () => new Shell.ShellExecuteFailure(3, "", ""));
 
-        Assert.Equal(1, await RunTargetAsync("Build", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await RunTarget("Build", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -92,7 +92,7 @@ public sealed class TargetsTests : IDisposable
     {
         Target("Build", () => new Shell.ShellExecuteSuccess(0, "", ""));
 
-        Assert.Equal(0, await RunTargetAsync("Build", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunTarget("Build", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -105,7 +105,7 @@ public sealed class TargetsTests : IDisposable
             _runs.Add("Build");
         });
 
-        Assert.Equal(0, await RunTargetAsync("Build", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunTarget("Build", TestContext.Current.CancellationToken));
         Assert.Equal(["Restore", "Build"], _runs);
     }
 
@@ -115,7 +115,7 @@ public sealed class TargetsTests : IDisposable
         Target("Build", () => Task.FromResult<Shell.ShellExecuteResult>(new Shell.ShellExecuteFailure(3, "", "")));
         Recording("Test", ["Build"]);
 
-        Assert.Equal(1, await RunTargetAsync("Test", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await RunTarget("Test", TestContext.Current.CancellationToken));
         Assert.Empty(_runs);
     }
 
@@ -124,7 +124,7 @@ public sealed class TargetsTests : IDisposable
     {
         Target("Build", () => Task.FromResult<Shell.ShellExecuteResult>(new Shell.ShellExecuteSuccess(0, "", "")));
 
-        Assert.Equal(0, await RunTargetAsync("Build", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunTarget("Build", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -138,7 +138,7 @@ public sealed class TargetsTests : IDisposable
             return Task.CompletedTask;
         });
 
-        Assert.Equal(0, await RunTargetAsync("Build", cancellation.Token));
+        Assert.Equal(0, await RunTarget("Build", cancellation.Token));
         Assert.Equal(cancellation.Token, received);
     }
 
@@ -154,7 +154,7 @@ public sealed class TargetsTests : IDisposable
         });
         Recording("Test", ["Build"]);
 
-        Assert.Equal(1, await RunTargetAsync("Test", cancellation.Token));
+        Assert.Equal(1, await RunTarget("Test", cancellation.Token));
         Assert.Equal(["Build"], _runs);
     }
 
@@ -163,7 +163,7 @@ public sealed class TargetsTests : IDisposable
     {
         Recording("Build");
 
-        Assert.Equal(1, await RunTargetAsync("Build", new CancellationToken(canceled: true)));
+        Assert.Equal(1, await RunTarget("Build", new CancellationToken(canceled: true)));
         Assert.Empty(_runs);
     }
 
@@ -174,7 +174,7 @@ public sealed class TargetsTests : IDisposable
         Recording("Test", ["Build"]);
         Recording("Pack", ["Test"]);
 
-        Assert.Equal(0, await RunTargetAsync(["--configuration", "Debug", "--target", "TEST"], "Pack", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunTarget(["--configuration", "Debug", "--target", "TEST"], "Pack", TestContext.Current.CancellationToken));
         Assert.Equal(["Build", "Test"], _runs);
     }
 
@@ -183,7 +183,7 @@ public sealed class TargetsTests : IDisposable
     {
         Recording("Build");
 
-        Assert.Equal(0, await RunTargetAsync(["--publish"], "Build", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunTarget(["--publish"], "Build", TestContext.Current.CancellationToken));
         Assert.Equal(["Build"], _runs);
     }
 
@@ -192,7 +192,7 @@ public sealed class TargetsTests : IDisposable
     {
         Recording("Build");
 
-        Assert.Equal(1, await RunTargetAsync(["--target", "Missing"], "Build", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await RunTarget(["--target", "Missing"], "Build", TestContext.Current.CancellationToken));
         Assert.Empty(_runs);
     }
 
@@ -201,7 +201,7 @@ public sealed class TargetsTests : IDisposable
     {
         Recording("Build");
 
-        Assert.Equal(1, await RunTargetAsync(["--target"], "Build", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await RunTarget(["--target"], "Build", TestContext.Current.CancellationToken));
         Assert.Empty(_runs);
     }
 
@@ -211,7 +211,7 @@ public sealed class TargetsTests : IDisposable
         Recording("Build");
         Recording("BUILD");
 
-        Assert.Equal(1, await RunTargetAsync("Build", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await RunTarget("Build", TestContext.Current.CancellationToken));
         Assert.Empty(_runs);
     }
 
@@ -221,7 +221,7 @@ public sealed class TargetsTests : IDisposable
         Recording("Build");
         Recording("Publish", ["Pakc"]);
 
-        Assert.Equal(1, await RunTargetAsync("Build", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await RunTarget("Build", TestContext.Current.CancellationToken));
         Assert.Empty(_runs);
     }
 
@@ -232,7 +232,7 @@ public sealed class TargetsTests : IDisposable
         Recording("Build", ["Restore", "Test"]);
         Recording("Test", ["Build"]);
 
-        Assert.Equal(1, await RunTargetAsync("Restore", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await RunTarget("Restore", TestContext.Current.CancellationToken));
         Assert.Empty(_runs);
     }
 
@@ -244,8 +244,8 @@ public sealed class TargetsTests : IDisposable
         Recording("Build", ["Clean", "Restore"]);
         Recording("Publish", ["Build"], when: () => true);
 
-        Assert.Equal(0, await RunTargetAsync(["--plan"], "Publish", TestContext.Current.CancellationToken));
-        Assert.Equal(0, await RunTargetAsync(["--target", "Build", "--plan"], "Publish", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunTarget(["--plan"], "Publish", TestContext.Current.CancellationToken));
+        Assert.Equal(0, await RunTarget(["--target", "Build", "--plan"], "Publish", TestContext.Current.CancellationToken));
         Assert.Empty(_runs);
     }
 
@@ -254,7 +254,7 @@ public sealed class TargetsTests : IDisposable
     {
         Recording("Build", ["Missing"]);
 
-        Assert.Equal(1, await RunTargetAsync(["--plan"], "Build", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await RunTarget(["--plan"], "Build", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -262,7 +262,7 @@ public sealed class TargetsTests : IDisposable
     {
         Recording("Build");
 
-        Assert.Equal(1, await RunTargetAsync(["--plan", "--target", "Missing"], "Build", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await RunTarget(["--plan", "--target", "Missing"], "Build", TestContext.Current.CancellationToken));
     }
 
     [Fact]
@@ -270,7 +270,7 @@ public sealed class TargetsTests : IDisposable
     {
         Recording("Build", ["Build"]);
 
-        Assert.Equal(1, await RunTargetAsync("Build", TestContext.Current.CancellationToken));
+        Assert.Equal(1, await RunTarget("Build", TestContext.Current.CancellationToken));
         Assert.Empty(_runs);
     }
 }

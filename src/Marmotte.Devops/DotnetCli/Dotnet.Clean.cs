@@ -14,7 +14,7 @@ public static partial class Dotnet
     /// The directory to run in, or <see langword="null"/> for the current directory.
     /// </param>
     /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-    public static Task<Shell.ShellExecuteResult> CleanAsync(
+    public static Task<Shell.ShellExecuteResult> Clean(
         Func<CleanOptions, CleanOptions>? configure = null,
         PathInfo? workingDirectory = null,
         CancellationToken cancellationToken = default)

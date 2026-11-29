@@ -15,7 +15,7 @@ public sealed class DotnetTests : IDisposable
     [Fact]
     public async Task Execute_runs_a_global_option()
     {
-        var result = await Dotnet.ExecuteAsync("--version", cancellationToken: TestContext.Current.CancellationToken);
+        var result = await Dotnet.Execute("--version", cancellationToken: TestContext.Current.CancellationToken);
 
         var exitCode = Assert.IsType<ShellExecuteSuccess>(result.Value).ExitCode;
         Assert.Equal(0, exitCode);
@@ -24,7 +24,7 @@ public sealed class DotnetTests : IDisposable
     [Fact]
     public async Task Command_runs_in_the_working_directory()
     {
-        var result = await Dotnet.New.CreateAsync("globaljson", workingDirectory: _directory,
+        var result = await Dotnet.New.Create("globaljson", workingDirectory: _directory,
             cancellationToken: TestContext.Current.CancellationToken);
 
         var exitCode = Assert.IsType<ShellExecuteSuccess>(result.Value).ExitCode;
@@ -36,7 +36,7 @@ public sealed class DotnetTests : IDisposable
     public async Task Failing_command_is_a_failure()
     {
         // No project or solution in an empty directory.
-        var result = await Dotnet.BuildAsync(workingDirectory: _directory, cancellationToken: TestContext.Current.CancellationToken);
+        var result = await Dotnet.Build(workingDirectory: _directory, cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.IsType<ShellExecuteFailure>(result.Value);
     }
@@ -44,7 +44,7 @@ public sealed class DotnetTests : IDisposable
     [Fact]
     public async Task Missing_working_directory_is_not_started()
     {
-        var result = await Dotnet.BuildAsync(workingDirectory: _directory / "missing",
+        var result = await Dotnet.Build(workingDirectory: _directory / "missing",
             cancellationToken: TestContext.Current.CancellationToken);
 
         Assert.IsType<ShellExecuteNotStarted>(result.Value);

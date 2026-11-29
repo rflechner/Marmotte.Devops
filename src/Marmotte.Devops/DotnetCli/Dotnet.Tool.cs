@@ -23,7 +23,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> InstallAsync(
+        public static Task<Shell.ShellExecuteResult> Install(
             string packageId,
             Func<InstallOptions, InstallOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -142,7 +142,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> UninstallAsync(
+        public static Task<Shell.ShellExecuteResult> Uninstall(
             string packageId,
             Func<UninstallOptions, UninstallOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -188,7 +188,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> UpdateAsync(
+        public static Task<Shell.ShellExecuteResult> Update(
             Func<UpdateOptions, UpdateOptions>? configure = null,
             PathInfo? workingDirectory = null,
             CancellationToken cancellationToken = default)
@@ -291,7 +291,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> ListAsync(
+        public static Task<Shell.ShellExecuteResult> List(
             Func<ListOptions, ListOptions>? configure = null,
             PathInfo? workingDirectory = null,
             CancellationToken cancellationToken = default)
@@ -338,7 +338,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> RunAsync(
+        public static Task<Shell.ShellExecuteResult> Run(
             string commandName,
             Func<RunOptions, RunOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -379,7 +379,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> SearchAsync(
+        public static Task<Shell.ShellExecuteResult> Search(
             string searchTerm,
             Func<SearchOptions, SearchOptions>? configure = null,
             PathInfo? workingDirectory = null,
@@ -424,7 +424,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> RestoreAsync(
+        public static Task<Shell.ShellExecuteResult> Restore(
             Func<RestoreOptions, RestoreOptions>? configure = null,
             PathInfo? workingDirectory = null,
             CancellationToken cancellationToken = default)
@@ -486,7 +486,7 @@ public static partial class Dotnet
         /// The directory to run in, or <see langword="null"/> for the current directory.
         /// </param>
         /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-        public static Task<Shell.ShellExecuteResult> ExecuteAsync(
+        public static Task<Shell.ShellExecuteResult> Execute(
             string packageId,
             Func<ExecuteOptions, ExecuteOptions>? configure = null,
             PathInfo? workingDirectory = null,

@@ -17,7 +17,7 @@ public static partial class Dotnet
     /// The directory to run in, or <see langword="null"/> for the current directory.
     /// </param>
     /// <param name="cancellationToken">Kills the dotnet process and its child processes when canceled.</param>
-    public static Task<Shell.ShellExecuteResult> StoreAsync(
+    public static Task<Shell.ShellExecuteResult> Store(
         Func<StoreOptions, StoreOptions>? configure = null,
         PathInfo? workingDirectory = null,
         CancellationToken cancellationToken = default)

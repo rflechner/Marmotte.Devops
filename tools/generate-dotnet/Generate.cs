@@ -400,7 +400,7 @@ static class Generator
         var defaults = $"{record}.Default" + (assignments.Count > 0 ? $" with {{ {string.Join(", ", assignments)} }}" : "");
         var tokens = string.Join(", ", command.Tokens.Select(token => $"\"{token}\""));
         var sub = string.Join(", ", command.Sub.Select(token => $"\"{token}\""));
-        lines.Add($"{indent}public static Task<Shell.ShellExecuteResult> {command.Method}Async(");
+        lines.Add($"{indent}public static Task<Shell.ShellExecuteResult> {command.Method}(");
         lines.AddRange(parameters.Select((parameter, i) => $"{indent}    {parameter}{(i < parameters.Count - 1 ? "," : ")")}"));
         lines.Add($"{indent}    => RunCommandAsync([{tokens}], [{sub}], {defaults}, configure, workingDirectory, cancellationToken);");
         lines.Add("");

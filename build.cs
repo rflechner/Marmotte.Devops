@@ -62,7 +62,7 @@ Target("Clean", cancellationToken =>
         Directory.Delete(packagesDirectory, recursive: true);
     Directory.CreateDirectory(packagesDirectory);
 
-    return Dotnet.CleanAsync(o => o with
+    return Dotnet.Clean(o => o with
     {
         Project = solution,
         Configuration = configuration,
@@ -70,13 +70,13 @@ Target("Clean", cancellationToken =>
     }, workingDirectory: root, cancellationToken);
 });
 
-Target("Restore", cancellationToken => Dotnet.RestoreAsync(o => o with
+Target("Restore", cancellationToken => Dotnet.Restore(o => o with
 {
     Project = solution,
     Properties = properties,
 }, workingDirectory: root, cancellationToken));
 
-Target("Build", ["Clean", "Restore"], cancellationToken => Dotnet.BuildAsync(o => o with
+Target("Build", ["Clean", "Restore"], cancellationToken => Dotnet.Build(o => o with
 {
     Project = solution,
     Configuration = configuration,
@@ -84,7 +84,7 @@ Target("Build", ["Clean", "Restore"], cancellationToken => Dotnet.BuildAsync(o =
     Properties = properties,
 }, workingDirectory: root, cancellationToken));
 
-Target("Test", ["Build"], cancellationToken => Dotnet.TestAsync(o => o with
+Target("Test", ["Build"], cancellationToken => Dotnet.Test(o => o with
 {
     Solution = solution,
     Configuration = configuration,
@@ -95,7 +95,7 @@ Target("Test", ["Build"], cancellationToken => Dotnet.TestAsync(o => o with
 
 Target("Pack", ["Test"], async cancellationToken =>
 {
-    (await Dotnet.PackAsync(o => o with
+    (await Dotnet.Pack(o => o with
     {
         Project = project,
         Configuration = configuration,
@@ -122,7 +122,7 @@ Target("Publish", ["Pack"], async cancellationToken =>
     try
     {
         Environment.SetEnvironmentVariable("NUGET_API_KEY", githubToken);
-        (await Dotnet.NuGet.PushAsync(FindPackages(), o => o with
+        (await Dotnet.NuGet.Push(FindPackages(), o => o with
         {
             Source = nugetSource,
             SkipDuplicate = true,
@@ -135,7 +135,7 @@ Target("Publish", ["Pack"], async cancellationToken =>
     }
 }, when: () => args.Contains("--publish"));
 
-return await RunTargetAsync(args, defaultTarget: "Publish");
+return await RunTarget(args, defaultTarget: "Publish");
 
 PathInfo[] FindPackages() => (packagesDirectory / "*.nupkg").GetChildren()
     .Where(path => path.IsFile && !path.Name.EndsWith(".symbols.nupkg", StringComparison.OrdinalIgnoreCase))

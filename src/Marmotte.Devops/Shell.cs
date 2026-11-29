@@ -64,8 +64,8 @@ public static class Shell
     /// A result indicating whether the process completed with a zero exit code, completed with a
     /// non-zero exit code, or could not be started.
     /// </returns>
-    public static Task<ShellExecuteResult> ExecuteAsync(string command, params string[] arguments)
-        => ExecuteAsync(command, arguments, workingDirectory: null);
+    public static Task<ShellExecuteResult> Execute(string command, params string[] arguments)
+        => Execute(command, arguments, workingDirectory: null);
 
     /// <summary>
     /// Executes the specified command with the provided arguments in the given working directory,
@@ -87,7 +87,7 @@ public static class Shell
     /// A result indicating whether the process completed with a zero exit code, completed with a
     /// non-zero exit code, or could not be started (including when the working directory does not exist).
     /// </returns>
-    public static async Task<ShellExecuteResult> ExecuteAsync(
+    public static async Task<ShellExecuteResult> Execute(
         string command,
         IReadOnlyCollection<string> arguments,
         PathInfo? workingDirectory = null,
@@ -162,7 +162,7 @@ public static class Shell
     /// <exception cref="ArgumentException">The working directory does not exist.</exception>
     /// <exception cref="InvalidOperationException">The process could not be started.</exception>
     /// <remarks>If output handling throws, the process is terminated and the exception is propagated.</remarks>
-    public static async Task<int> ExecuteInteractiveAsync(
+    public static async Task<int> ExecuteInteractive(
         string command,
         IReadOnlyCollection<string> arguments,
         Func<string, ExecuteInteractiveAction> onOutput,
