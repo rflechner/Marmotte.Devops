@@ -57,8 +57,9 @@ return await RunTarget(args, defaultTarget: "Test");
 ```
 
 ```sh
-dotnet run --file build.cs                    # Restore, Build, Test
-dotnet run --file build.cs -- --plan          # print the plan without running targets
+dotnet run --file build.cs                              # Restore, Build, Test
+dotnet run --file build.cs -- --target Test --no-deps   # Test alone, to debug it
+dotnet run --file build.cs -- --plan                    # print the plan without running targets
 ```
 
 Requires the .NET 11 SDK. [Getting started](docs/getting-started.md) walks through a complete script.

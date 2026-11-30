@@ -31,9 +31,10 @@ The tests cover path composition and normalization, glob matching, process resul
 | `PromoteNugets` | | Copies already published packages from GitHub Packages to nuget.org, without rebuilding them. |
 
 ```sh
-dotnet run --file build.cs                    # Clean, Restore, Build, Test, Pack (Publish is skipped)
-dotnet run --file build.cs -- --target Build  # Clean, Restore, Build
-dotnet run --file build.cs -- --plan          # print the plan without running targets
+dotnet run --file build.cs                              # Clean, Restore, Build, Test, Pack (Publish is skipped)
+dotnet run --file build.cs -- --target Build            # Clean, Restore, Build
+dotnet run --file build.cs -- --target Pack --no-deps   # Pack only, after a build
+dotnet run --file build.cs -- --plan                    # print the plan without running targets
 ```
 
 `Marmotte.Deploy.Windows` is built and tested with the solution, but it is not packed.

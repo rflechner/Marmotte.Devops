@@ -40,7 +40,7 @@ Numbers are parsed with the invariant culture, so the decimal separator is alway
 
 ## With targets
 
-[`RunTarget`](targets.md) reads `--target` and `--plan`, and ignores the other arguments. Read your own options with `Args`, before declaring the targets:
+[`RunTarget`](targets.md) reads `--target`, `--plan` and `--no-deps`, and ignores the other arguments. Read your own options with `Args`, before declaring the targets:
 
 ```csharp
 var options = Args.ParseCommandLineArgs(args);

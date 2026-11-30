@@ -30,10 +30,16 @@ namespace Marmotte.Devops.Build;
 ///
 /// return await RunTarget(args, defaultTarget: "Deploy");
 /// </code>
+/// <para>
+/// Run the script with <c>--target Build --no-deps</c> to run <c>Build</c> alone, without <c>Clean</c>, while
+/// debugging it.
+/// </para>
 /// </example>
 public static class Targets
 {
     private sealed record Definition(string Name, string[] DependsOn, Func<CancellationToken, Task>? Action, Func<bool>? When);
+
+    private const string NoDependenciesOption = "--no-deps";
 
     private static readonly List<Definition> Declared = [];
 
@@ -160,8 +166,11 @@ public static class Targets
     /// Runs the target named by <c>--target &lt;name&gt;</c> in <paramref name="args"/>, or <paramref name="defaultTarget"/>
     /// when the option is absent, after its dependencies. See <see cref="RunTarget(string, CancellationToken)"/>.
     /// With <c>--plan</c>, only checks the targets and prints the dependency tree and execution order, without running anything.
+    /// With <c>--no-deps</c>, runs the target alone, without its dependencies, to debug it quickly once they have run.
     /// </summary>
-    /// <param name="args">The script arguments. Arguments other than <c>--target</c> and <c>--plan</c> are ignored.</param>
+    /// <param name="args">
+    /// The script arguments. Arguments other than <c>--target</c>, <c>--plan</c> and <c>--no-deps</c> are ignored.
+    /// </param>
     /// <param name="defaultTarget">The name of the target to run when <c>--target</c> is not given.</param>
     /// <param name="cancellationToken">
     /// Passed to the target actions that take one. When it is canceled, the running target is stopped and the
@@ -191,11 +200,12 @@ public static class Targets
             name = args[index + 1];
         }
 
+        var skipDependencies = args.Contains(NoDependenciesOption);
         if (args.Contains("--plan"))
-            return ShowPlan(name);
+            return ShowPlan(name, skipDependencies);
 
         using var interrupt = new InterruptCancellation(cancellationToken);
-        return await RunTarget(name, interrupt.Token);
+        return await RunTarget(name, skipDependencies, interrupt.Token);
     }
 
     /// <summary>
@@ -212,15 +222,38 @@ public static class Targets
     /// remaining targets are not run.
     /// </param>
     /// <returns>0 when every target succeeded or was skipped, otherwise 1.</returns>
-    public static async Task<int> RunTarget(string name, CancellationToken cancellationToken = default)
+    public static Task<int> RunTarget(string name, CancellationToken cancellationToken = default)
+        => RunTarget(name, skipDependencies: false, cancellationToken);
+
+    /// <summary>
+    /// Checks every declared target, then runs the named target, after its dependencies unless
+    /// <paramref name="skipDependencies"/> is <see langword="true"/>. See <see cref="RunTarget(string, CancellationToken)"/>.
+    /// </summary>
+    /// <remarks>
+    /// Skipping the dependencies speeds up debugging a target once its dependencies have run, for example to run the
+    /// tests again without cleaning and building. The target's own <c>when</c> condition is still evaluated, and every
+    /// declared target is still checked.
+    /// </remarks>
+    /// <param name="name">The name of the target to run, compared case-insensitively.</param>
+    /// <param name="skipDependencies">
+    /// <see langword="true"/> to run the target alone, without its dependencies; <see langword="false"/> to run them first.
+    /// </param>
+    /// <param name="cancellationToken">
+    /// Passed to the target actions that take one. When it is canceled, the running target is stopped and the
+    /// remaining targets are not run.
+    /// </param>
+    /// <returns>0 when every target succeeded or was skipped, otherwise 1.</returns>
+    public static async Task<int> RunTarget(string name, bool skipDependencies, CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
         if (Resolve(name) is not { } resolved)
             return 1;
 
-        var plan = GetExecutionOrder(resolved.Target, resolved.Targets);
-        AnsiConsole.MarkupLine($"[gray]Targets: {Markup.Escape(string.Join(", ", plan.Select(planned => planned.Name)))}[/]");
+        var (plan, skipped) = GetExecutionOrder(resolved.Target, resolved.Targets, skipDependencies);
+        AnsiConsole.MarkupLine($"[gray]Targets: {Names(plan)}[/]");
+        if (skipped.Count > 0)
+            AnsiConsole.MarkupLine($"[gray]Skipping dependencies: {Names(skipped)}.[/]");
 
         var stopwatch = Stopwatch.StartNew();
         foreach (var current in plan)
@@ -273,7 +306,7 @@ public static class Targets
     internal static void Clear() => Declared.Clear();
 
     /// <summary>Checks the targets, then prints the dependency tree of the named target and its execution order.</summary>
-    private static int ShowPlan(string name)
+    private static int ShowPlan(string name, bool skipDependencies)
     {
         if (Resolve(name) is not { } resolved)
             return 1;
@@ -283,8 +316,10 @@ public static class Targets
         AddDependencies(tree, target);
         AnsiConsole.Write(tree);
 
-        var plan = GetExecutionOrder(target, targets);
-        AnsiConsole.MarkupLine($"[gray]Execution order: {Markup.Escape(string.Join(", ", plan.Select(planned => planned.Name)))}[/]");
+        var (plan, skipped) = GetExecutionOrder(target, targets, skipDependencies);
+        AnsiConsole.MarkupLine($"[gray]Execution order: {Names(plan)}[/]");
+        if (skipped.Count > 0)
+            AnsiConsole.MarkupLine($"[gray]Skipped with {NoDependenciesOption}: {Names(skipped)}[/]");
         return 0;
 
         void AddDependencies(IHasTreeNodes parent, Definition current)
@@ -323,12 +358,24 @@ public static class Targets
         return (target, targets);
     }
 
-    private static List<Definition> GetExecutionOrder(Definition target, Dictionary<string, Definition> targets)
+    /// <summary>
+    /// Lists the targets to run, dependencies first, and the dependencies left out when
+    /// <paramref name="skipDependencies"/> is <see langword="true"/>.
+    /// </summary>
+    private static (List<Definition> Run, List<Definition> Skipped) GetExecutionOrder(
+        Definition target, Dictionary<string, Definition> targets, bool skipDependencies)
     {
         var plan = new List<Definition>();
         AddWithDependencies(target, targets, plan);
-        return plan;
+        if (!skipDependencies)
+            return (plan, []);
+
+        // The target always comes last: everything before it is a dependency.
+        return ([target], plan[..^1]);
     }
+
+    private static string Names(IEnumerable<Definition> targets)
+        => Markup.Escape(string.Join(", ", targets.Select(target => target.Name)));
 
     /// <summary>Indexes the declared targets by name and adds an error for each duplicate, unknown dependency and cycle.</summary>
     private static Dictionary<string, Definition> Check(List<string> errors)

@@ -5,9 +5,10 @@
 From the repository root, with the .NET 11 SDK:
 
 ```sh
-dotnet run --file build-website.cs                     # Clean, Generate
-dotnet run --file build-website.cs -- --target Serve   # Clean, Generate, then serve on http://localhost:8080/
-dotnet run --file build-website.cs -- --plan           # print the plan without running targets
+dotnet run --file build-website.cs                               # Clean, Generate
+dotnet run --file build-website.cs -- --target Serve             # Clean, Generate, then serve on http://localhost:8080/
+dotnet run --file build-website.cs -- --target Serve --no-deps   # serve the website already generated
+dotnet run --file build-website.cs -- --plan                     # print the plan without running targets
 ```
 
 | Target | Depends on | Action |
