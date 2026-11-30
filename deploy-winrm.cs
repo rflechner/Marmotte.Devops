@@ -12,7 +12,7 @@ if (!OperatingSystem.IsWindows())
 
 if (args.Length > 1)
 {
-    Console.Error.WriteLine("Usage: deploy.cs [computer-name]");
+    Console.Error.WriteLine("Usage: deploy-winrm.cs [computer-name]");
     return 1;
 }
 

@@ -38,7 +38,7 @@ CI runs the same script as your machine. The YAML only installs the SDK and runs
 | Guide | What you will find |
 | --- | --- |
 | [SSH deployment](ssh-deploy.md) | OpenSSH setup on Windows, Linux and macOS targets, and the `deploy-ssh.cs` smoke test. |
-| [Windows remoting](windows-remoting-poc.md) | ⚠️ **Not ready, not fully tested.** The PowerShell Remoting / WinRM proof of concept and `deploy.cs`, only tried on a local loopback session. |
+| [Windows remoting](windows-remoting-poc.md) | ⚠️ **Not ready, not fully tested.** The PowerShell Remoting / WinRM proof of concept and `deploy-winrm.cs`, only tried on a local loopback session. |
 
 ## Project
 
