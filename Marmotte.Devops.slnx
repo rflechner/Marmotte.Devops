@@ -26,6 +26,19 @@
     <File Path="tools/website/WebsiteGenerator.cs" />
     <File Path="tools/website/Highlighter.cs" />
   </Folder>
+  <Folder Name="/samples/AspNetCoreStart/" />
+  <Folder Name="/samples/AspNetCoreStart/Billing.Api/">
+    <Project Path="samples/AspNetCoreStart/Billing.Api/Billing.Api.csproj" />
+  </Folder>
+  <Folder Name="/samples/AspNetCoreStart/Customer.Api/">
+    <Project Path="samples/AspNetCoreStart/Customer.Api/Customer.Api.csproj" />
+  </Folder>
+  <Folder Name="/samples/AspNetCoreStart/Integration.Tests/">
+    <Project Path="samples/AspNetCoreStart/Integration.Tests/Integration.Tests.csproj" />
+  </Folder>
+  <Folder Name="/samples/AspNetCoreStart/Shared/">
+    <File Path="samples\AspNetCoreStart\Shared\EndpointPublisher.cs" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path="build.cs" />
     <File Path="build-website.cs" />
