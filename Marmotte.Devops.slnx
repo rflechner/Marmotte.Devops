@@ -18,9 +18,13 @@
     <File Path="website/_layouts/doc.html" />
     <File Path="website/index.html" />
     <File Path="website/styles.css" />
+    <File Path="tools/website/README.md" />
+    <File Path="tools/website/WebsiteGenerator.cs" />
+    <File Path="tools/website/Highlighter.cs" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path="build.cs" />
+    <File Path="build-website.cs" />
     <File Path="deploy-ssh.cs" />
     <File Path="deploy.cs" />
     <File Path="README.md" />

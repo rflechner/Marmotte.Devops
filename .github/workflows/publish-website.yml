@@ -7,7 +7,8 @@ on:
     paths:
       - 'website/**'
       - 'docs/**'
-      - 'tools/generate-website/**'
+      - 'build-website.cs'
+      - 'tools/website/**'
       - 'Directory.Packages.props'
       - '.github/workflows/publish-website.yml'
   workflow_dispatch:
@@ -36,7 +37,7 @@ jobs:
           dotnet-version: '11.0.x'
 
       - name: Generate the website
-        run: dotnet run tools/generate-website/Generate.cs
+        run: dotnet run --file build-website.cs
 
       - name: Upload the website
         uses: actions/upload-pages-artifact@v5.0.0

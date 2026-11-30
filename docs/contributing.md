@@ -95,10 +95,13 @@ The typed `Dotnet` wrappers are generated from the help of the installed .NET SD
 
 ## Documentation and website
 
-The guides are Markdown files in [docs](README.md), readable on GitHub. The [website](../website/README.md) renders them as HTML pages with the same look as the landing page. To build the website into `artefacts/website`:
+The guides are Markdown files in [docs](README.md), readable on GitHub. The [website](../website/README.md) renders them as HTML pages with the same look as the landing page.
+
+[build-website.cs](../build-website.cs) builds the website with Marmotte.Devops itself, as targets:
 
 ```sh
-dotnet run tools/generate-website/Generate.cs
+dotnet run --file build-website.cs                    # Clean, Generate: writes artefacts/website
+dotnet run --file build-website.cs -- --target Serve  # then serves it with Kestrel on http://localhost:8080/
 ```
 
-The [Publish website workflow](../.github/workflows/publish-website.yml) builds and deploys it to GitHub Pages when `main` changes. See the [website generator guide](../tools/generate-website/README.md).
+`Generate` fails when a guide links to a missing file or a heading that does not exist. The [Publish website workflow](../.github/workflows/publish-website.yml) builds and deploys the website to GitHub Pages when `main` changes. See the [website build guide](../tools/website/README.md).

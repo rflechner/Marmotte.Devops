@@ -6,19 +6,15 @@ It is published on GitHub Pages at [rflechner.github.io/Marmotte.Devops](https:/
 
 ## Build and preview locally
 
-The documentation pages are generated: the guides stay in Markdown in `docs/`, readable on GitHub, and [generate-website](../tools/generate-website/README.md) renders them with the layout of this folder. From the repository root, with the .NET 11 SDK:
+The documentation pages are generated: the guides stay in Markdown in `docs/`, readable on GitHub, and [build-website.cs](../build-website.cs) renders them with the layout of this folder. From the repository root, with the .NET 11 SDK, generate the website and serve it with Kestrel:
 
 ```powershell
-dotnet run tools/generate-website/Generate.cs
+dotnet run --file build-website.cs -- --target Serve
 ```
 
-The website is written to `artefacts/website`. Serve it with any static server, for example with Python 3:
+Open [http://localhost:8080](http://localhost:8080) in your browser and stop the server with **Ctrl+C**. If port 8080 is already in use, add `--port` with an available port. Run the command again after editing a file; the server does not provide automatic live reload.
 
-```powershell
-python -m http.server 8080 --bind 127.0.0.1 --directory artefacts/website
-```
-
-On Windows, `py -3` can replace `python`. Open [http://127.0.0.1:8080](http://127.0.0.1:8080) in your browser and stop the server with **Ctrl+C**. If port 8080 is already in use, replace it with an available port in both the command and URL. Run the generator again after editing a file; the server does not provide automatic live reload.
+Without `--target Serve`, the script only generates the website into `artefacts/website`. See the [website build guide](../tools/website/README.md) for the targets and options.
 
 You can also open `website/index.html` directly in a browser to work on the landing page alone; its links to the documentation only work in the generated website.
 
