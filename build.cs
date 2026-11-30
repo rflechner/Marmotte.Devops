@@ -5,6 +5,8 @@
 #:project "src/Marmotte.Devops.Deploy/Marmotte.Devops.Deploy.csproj"
 
 using System.Collections.Immutable;
+using System.Net.Http.Headers;
+using System.Text;
 using Marmotte.Devops;
 using Marmotte.Devops.Build;
 using Marmotte.Devops.VersionControl;
@@ -14,6 +16,8 @@ using Spectre.Console;
 using static Marmotte.Devops.Build.Targets;
 
 const string nugetSource = "https://nuget.pkg.github.com/rflechner/index.json";
+const string githubPackagesDownloadUrl = "https://nuget.pkg.github.com/rflechner/download";
+const string nugetOrgSource = "https://api.nuget.org/v3/index.json";
 const string configuration = "Release";
 var properties = ImmutableDictionary<string, string>.Empty;
 
@@ -33,6 +37,7 @@ PathInfo[] publishedProjects = [
 ];
 
 var packagesDirectory = root / "artefacts" / "nugets";
+var promotedPackagesDirectory = root / "artefacts" / "promoted-nugets";
 
 AnsiConsole.Write(new FigletText("Marmotte.Devops").Color(Color.Green1));
 
@@ -102,15 +107,82 @@ Target("Publish", ["Pack"], async cancellationToken =>
     var githubToken = GitHubActions.GithubToken;
     if (string.IsNullOrWhiteSpace(githubToken))
         throw new InvalidOperationException("Publishing requires GITHUB_TOKEN with permission to write GitHub Packages.");
-    
+
+    await PushPackages(FindPackages(), nugetSource, githubToken, cancellationToken);
+}, when: () => args.Contains("--publish"));
+
+// Copies the packages already published on GitHub Packages, at the exact version given with --version, to nuget.org.
+// Nothing is rebuilt: the binaries promoted are the ones that were tested and published.
+Target("PromoteNugets", async cancellationToken =>
+{
+    var promotedVersion = Args.ParseCommandLineArgs(args).GetStringOrDefault("--version", null);
+    if (string.IsNullOrWhiteSpace(promotedVersion))
+        throw new InvalidOperationException("PromoteNugets requires the version to promote: --version <version>.");
+
+    var githubToken = GitHubActions.GithubToken;
+    if (string.IsNullOrWhiteSpace(githubToken))
+        throw new InvalidOperationException("PromoteNugets requires GITHUB_TOKEN with permission to read GitHub Packages.");
+
+    var nugetOrgApiKey = Environment.GetEnvironmentVariable("NUGET_ORG_API_KEY");
+    if (string.IsNullOrWhiteSpace(nugetOrgApiKey))
+        throw new InvalidOperationException("PromoteNugets requires NUGET_ORG_API_KEY with permission to push to nuget.org.");
+
+    if (promotedPackagesDirectory.IsDirectory)
+        Directory.Delete(promotedPackagesDirectory, recursive: true);
+    Directory.CreateDirectory(promotedPackagesDirectory);
+
+    var actor = GitHubActions.Actor;
+    if (string.IsNullOrWhiteSpace(actor))
+        throw new InvalidOperationException("PromoteNugets requires GITHUB_ACTOR, the login used to authenticate to GitHub Packages.");
+
+    var credentials = Convert.ToBase64String(Encoding.UTF8.GetBytes($"{actor}:{githubToken}"));
+    using var http = new HttpClient();
+    http.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Basic", credentials);
+
+    var downloadedPackages = new List<PathInfo>();
+    foreach (var project in publishedProjects)
+    {
+        // The flat container (PackageBaseAddress) expects the lower-case id and version.
+        var id = Path.GetFileNameWithoutExtension(project.Name).ToLowerInvariant();
+        var lowerVersion = promotedVersion.ToLowerInvariant();
+        var fileName = $"{id}.{lowerVersion}.nupkg";
+
+        AnsiConsole.MarkupLine($"[blue]Downloading[/] {Markup.Escape(fileName)} from GitHub Packages...");
+        using var response = await http.GetAsync(
+            $"{githubPackagesDownloadUrl}/{id}/{lowerVersion}/{fileName}",
+            HttpCompletionOption.ResponseHeadersRead,
+            cancellationToken);
+        if (!response.IsSuccessStatusCode)
+            throw new InvalidOperationException(
+                $"Cannot download {fileName} from GitHub Packages: {(int)response.StatusCode} {response.ReasonPhrase}.");
+
+        var packagePath = promotedPackagesDirectory / fileName;
+        await using (var file = File.Create(packagePath))
+            await response.Content.CopyToAsync(file, cancellationToken);
+
+        downloadedPackages.Add(packagePath);
+    }
+
+    await PushPackages(downloadedPackages, nugetOrgSource, nugetOrgApiKey, cancellationToken);
+    AnsiConsole.MarkupLine($"[green]Promoted version {Markup.Escape(promotedVersion)} to nuget.org.[/]");
+});
+
+return await RunTarget(args, defaultTarget: "Publish");
+
+PathInfo[] FindPackages() => (packagesDirectory / "*.nupkg").GetChildren()
+    .Where(path => path.IsFile && !path.Name.EndsWith(".symbols.nupkg", StringComparison.OrdinalIgnoreCase))
+    .ToArray();
+
+async Task PushPackages(IEnumerable<PathInfo> packages, string source, string apiKey, CancellationToken cancellationToken)
+{
     // NuGet in .NET 11 reads the API key from the environment, keeping it out of Shell's command log.
     var previousApiKey = Environment.GetEnvironmentVariable("NUGET_API_KEY");
     try
     {
-        Environment.SetEnvironmentVariable("NUGET_API_KEY", githubToken);
-        (await Dotnet.NuGet.Push(FindPackages(), o => o with
+        Environment.SetEnvironmentVariable("NUGET_API_KEY", apiKey);
+        (await Dotnet.NuGet.Push(packages, o => o with
         {
-            Source = nugetSource,
+            Source = source,
             SkipDuplicate = true,
             NoSymbols = true,
         }, workingDirectory: root, cancellationToken)).ThrowIfNotFailed();
@@ -119,10 +191,4 @@ Target("Publish", ["Pack"], async cancellationToken =>
     {
         Environment.SetEnvironmentVariable("NUGET_API_KEY", previousApiKey);
     }
-}, when: () => args.Contains("--publish"));
-
-return await RunTarget(args, defaultTarget: "Publish");
-
-PathInfo[] FindPackages() => (packagesDirectory / "*.nupkg").GetChildren()
-    .Where(path => path.IsFile && !path.Name.EndsWith(".symbols.nupkg", StringComparison.OrdinalIgnoreCase))
-    .ToArray();
+}
