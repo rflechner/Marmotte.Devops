@@ -1,0 +1,28 @@
+﻿name: Promote NuGet packages
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Version to promote from GitHub Packages to nuget.org
+        required: true
+
+jobs:
+  promote:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: read
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '11.0.x'
+      - name: Promote
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          NUGET_ORG_API_KEY: ${{ secrets.NUGET_ORG_API_KEY }}
+          VERSION: ${{ inputs.version }}
+        run: dotnet run --file build.cs -- --target PromoteNugets --version "$VERSION"

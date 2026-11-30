@@ -12,12 +12,12 @@ Write your automation as C# files, compose paths with `/`, find files with globs
 
 | Component | Responsibility | Entry point |
 | --- | --- | --- |
-| [Marmotte.Build](src/Marmotte.Build) | Build orchestration, .NET CLI commands, paths, processes, Git, and CI variables. | [build.cs](build.cs) and the [build scripting guide](#write-a-build-script). |
-| [Marmotte.Deploy](src/Marmotte.Deploy) | Shared deployment project, currently a scaffold. | Deployment APIs are still being developed. |
+| [Marmotte.Devops.Build](src/Marmotte.Devops.Build) | Build orchestration, .NET CLI commands, paths, processes, Git, and CI variables. | [build.cs](build.cs) and the [build scripting guide](#write-a-build-script). |
+| [Marmotte.Devops.Deploy](src/Marmotte.Devops.Deploy) | Shared deployment project, currently a scaffold. | Deployment APIs are still being developed. |
 | [Marmotte.Deploy.Windows](src/Marmotte.Deploy.Windows) | Experimental Windows deployment through PowerShell Remoting / WinRM. | [deploy.cs](deploy.cs) and the [Windows remoting guide](docs/windows-remoting-poc.md). |
-| SSH deployment script | Experimental cross-platform remote commands and file transfers using OpenSSH and Marmotte.Build's process helpers. | [deploy-ssh.cs](deploy-ssh.cs) and the [SSH deployment guide](docs/ssh-deploy.md). |
+| SSH deployment script | Experimental cross-platform remote commands and file transfers using OpenSSH and Marmotte.Devops.Build's process helpers. | [deploy-ssh.cs](deploy-ssh.cs) and the [SSH deployment guide](docs/ssh-deploy.md). |
 
-The solution is [Marmotte.Devops.slnx](Marmotte.Devops.slnx). The build library and its NuGet package retain the name `Marmotte.Build`.
+The solution is [Marmotte.Devops.slnx](Marmotte.Devops.slnx). The build library and its NuGet package are named `Marmotte.Devops.Build`. Shared APIs live in `Marmotte.Devops`.
 
 ## Project status
 
@@ -26,7 +26,7 @@ The solution is [Marmotte.Devops.slnx](Marmotte.Devops.slnx). The build library 
 
 <img src="docs/images/references/experimental-proof-of-concept.png" alt="The Marmotte mascot experimenting beside an Experimental Proof of Concept sign" width="320" />
 
-The `Marmotte.Build` library currently provides the following building blocks:
+The `Marmotte.Devops.Build` library currently provides the following building blocks:
 
 | API | Purpose |
 | --- | --- |
@@ -48,7 +48,7 @@ Targets are optional: a script can also run its steps with plain C# control flow
 
 [Directory.Build.props](Directory.Build.props) defines the target framework and language version. [global.json](global.json) selects Microsoft.Testing.Platform for tests; it does not pin an SDK version.
 
-## Build Marmotte.Devops and publish Marmotte.Build
+## Build Marmotte.Devops and publish Marmotte.Devops.Build
 
 From the repository root:
 
@@ -56,7 +56,7 @@ From the repository root:
 dotnet run --file build.cs
 ```
 
-The checked-in [build.cs](build.cs) uses Marmotte.Build's own sources through `#:include`, so it does not depend on an already published Marmotte.Build package. It declares the `Clean`, `Restore`, `Build`, `Test`, `Pack` and `Publish` targets, and runs `Publish` with its dependencies by default: it cleans, restores and builds the solution in Release, runs the tests, then packs the library into `artefacts/nugets`. Each target must succeed before the next one runs. The `Clean` target recreates the package output directory to avoid publishing stale packages. `Publish` only pushes packages when `--publish` is given; otherwise it is skipped.
+The checked-in [build.cs](build.cs) references the local Marmotte.Devops, Marmotte.Devops.Build and Marmotte.Devops.Deploy projects through `#:project`, so it does not depend on an already published Marmotte.Devops.Build package. It declares the `Clean`, `Restore`, `Build`, `Test`, `Pack` and `Publish` targets, and runs `Publish` with its dependencies by default: it cleans, restores and builds the solution in Release, runs the tests, then packs the library into `artefacts/nugets`. Each target must succeed before the next one runs. The `Clean` target recreates the package output directory to avoid publishing stale packages. `Publish` only pushes packages when `--publish` is given; otherwise it is skipped.
 
 To run a single target with its dependencies, pass its name:
 
@@ -86,11 +86,11 @@ The script reads the version from `GitHubActions.RefName` when `GitHubActions.Re
 dotnet run --file build.cs -- --publish --version 0.1.1
 ```
 
-Omit `--publish` to validate and pack that version locally. Publishing requires `GITHUB_TOKEN`; existing package versions are skipped with `--skip-duplicate`, so increment the version to release changes. The package's repository metadata links it to `rflechner/Marmotte.Devops` on GitHub. The script builds and tests the solution, then packs and publishes only `Marmotte.Build`; the deployment projects are not published by this workflow.
+Omit `--publish` to validate and pack that version locally. Publishing requires `GITHUB_TOKEN`; existing package versions are skipped with `--skip-duplicate`, so increment the version to release changes. The package's repository metadata links it to `rflechner/Marmotte.Devops` on GitHub. The script builds and tests the solution, then packs and publishes only `Marmotte.Devops.Build`; the shared `Marmotte.Devops` dependency and deployment projects are not published by this workflow. The shared package must also be available in the NuGet feed before consumers can restore `Marmotte.Devops.Build`.
 
 ### Publish from a Git tag
 
-The [Publish NuGet package workflow](.github/workflows/publish-nuget.yml) runs when a new tag is pushed. It installs .NET 11 and runs `dotnet run --file build.cs -- --publish`; `build.cs` reads the tag directly through Marmotte.Build's `GitHubActions` helper. For example, `v0.1.1` and `0.1.1` both publish version `0.1.1`, while `v0.2.0-preview.1` publishes `0.2.0-preview.1`. Tags must contain a valid NuGet version; invalid versions fail the build instead of publishing the default version. Updating or deleting an existing tag does not publish a package.
+The [Publish NuGet package workflow](.github/workflows/publish-nuget.yml) runs when a new tag is pushed. It installs .NET 11 and runs `dotnet run --file build.cs -- --publish`; `build.cs` reads the tag directly through Marmotte.Devops.Build's `GitHubActions` helper. For example, `v0.1.1` and `0.1.1` both publish version `0.1.1`, while `v0.2.0-preview.1` publishes `0.2.0-preview.1`. Tags must contain a valid NuGet version; invalid versions fail the build instead of publishing the default version. Updating or deleting an existing tag does not publish a package.
 
 The workflow uses the automatic `GITHUB_TOKEN` with `contents: read` and `packages: write`; no personal access token secret is needed. Create the tag on a commit containing the workflow and updated build script, then push it:
 
@@ -101,100 +101,111 @@ git push origin v0.1.1
 
 ## Write a build script
 
-The following example references the local build project. Save it as `build-pipeline.cs` at the repository root, then run it from that directory. The `#:project` directive makes the library and its dependencies available to the file-based app without a published package.
+Create a file named `build.cs` at the root of your own .NET repository. The example below assumes a library solution named `MyLibrary.slnx` and a packable project at `src/MyLibrary/MyLibrary.csproj`; adjust these paths to match your repository.
+
+The script uses the `Marmotte.Devops.Build` NuGet package rather than project references to this repository. Once the package and its dependencies are published, configure your NuGet sources to include the [GitHub Packages feed](https://nuget.pkg.github.com/rflechner/index.json) (and credentials if required). See the [GitHub NuGet registry guide](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-nuget-registry).
+
+`@*` selects the latest stable package version. Pin a published version for reproducible builds. If your repository uses central package management, use `#:package Marmotte.Devops.Build` instead and declare its version in `Directory.Packages.props`.
 
 ```csharp
 #!/usr/bin/env dotnet
-#:project src/Marmotte.Build/Marmotte.Build.csproj
 #:property PublishAot=false
+#:package Marmotte.Devops.Build@*
 
-using Marmotte.Build;
-using static Marmotte.Build.Shell;
+using Marmotte.Devops;
+using Marmotte.Devops.DotnetCli;
+using static Marmotte.Devops.Build.Targets;
 
-PathInfo root = PathInfo.CurrentDirectory;
-var configuration = args.Length > 0 ? args[0] : "Release";
+const string configuration = "Release";
 
-foreach (var project in (root / "src" / "**" / "*.csproj").GetChildren())
-    Console.WriteLine($"Project: {project}");
+PathInfo root = Runtime.GetScriptDirectory();
+var solution = root / "MyLibrary.slnx";
+var project = root / "src" / "MyLibrary" / "MyLibrary.csproj";
+var packagesDirectory = root / "artefacts" / "nugets";
 
-var buildExitCode = GetExitCode(await Dotnet.Build(o => o with
-    {
-        Project = root / "Marmotte.Devops.slnx",
-        Configuration = configuration,
-    },
-    workingDirectory: root));
-
-if (buildExitCode != 0)
-    return buildExitCode;
-
-return GetExitCode(await Dotnet.Test(o => o with
-    {
-        Solution = root / "Marmotte.Devops.slnx",
-        Configuration = configuration,
-        NoBuild = true,
-    },
-    workingDirectory: root));
-
-static int GetExitCode(ShellExecuteResult result)
+Target("Clean", cancellationToken =>
 {
-    switch (result.Value)
+    if (packagesDirectory.IsDirectory)
+        Directory.Delete(packagesDirectory, recursive: true);
+    Directory.CreateDirectory(packagesDirectory);
+
+    return Dotnet.Clean(o => o with
     {
-        case ShellExecuteSuccess:
-            return 0;
-        case ShellExecuteFailure failure:
-            return failure.ExitCode;
-        case ShellExecuteNotStarted notStarted:
-            Console.Error.WriteLine($"Could not start {notStarted.Command}: {notStarted.Reason}");
-            return 1;
-        default:
-            throw new InvalidOperationException("Unexpected command result.");
-    }
-}
+        Project = solution,
+        Configuration = configuration,
+    }, workingDirectory: root, cancellationToken);
+});
+
+Target("Restore", cancellationToken => Dotnet.Restore(o => o with
+{
+    Project = solution,
+}, workingDirectory: root, cancellationToken));
+
+Target("Build", ["Clean", "Restore"], cancellationToken => Dotnet.Build(o => o with
+{
+    Project = solution,
+    Configuration = configuration,
+    NoRestore = true,
+}, workingDirectory: root, cancellationToken));
+
+Target("Test", ["Build"], cancellationToken => Dotnet.Test(o => o with
+{
+    Solution = solution,
+    Configuration = configuration,
+    NoBuild = true,
+    NoRestore = true,
+}, workingDirectory: root, cancellationToken));
+
+Target("Pack", ["Test"], cancellationToken => Dotnet.Pack(o => o with
+{
+    Project = project,
+    Configuration = configuration,
+    NoBuild = true,
+    NoRestore = true,
+    Output = packagesDirectory,
+}, workingDirectory: root, cancellationToken));
+
+return await RunTarget(args, defaultTarget: "Pack");
 ```
+
+Run the script with the .NET 11 SDK:
 
 ```sh
-dotnet run --file build-pipeline.cs
-dotnet run --file build-pipeline.cs -- Debug
+dotnet run --file build.cs                    # Clean, Restore, Build, Test, Pack
+dotnet run --file build.cs -- --target Build  # Clean, Restore, Build
+dotnet run --file build.cs -- --target Test   # Clean, Restore, Build, Test
+dotnet run --file build.cs -- --plan          # print the plan without running targets
 ```
 
-The script builds the solution, runs tests only after a successful build, and returns a non-zero exit code on failure. Command failures are returned as values; ignoring a result does not automatically stop the script.
+`Runtime.GetScriptDirectory()` anchors paths to the script's location rather than the caller's working directory. The `Dotnet` wrappers use strongly typed options, and each target forwards its cancellation token to the command. Returning the command result directly from the target lets Marmotte detect failures and stop the pipeline automatically. Packages are written to `artefacts/nugets`.
+
+The repository's own [build.cs](build.cs) extends this pattern with Git and CI metadata, version overrides, package validation and conditional publishing. It references the local projects to bootstrap Marmotte itself; consumer scripts use the NuGet package instead.
 
 ## Declare targets
 
-Declare each step as a target, list the targets it depends on, then run one of them:
+Use `Target` to name a step, declare its dependencies and provide its action. `RunTarget` selects the entry point and resolves the dependency graph. The example above runs `Pack` by default.
+
+For a conditional target, add the following before the call to `RunTarget`:
 
 ```csharp
-using static Marmotte.Build.Targets;
-
-var shouldDeploy = args.Contains("--deploy");
-
-Target("Clean", () => Dotnet.Clean());
-Target("Restore", () => Dotnet.Restore());
-Target("Build", ["Clean", "Restore"], () => Dotnet.Build(o => o with { NoRestore = true }));
-Target("Test", ["Build"], cancellationToken => Dotnet.Test(o => o with { NoBuild = true }, cancellationToken: cancellationToken));
-Target("Deploy", ["Test"], () => Console.WriteLine("Deploying..."), when: () => shouldDeploy);
-Target("All", ["Deploy"]);
-
-return await RunTarget(args, defaultTarget: "All");
+Target("ListPackages", ["Pack"], () =>
+{
+    foreach (var package in (packagesDirectory / "*.nupkg").GetChildren())
+        Console.WriteLine(package);
+}, when: () => args.Contains("--list-packages"));
 ```
 
-```sh
-dotnet run --file build-pipeline.cs                    # runs All
-dotnet run --file build-pipeline.cs -- --target Build  # runs Clean, Restore, Build
-dotnet run --file build-pipeline.cs -- --deploy        # also runs Deploy
-dotnet run --file build-pipeline.cs -- --plan          # prints the plan of All, runs nothing
-```
+Select it with `dotnet run --file build.cs -- --target ListPackages --list-packages`. Without `--list-packages`, its dependencies still run, but its action is skipped.
 
-`--plan` prints the dependency tree of the selected target, marks targets that have a `when` condition, and lists the execution order:
+`--plan` prints the dependency tree of the selected target, marks targets that have a `when` condition, and lists the execution order. For the default `Pack` target:
 
 ```text
-All
-└── Deploy (conditional)
-    └── Test
-        └── Build
-            ├── Clean
-            └── Restore
-Execution order: Clean, Restore, Build, Test, Deploy, All
+Pack
+└── Test
+    └── Build
+        ├── Clean
+        └── Restore
+Execution order: Clean, Restore, Build, Test, Pack
 ```
 
 A target shared by several targets appears under each of them in the tree, but runs once.
@@ -220,13 +231,13 @@ Press Ctrl+C to cancel a running build: `RunTarget(args, defaultTarget)` cancels
 
 ## Read GitHub Actions variables
 
-In a file-based build script, include the helper and type `GitHubActions.` to browse workflow variables or `GitHubActions.Runner.` for runner details.
+In a file-based build script, reference the build package and type `GitHubActions.` to browse workflow variables or `GitHubActions.Runner.` for runner details.
 
 ```csharp
 #!/usr/bin/env dotnet
-#:include "src/Marmotte.Build/ContinuousIntegration/GitHubActions.cs"
+#:package Marmotte.Devops.Build@*
 
-using Marmotte.Build.ContinuousIntegration;
+using Marmotte.Devops.ContinuousIntegration;
 
 if (GitHubActions.IsRunning)
     Console.WriteLine($"{GitHubActions.Repository} run #{GitHubActions.RunNumber} on {GitHubActions.Runner.OS}");
@@ -242,7 +253,7 @@ Each string property reads the current environment value and returns `null` if t
 ```csharp
 PathInfo root = PathInfo.CurrentDirectory;
 PathInfo source = root / "src";
-PathInfo project = source / "Marmotte.Build" / "Marmotte.Build.csproj";
+PathInfo project = source / "Marmotte.Devops.Build" / "Marmotte.Devops.Build.csproj";
 
 Console.WriteLine(project.IsFile);
 
@@ -290,26 +301,26 @@ The returned task completes when the process exits. When the `cancellationToken`
 ## Use the .NET CLI
 
 ```csharp
+using Marmotte.Devops.DotnetCli;
+
 var build = await Dotnet.Build(o => o with { Configuration = "Release" });
 var pack = await Dotnet.Pack(o => o with { Configuration = "Release", Output = "artifacts" });
 var tools = await Dotnet.Tool.Restore();
 var info = await Dotnet.Execute("--info");
 ```
 
-These are independent examples; handle each result when composing a pipeline. Like every method of the API that runs a command, the wrappers are asynchronous even though their names have no `Async` suffix: `await` them, or return them from a target lambda, as in `() => Dotnet.Build()`. A call that is neither awaited nor returned, such as `() => { Dotnet.Build(); }`, starts the command without waiting for it, and the compiler does not warn about it. Wrappers accept typed options, an optional `workingDirectory` and an optional `cancellationToken`; commands with required arguments take them before the options callback. Unset options use the installed .NET CLI's defaults. Use `AdditionalArguments` for options without a dedicated property, or `Dotnet.Execute` for raw commands and global options. See the [Dotnet API](src/Marmotte.Build/Dotnet) for the wrappers and the [generator guide](tools/generate-dotnet/README.md) for how they are maintained.
+These are independent examples; handle each result when composing a pipeline. Like every method of the API that runs a command, the wrappers are asynchronous even though their names have no `Async` suffix: `await` them, or return them from a target lambda, as in `() => Dotnet.Build()`. A call that is neither awaited nor returned, such as `() => { Dotnet.Build(); }`, starts the command without waiting for it, and the compiler does not warn about it. Wrappers accept typed options, an optional `workingDirectory` and an optional `cancellationToken`; commands with required arguments take them before the options callback. Unset options use the installed .NET CLI's defaults. Use `AdditionalArguments` for options without a dedicated property, or `Dotnet.Execute` for raw commands and global options. See the [Dotnet API](src/Marmotte.Devops/DotnetCli) for the wrappers and the [generator guide](tools/generate-dotnet/README.md) for how they are maintained.
 
 ## Read and update the Git repository
 
-`Git` uses [LibGit2Sharp](https://github.com/libgit2/libgit2sharp), so it does not need the `git` executable. In a file-based build script, reference the package and include the helper:
+`Git` uses [LibGit2Sharp](https://github.com/libgit2/libgit2sharp), so it does not need the `git` executable. In a file-based build script, reference the build package:
 
 ```csharp
 #!/usr/bin/env dotnet
-#:package LibGit2Sharp@0.32.0
-#:include "src/Marmotte.Build/PathInfo.cs"
-#:include "src/Marmotte.Build/VersionControl/Git.cs"
+#:package Marmotte.Devops.Build@*
 
-using Marmotte.Build;
-using Marmotte.Build.VersionControl;
+using Marmotte.Devops;
+using Marmotte.Devops.VersionControl;
 
 using var git = Git.Open(PathInfo.CurrentDirectory);
 
@@ -327,7 +338,7 @@ if (git.IsDirty)
 git.CreateTag("v1.2.3", message: "Release 1.2.3");
 ```
 
-In a repository that manages package versions centrally, such as this one, omit the version from the directive (`#:package LibGit2Sharp`): .NET rejects a version there and uses `Directory.Packages.props` instead.
+For centrally managed package versions, use the unversioned package directive and declare the version in `Directory.Packages.props`, as described in the build scripting guide.
 
 Open the repository once and dispose it at the end of the script. Properties read the repository on each access, so they reflect the commits and tags created in the meantime.
 
@@ -356,13 +367,13 @@ Pushing and fetching are not wrapped: they need credentials, and LibGit2Sharp do
 
 ## Read Azure Pipelines variables
 
-Include the helper in a file-based build script and type `AzureDevOps.Build.` in your IDE to browse build variables. The groups follow Azure Pipelines naming, including `Agent`, `System.PullRequest`, and `Release`.
+Reference the build package in a file-based build script and type `AzureDevOps.Build.` in your IDE to browse build variables. The groups follow Azure Pipelines naming, including `Agent`, `System.PullRequest`, and `Release`.
 
 ```csharp
 #!/usr/bin/env dotnet
-#:include "src/Marmotte.Build/ContinuousIntegration/AzureDevOps.cs"
+#:package Marmotte.Devops.Build@*
 
-using Marmotte.Build.ContinuousIntegration;
+using Marmotte.Devops.ContinuousIntegration;
 
 if (AzureDevOps.IsRunning)
     Console.WriteLine($"Build {AzureDevOps.Build.BuildNumber} on {AzureDevOps.Build.SourceBranch}");
