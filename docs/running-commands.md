@@ -17,7 +17,11 @@ var build = await Shell.Execute(
     cancellationToken: timeout.Token);
 ```
 
-Each argument is passed separately, so a path containing spaces remains one argument. `Shell.Execute` starts the executable directly: shell operators such as `|`, `&&`, and `>` are not interpreted. Standard output and standard error are captured in the result (`StandardOutput` and `ErrorOutput`), not written to the console.
+Each argument is passed separately, so a path containing spaces remains one argument. `Shell.Execute` starts the executable directly: shell operators such as `|`, `&&`, and `>` are not interpreted. Standard output and standard error are captured in the result (`StandardOutput` and `ErrorOutput`). They are not written to the console unless you pass `forwardOutput: true`, which writes them as they arrive and still captures them:
+
+```csharp
+var install = await Shell.Execute("npm", ["install"], forwardOutput: true);
+```
 
 The returned task completes when the process exits. When the `cancellationToken` is canceled, the process and its child processes are killed and the task throws an `OperationCanceledException`; use a `CancellationTokenSource` with a delay for a timeout.
 
@@ -83,6 +87,8 @@ var info = await Dotnet.Execute("--info");
 ```
 
 These are independent examples; handle each result when composing a pipeline.
+
+The `Dotnet` wrappers forward the output of the command to the console as it arrives, so a failed build shows its errors and warnings. The output is also captured in the result, as with `Shell.Execute`.
 
 Like every method of the API that runs a command, the wrappers are asynchronous even though their names have no `Async` suffix: `await` them, or return them from a target lambda, as in `() => Dotnet.Build()`. A call that is neither awaited nor returned, such as `() => { Dotnet.Build(); }`, starts the command without waiting for it, and the compiler does not warn about it.
 

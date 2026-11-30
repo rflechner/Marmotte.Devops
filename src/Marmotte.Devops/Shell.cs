@@ -1,5 +1,6 @@
 using System.ComponentModel;
 using System.Diagnostics;
+using System.Text;
 using Spectre.Console;
 
 namespace Marmotte.Devops;
@@ -97,6 +98,10 @@ public static class Shell
     /// Stops waiting for the process. When it is canceled, the process and its child processes are killed
     /// and an <see cref="OperationCanceledException"/> is thrown.
     /// </param>
+    /// <param name="forwardOutput">
+    /// <see langword="true"/> to also write the standard output and standard error of the process to the
+    /// console as they arrive. They are captured in the result either way.
+    /// </param>
     /// <returns>
     /// A result indicating whether the process completed with a zero exit code, completed with a
     /// non-zero exit code, or could not be started (including when the working directory does not exist).
@@ -105,7 +110,8 @@ public static class Shell
         string command,
         IReadOnlyCollection<string> arguments,
         PathInfo? workingDirectory = null,
-        CancellationToken cancellationToken = default)
+        CancellationToken cancellationToken = default,
+        bool forwardOutput = false)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -127,8 +133,8 @@ public static class Shell
         {
             // Drain both streams concurrently while the process runs. Waiting for exit first, or reading
             // one stream to the end before the other, deadlocks as soon as the process fills a pipe buffer.
-            var standardOutputRead = process.StandardOutput.ReadToEndAsync(cancellationToken);
-            var errorOutputRead = process.StandardError.ReadToEndAsync(cancellationToken);
+            var standardOutputRead = ReadOutputAsync(process.StandardOutput, forwardOutput ? Console.Out : null, cancellationToken);
+            var errorOutputRead = ReadOutputAsync(process.StandardError, forwardOutput ? Console.Error : null, cancellationToken);
 
             await process.WaitForExitAsync(cancellationToken);
             var standardOutput = await standardOutputRead;
@@ -143,6 +149,27 @@ public static class Shell
             Stop(process);
             throw;
         }
+    }
+
+    /// <summary>
+    /// Reads a process stream to the end and returns its content, writing each chunk to
+    /// <paramref name="forwardTo"/> as it arrives when one is given.
+    /// </summary>
+    private static async Task<string> ReadOutputAsync(StreamReader reader, TextWriter? forwardTo, CancellationToken cancellationToken)
+    {
+        if (forwardTo is null)
+            return await reader.ReadToEndAsync(cancellationToken);
+
+        var output = new StringBuilder();
+        var buffer = new char[4096];
+        int count;
+        while ((count = await reader.ReadAsync(buffer.AsMemory(), cancellationToken)) > 0)
+        {
+            output.Append(buffer, 0, count);
+            await forwardTo.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
+        }
+
+        return output.ToString();
     }
 
     /// <summary>Leaves the process input unchanged after receiving output.</summary>
