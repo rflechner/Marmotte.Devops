@@ -2,11 +2,18 @@
 
 [`Marmotte.Deploy.Windows`](../src/Marmotte.Deploy.Windows) is the experimental,
 agentless Windows deployment component of [Marmotte.Devops](../README.md#build-and-deploy).
-It is separate from the `Marmotte.Build` library and is exercised by
-[`deploy.cs`](../deploy.cs). It uses
+It is separate from the `Marmotte.Devops.Build` library and is exercised by
+[`deploy-winrm.cs`](../deploy-winrm.cs). It uses
 the Microsoft PowerShell SDK and a WSMan runspace, not a child process or an
 Azure DevOps deployment agent. The default endpoint is Windows PowerShell
 (`Microsoft.PowerShell`), so PowerShell 7 need not be installed on the target.
+
+> ⚠️ **Not ready: not fully tested.** Windows remoting is not ready for use. It has
+> only been tried as a loopback smoke test on a development machine: remote hosts,
+> domain authentication (Kerberos), HTTPS endpoints, firewall rules and permissions
+> on real servers have not been validated. Its API and behavior may change or be
+> removed. Do not use it for real deployments; prefer the
+> [SSH deployment](ssh-deploy.md) for experiments.
 
 ## Local smoke test
 
@@ -28,7 +35,7 @@ internet. On managed machines, follow your administrator's policy.
 From the repository root, still in the elevated terminal, with the .NET 11 SDK:
 
 ```powershell
-dotnet run --file deploy.cs
+dotnet run --file deploy-winrm.cs
 ```
 
 Expected output (values depend on the machine):
@@ -51,7 +58,7 @@ For a trusted remote host with WinRM already configured and permissions granted,
 you can pass its DNS name:
 
 ```powershell
-dotnet run --file deploy.cs -- server.example.test
+dotnet run --file deploy-winrm.cs -- server.example.test
 ```
 
 The helper supports HTTP (5985) or HTTPS (5986) with normal certificate

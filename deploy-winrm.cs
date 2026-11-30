@@ -1,8 +1,8 @@
 #!/usr/bin/env dotnet
-#:project src/Marmotte.Devops.Deploy.Windows/Marmotte.Devops.Deploy.Windows.csproj
+#:project src/Marmotte.Deploy.Windows/Marmotte.Deploy.Windows.csproj
 #:property PublishAot=false
 
-using Marmotte.Build.Deploy.Windows;
+using Marmotte.Deploy.Windows;
 
 if (!OperatingSystem.IsWindows())
 {
@@ -12,7 +12,7 @@ if (!OperatingSystem.IsWindows())
 
 if (args.Length > 1)
 {
-    Console.Error.WriteLine("Usage: deploy.cs [computer-name]");
+    Console.Error.WriteLine("Usage: deploy-winrm.cs [computer-name]");
     return 1;
 }
 

@@ -1,0 +1,102 @@
+# Running commands
+
+`Shell` runs any executable, and `Dotnet` wraps the .NET CLI with typed options. Both are asynchronous: `await` them, or return them from a target lambda.
+
+## Run an executable
+
+```csharp
+using Marmotte.Devops;
+
+var version = await Shell.Execute("dotnet", "--version");
+
+using var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(10));
+var build = await Shell.Execute(
+    "dotnet",
+    ["build", "My Project.csproj", "--configuration", "Release"],
+    workingDirectory: PathInfo.CurrentDirectory / "src",
+    cancellationToken: timeout.Token);
+```
+
+Each argument is passed separately, so a path containing spaces remains one argument. `Shell.Execute` starts the executable directly: shell operators such as `|`, `&&`, and `>` are not interpreted. Standard output and standard error are captured in the result (`StandardOutput` and `ErrorOutput`), not written to the console.
+
+The returned task completes when the process exits. When the `cancellationToken` is canceled, the process and its child processes are killed and the task throws an `OperationCanceledException`; use a `CancellationTokenSource` with a delay for a timeout.
+
+## Handle the result
+
+`Shell.Execute` and the `Dotnet` wrappers return a `Shell.ShellExecuteResult`, a union of three cases. Inspect it with pattern matching:
+
+```csharp
+switch (await Shell.Execute("git", "--version"))
+{
+    case Shell.ShellExecuteSuccess success:
+        Console.WriteLine(success.StandardOutput);
+        break;
+    case Shell.ShellExecuteFailure failure:
+        Console.Error.WriteLine($"git failed with exit code {failure.ExitCode}: {failure.ErrorOutput}");
+        break;
+    case Shell.ShellExecuteNotStarted notStarted:
+        Console.Error.WriteLine($"{notStarted.Command} did not start: {notStarted.Reason}");
+        break;
+}
+```
+
+| Result | Meaning |
+| --- | --- |
+| `ShellExecuteSuccess` | The process exited with code `0`. |
+| `ShellExecuteFailure` | The process exited with a non-zero `ExitCode`. |
+| `ShellExecuteNotStarted` | The process could not start; `Command` and `Reason` describe the problem. This also covers a missing working directory. |
+
+When a failure should stop the script, `ThrowIfNotFailed()` throws an `InvalidOperationException` for a failure or a process that did not start. `ThrowIfNotFailedAsync()` does the same on the task:
+
+```csharp
+(await Shell.Execute("git", ["push", "origin", "v1.2.3"])).ThrowIfNotFailed();
+await Dotnet.Build().ThrowIfNotFailedAsync();
+```
+
+A [target](targets.md) whose action returns the result does this check for you.
+
+## Interactive processes
+
+`Shell.ExecuteInteractive` forwards the output of the process to the console as it arrives, and lets you answer prompts through its standard input. The callback receives chunks of standard output and standard error, including prompts without a newline, and returns what to do:
+
+```csharp
+var exitCode = await Shell.ExecuteInteractive("my-installer", ["--setup"], output =>
+{
+    if (output.Contains("Continue? [y/N]"))
+        return new Shell.InputTextOnExecuteInteractiveOutput("y\n");
+
+    return new Shell.DoNothingOnExecuteInteractiveOutput();
+});
+```
+
+It returns the exit code of the process. Unlike `Execute`, it throws when the process cannot start or when the working directory does not exist.
+
+## Use the .NET CLI
+
+```csharp
+using Marmotte.Devops.DotnetCli;
+
+var build = await Dotnet.Build(o => o with { Configuration = "Release" });
+var pack = await Dotnet.Pack(o => o with { Configuration = "Release", Output = "artifacts" });
+var tools = await Dotnet.Tool.Restore();
+var info = await Dotnet.Execute("--info");
+```
+
+These are independent examples; handle each result when composing a pipeline.
+
+Like every method of the API that runs a command, the wrappers are asynchronous even though their names have no `Async` suffix: `await` them, or return them from a target lambda, as in `() => Dotnet.Build()`. A call that is neither awaited nor returned, such as `() => { Dotnet.Build(); }`, starts the command without waiting for it, and the compiler does not warn about it.
+
+Wrappers accept typed options, an optional `workingDirectory` and an optional `cancellationToken`; commands with required arguments take them before the options callback, such as `Dotnet.NuGet.Push(packages, o => o with { Source = source })`. Unset options use the installed .NET CLI's defaults. Commands that accept MSBuild properties take them with `Properties`:
+
+```csharp
+using System.Collections.Immutable;
+
+var properties = ImmutableDictionary<string, string>.Empty.SetItem("Version", "1.2.3");
+await Dotnet.Build(o => o with { Configuration = "Release", Properties = properties });
+```
+
+Use `AdditionalArguments` for options without a dedicated property, or `Dotnet.Execute` for raw commands and global options. See the [Dotnet API](../src/Marmotte.Devops/DotnetCli) for the wrappers and the [generator guide](../tools/generate-dotnet/README.md) for how they are maintained.
+
+### Keep secrets out of the logs
+
+Avoid passing secrets as arguments: command lines can appear in logs. The NuGet CLI in .NET 11 reads the API key of `dotnet nuget push` from the `NUGET_API_KEY` environment variable, so a script can set it for the duration of the push instead of using `--api-key`. See [NuGet API key environment variables](https://learn.microsoft.com/en-us/nuget/reference/nuget-config-file#apikeys).
