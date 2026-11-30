@@ -17,7 +17,7 @@ Marmotte.Devops is a minimalist C# toolkit for scripting builds and deployments 
 | Guide | What you will find |
 | --- | --- |
 | [Targets](targets.md) | Named targets, dependencies, conditions, `--target`, `--plan` and cancellation. |
-| [Running commands](running-commands.md) | `Shell` results, interactive processes, and the typed `Dotnet` wrappers. |
+| [Running commands](running-commands.md) | `Shell` results, interactive processes, the typed `Dotnet` wrappers, and the `MSBuild.exe` of Visual Studio. |
 | [Paths and globs](paths-and-globs.md) | `PathInfo`, the `/` operator, and glob enumeration. |
 | [Command-line arguments](command-line-arguments.md) | Typed options for your scripts with `Args`. |
 | [Git](git.md) | Read the branch, commits and tags, then stage, commit and tag. |

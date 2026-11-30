@@ -103,6 +103,25 @@ await Dotnet.Build(o => o with { Configuration = "Release", Properties = propert
 
 Use `AdditionalArguments` for options without a dedicated property, or `Dotnet.Execute` for raw commands and global options. See the [Dotnet API](../src/Marmotte.Devops/DotnetCli) for the wrappers and the [generator guide](../tools/generate-dotnet/README.md) for how they are maintained.
 
+### Build with the MSBuild of Visual Studio
+
+Some projects cannot be built by `dotnet build` or `dotnet msbuild`, because their targets or tasks only ship with Visual Studio and run on .NET Framework. The legacy SQL Server Database Projects (`.sqlproj`) of SSDT are the most common case. `VisualStudio.MSBuild` finds the `MSBuild.exe` of the latest Visual Studio or Build Tools installation with [vswhere](https://github.com/microsoft/vswhere), then runs it with the options of `Dotnet.MSBuild`:
+
+```csharp
+using Marmotte.Devops.DotnetCli;
+
+await VisualStudio.MSBuild(o => o with
+{
+    Project = root / "Database" / "Database.sqlproj",
+    Targets = ["Build"],
+    Restore = true,
+}.WithProperty("Configuration", "Release")).ThrowIfNotFailedAsync();
+```
+
+It works on Windows only, and the machine needs Visual Studio or the [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) with the workloads that the project requires: for a `.sqlproj`, the "Data storage and processing" workload (`Microsoft.VisualStudio.Workload.DataBuildTools` for the Build Tools). When no `MSBuild.exe` is found, the result is a `ShellExecuteNotStarted` that explains it. `VisualStudio.FindMSBuild()` returns the path of `MSBuild.exe`, or `null`, to check it first.
+
+A solution that contains such a project also fails with `dotnet build`. Either build the whole solution with `VisualStudio.MSBuild`, or build the other projects with `Dotnet.Build` and only the legacy project with `VisualStudio.MSBuild`. When possible, migrating a `.sqlproj` to the [Microsoft.Build.Sql](https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/sdk-style-projects) SDK is the better fix: `dotnet build` then builds it on any operating system.
+
 ### Keep secrets out of the logs
 
 Avoid passing secrets as arguments: command lines can appear in logs. The NuGet CLI in .NET 11 reads the API key of `dotnet nuget push` from the `NUGET_API_KEY` environment variable, so a script can set it for the duration of the push instead of using `--api-key`. See [NuGet API key environment variables](https://learn.microsoft.com/en-us/nuget/reference/nuget-config-file#apikeys).

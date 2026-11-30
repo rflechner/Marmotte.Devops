@@ -31,6 +31,7 @@ Marmotte.Devops is the repository and solution name. Build and Deploy have separ
 | `Targets` | Declare named targets with dependencies and conditions, then run one from the command line. | [Targets](docs/targets.md) |
 | `Shell` | Run an executable asynchronously, with separate arguments, an optional working directory and explicit results. | [Running commands](docs/running-commands.md) |
 | `Dotnet` | Call the .NET CLI through typed wrappers such as `Build`, `Test`, and `Pack`. | [Running commands](docs/running-commands.md#use-the-net-cli) |
+| `VisualStudio` | Run the `MSBuild.exe` of Visual Studio for projects that `dotnet build` cannot build, such as legacy `.sqlproj`. | [Running commands](docs/running-commands.md#build-with-the-msbuild-of-visual-studio) |
 | `PathInfo` | Compose paths, check files and directories, and enumerate glob matches. | [Paths and globs](docs/paths-and-globs.md) |
 | `Args` | Read typed options from the script's command line. | [Command-line arguments](docs/command-line-arguments.md) |
 | `Git` | Read the branch, commits and tags of a repository, then stage, commit and tag, with LibGit2Sharp. | [Git](docs/git.md) |
