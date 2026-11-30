@@ -1,8 +1,23 @@
 <Solution>
   <Folder Name="/docs/">
+    <File Path="docs/README.md" />
+    <File Path="docs/ci-variables.md" />
+    <File Path="docs/command-line-arguments.md" />
+    <File Path="docs/contributing.md" />
+    <File Path="docs/getting-started.md" />
+    <File Path="docs/git.md" />
     <File Path="docs/images/README.md" />
+    <File Path="docs/paths-and-globs.md" />
+    <File Path="docs/running-commands.md" />
     <File Path="docs/ssh-deploy.md" />
+    <File Path="docs/targets.md" />
     <File Path="docs/windows-remoting-poc.md" />
+  </Folder>
+  <Folder Name="/website/">
+    <File Path="website/README.md" />
+    <File Path="website/_layouts/doc.html" />
+    <File Path="website/index.html" />
+    <File Path="website/styles.css" />
   </Folder>
   <Folder Name="/Solution Items/">
     <File Path="build.cs" />

@@ -1,0 +1,60 @@
+name: Publish website
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - 'website/**'
+      - 'docs/**'
+      - 'tools/generate-website/**'
+      - 'Directory.Packages.props'
+      - '.github/workflows/publish-website.yml'
+  workflow_dispatch:
+
+# One deployment at a time; a newer run waits instead of canceling a deployment in progress.
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Generate the website
+        run: dotnet run tools/generate-website/Generate.cs
+
+      - name: Upload the website
+        uses: actions/upload-pages-artifact@v5.0.0
+        with:
+          path: artefacts/website
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+
+    steps:
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v5.0.1

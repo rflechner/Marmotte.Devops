@@ -1,0 +1,149 @@
+# Getting started
+
+This guide adds a `build.cs` script to your own .NET repository: it cleans, restores, builds, tests and packs a library, and you run it the same way on your machine and in CI.
+
+## Prerequisites
+
+- **.NET 11 SDK**: the packages target `net11.0`, and `Shell` uses C# union types.
+- Any executable invoked by your script must be available on `PATH`, or supplied by path.
+- NuGet access for the initial package restore.
+
+## Reference the package
+
+A file-based app references packages with the `#:package` directive. Build scripts use `Marmotte.Devops.Build`, published on [nuget.org](https://www.nuget.org/packages/Marmotte.Devops.Build); it brings the shared `Marmotte.Devops` package with it.
+
+```csharp
+#:package Marmotte.Devops.Build@*-*
+```
+
+The project only has preview versions so far: `@*-*` selects the latest version, previews included, while `@*` only selects stable versions. Pin a version, such as `@0.1.3-beta`, for reproducible builds.
+
+If your repository uses central package management, use `#:package Marmotte.Devops.Build` without a version, and declare it in `Directory.Packages.props`:
+
+```xml
+<PackageVersion Include="Marmotte.Devops.Build" Version="0.1.3-beta" />
+```
+
+Every build is first published to the [GitHub Packages feed](https://nuget.pkg.github.com/rflechner/index.json), then promoted to nuget.org. To use a version that has not been promoted yet, add that feed to your NuGet sources, with credentials: see the [GitHub NuGet registry guide](https://docs.github.com/en/packages/working-with-a-github-packages-registry/working-with-the-nuget-registry).
+
+## Write a build script
+
+Create a file named `build.cs` at the root of your repository. The example below assumes a library solution named `MyLibrary.slnx` and a packable project at `src/MyLibrary/MyLibrary.csproj`; adjust these paths to match your repository.
+
+```csharp
+#!/usr/bin/env dotnet
+#:property PublishAot=false
+#:package Marmotte.Devops.Build@*-*
+
+using Marmotte.Devops;
+using Marmotte.Devops.DotnetCli;
+using static Marmotte.Devops.Build.Targets;
+
+const string configuration = "Release";
+
+PathInfo root = Runtime.GetScriptDirectory();
+var solution = root / "MyLibrary.slnx";
+var project = root / "src" / "MyLibrary" / "MyLibrary.csproj";
+var packagesDirectory = root / "artefacts" / "nugets";
+
+Target("Clean", cancellationToken =>
+{
+    if (packagesDirectory.IsDirectory)
+        Directory.Delete(packagesDirectory, recursive: true);
+    Directory.CreateDirectory(packagesDirectory);
+
+    return Dotnet.Clean(o => o with
+    {
+        Project = solution,
+        Configuration = configuration,
+    }, workingDirectory: root, cancellationToken);
+});
+
+Target("Restore", cancellationToken => Dotnet.Restore(o => o with
+{
+    Project = solution,
+}, workingDirectory: root, cancellationToken));
+
+Target("Build", ["Clean", "Restore"], cancellationToken => Dotnet.Build(o => o with
+{
+    Project = solution,
+    Configuration = configuration,
+    NoRestore = true,
+}, workingDirectory: root, cancellationToken));
+
+Target("Test", ["Build"], cancellationToken => Dotnet.Test(o => o with
+{
+    Solution = solution,
+    Configuration = configuration,
+    NoBuild = true,
+    NoRestore = true,
+}, workingDirectory: root, cancellationToken));
+
+Target("Pack", ["Test"], cancellationToken => Dotnet.Pack(o => o with
+{
+    Project = project,
+    Configuration = configuration,
+    NoBuild = true,
+    NoRestore = true,
+    Output = packagesDirectory,
+}, workingDirectory: root, cancellationToken));
+
+return await RunTarget(args, defaultTarget: "Pack");
+```
+
+`Runtime.GetScriptDirectory()` anchors paths to the script's location rather than the caller's working directory. The `Dotnet` wrappers use strongly typed options, and each target forwards its cancellation token to the command. Returning the command result directly from the target lets Marmotte detect failures and stop the pipeline automatically.
+
+`Dotnet.Test` passes `--solution`, the option of Microsoft.Testing.Platform. It requires a `global.json` at the root of your repository that selects this test runner:
+
+```json
+{
+  "test": {
+    "runner": "Microsoft.Testing.Platform"
+  }
+}
+```
+
+With the VSTest runner, use `Dotnet.TestWithVSTest` instead.
+
+## Run it
+
+```sh
+dotnet run --file build.cs                    # Clean, Restore, Build, Test, Pack
+dotnet run --file build.cs -- --target Build  # Clean, Restore, Build
+dotnet run --file build.cs -- --target Test   # Clean, Restore, Build, Test
+dotnet run --file build.cs -- --plan          # print the plan without running targets
+```
+
+Packages are written to `artefacts/nugets`. Each target must succeed before the next one runs, and the script returns `1` on the first failure.
+
+## Run it in CI
+
+CI runs the same script, after checking out the repository and installing the SDK. The YAML only connects the runner to your build logic:
+
+```yaml
+# GitHub Actions
+steps:
+  - uses: actions/checkout@v7.0.1
+  - uses: actions/setup-dotnet@v6.1.0
+    with:
+      dotnet-version: '11.0.x'
+  - run: dotnet run --file build.cs
+```
+
+```yaml
+# Azure Pipelines
+steps:
+  - task: UseDotNet@2
+    inputs:
+      version: '11.0.x'
+  - script: dotnet run --file build.cs
+```
+
+Triggers, runners, secrets and publishing integrations stay in the CI configuration. Read CI context from the script with [`GitHubActions` and `AzureDevOps`](ci-variables.md).
+
+## Next steps
+
+- Add conditional targets and inspect the plan: [Targets](targets.md).
+- Run other tools and handle their results: [Running commands](running-commands.md).
+- Read options such as `--version` or `--publish`: [Command-line arguments](command-line-arguments.md).
+- See a complete script: the repository's own [build.cs](../build.cs) adds Git metadata, versioning, several packages, and publishing to GitHub Packages and nuget.org. It references the local projects to bootstrap Marmotte itself; your scripts use the NuGet package instead.

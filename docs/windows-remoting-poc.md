@@ -2,7 +2,7 @@
 
 [`Marmotte.Deploy.Windows`](../src/Marmotte.Deploy.Windows) is the experimental,
 agentless Windows deployment component of [Marmotte.Devops](../README.md#build-and-deploy).
-It is separate from the `Marmotte.Build` library and is exercised by
+It is separate from the `Marmotte.Devops.Build` library and is exercised by
 [`deploy.cs`](../deploy.cs). It uses
 the Microsoft PowerShell SDK and a WSMan runspace, not a child process or an
 Azure DevOps deployment agent. The default endpoint is Windows PowerShell

@@ -6,8 +6,9 @@ besides an SSH server, no extra NuGet package, and one script for every OS:
 [`deploy-ssh.cs`](../deploy-ssh.cs).
 
 This script belongs to the Deploy side of [Marmotte.Devops](../README.md#build-and-deploy).
-It currently reuses `Marmotte.Build` for paths and process execution; it is independent
-of the build and package workflow and does not use `Marmotte.Deploy.Windows`.
+It uses the `Ssh` API of `Marmotte.Devops.Deploy`, built on the process helpers of
+`Marmotte.Devops`; it is independent of the build and package workflow and does not use
+`Marmotte.Deploy.Windows`.
 
 > 🧪 **Experimental.** This is a proof of concept: the script and the steps below may change.
 
@@ -256,6 +257,12 @@ ssh my-server hostname
 - 🐧 🍎 `ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub`
 
 ## 7️⃣ Run the smoke test
+
+> 🚧 **Being reworked.** `deploy-ssh.cs` is moving to the `Ssh` API of
+> `Marmotte.Devops.Deploy`, and does not match this step yet: it takes the target
+> with `--hostname <[user@]host>`, does not pass `--port` and `--identity` to ssh yet,
+> and tests the connection, then uploads a temporary folder, instead of the round
+> trip below.
 
 From the repository root:
 

@@ -1,0 +1,104 @@
+# Contributing and releases
+
+This page covers the Marmotte.Devops repository itself: building and testing the solution, its own `build.cs`, versioning, NuGet publishing, and the documentation website.
+
+## Build and test the solution
+
+The solution is [Marmotte.Devops.slnx](../Marmotte.Devops.slnx). [Directory.Build.props](../Directory.Build.props) defines the target framework, the language version and the default package version. [global.json](../global.json) requires a .NET 11 SDK (`11.0.0` or a later stable feature band) and selects Microsoft.Testing.Platform for tests. Package versions are managed centrally in [Directory.Packages.props](../Directory.Packages.props).
+
+From the repository root:
+
+```sh
+dotnet restore Marmotte.Devops.slnx
+dotnet build Marmotte.Devops.slnx --configuration Release --no-restore
+dotnet test --solution Marmotte.Devops.slnx --configuration Release --no-build --no-restore
+```
+
+The tests cover path composition and normalization, glob matching, process results, argument handling, working directories, .NET command execution, targets, Git operations on temporary repositories, and SSH upload plans. Some process tests intentionally invoke failing commands, so their console output includes expected errors. Tests that rely on the Unix `test` executable are skipped on Windows, and tests of Windows path forms are skipped elsewhere. The SSH upload tests run only when `MARMOTTE_SSH_HOST` points to a real SSH server.
+
+## The repository's build.cs
+
+[build.cs](../build.cs) builds Marmotte.Devops with Marmotte.Devops. It references the local projects through `#:project`, so it does not depend on an already published package.
+
+| Target | Depends on | Action |
+| --- | --- | --- |
+| `Clean` | | Recreates `artefacts/nugets`, so stale packages are never published, then cleans the solution. |
+| `Restore` | | Restores the solution. |
+| `Build` | `Clean`, `Restore` | Builds the solution in Release. |
+| `Test` | `Build` | Runs the tests. |
+| `Pack` | `Test` | Packs `Marmotte.Devops`, `Marmotte.Devops.Build` and `Marmotte.Devops.Deploy` into `artefacts/nugets`, and fails when no package was produced. |
+| `Publish` (default) | `Pack` | Pushes the packages to GitHub Packages. Runs only with `--publish`; skipped otherwise. |
+| `PromoteNugets` | | Copies already published packages from GitHub Packages to nuget.org, without rebuilding them. |
+
+```sh
+dotnet run --file build.cs                    # Clean, Restore, Build, Test, Pack (Publish is skipped)
+dotnet run --file build.cs -- --target Build  # Clean, Restore, Build
+dotnet run --file build.cs -- --plan          # print the plan without running targets
+```
+
+`Marmotte.Deploy.Windows` is built and tested with the solution, but it is not packed.
+
+## Versioning
+
+`build.cs` computes the package version with `AppVersion` before running any target, then passes it to every command as the `Version` MSBuild property:
+
+1. `--version <version>`, when given, is used as is.
+2. Otherwise, the latest tag reachable from HEAD is used, without its leading `v`. When that tag has no prerelease label, a label is added for the current branch:
+
+   | Branch | Label | Example from tag `v0.2.0` |
+   | --- | --- | --- |
+   | `main`, `master`, detached HEAD (tag builds), other branches | none | `0.2.0` |
+   | `develop` | `beta` | `0.2.0-beta` |
+   | `release/*` | `rc` | `0.2.0-rc` |
+   | `feature/*`, `feat/*` | `alpha` | `0.2.0-alpha` |
+   | `bugfix/*` | `patch` | `0.2.0-patch` |
+
+3. Without a tag, the version of [Directory.Build.props](../Directory.Build.props) applies.
+
+The version must be a valid NuGet version, otherwise packing fails.
+
+## Publish to GitHub Packages
+
+To publish from your machine to `https://nuget.pkg.github.com/rflechner/index.json`, set `GITHUB_TOKEN` to a personal access token (classic) with `write:packages`, then run:
+
+```sh
+dotnet run --file build.cs -- --publish
+dotnet run --file build.cs -- --publish --version 0.1.1
+```
+
+Existing package versions are skipped with `--skip-duplicate`, so increment the version to release changes. The script passes the token through `NUGET_API_KEY`, supported by the NuGet CLI in .NET 11, without adding it to command arguments, logs or configuration files.
+
+### From a Git tag
+
+The [Publish NuGet package workflow](../.github/workflows/publish-nuget.yml) runs when a new tag is pushed. It installs .NET 11 and runs `dotnet run --file build.cs -- --publish`. Tag builds check out a detached HEAD, so the version is the tag itself: `v0.1.1` and `0.1.1` both publish version `0.1.1`, while `v0.2.0-preview.1` publishes `0.2.0-preview.1`. Updating or deleting an existing tag does not publish a package.
+
+The workflow uses the automatic `GITHUB_TOKEN` with `contents: read` and `packages: write`; no personal access token secret is needed. Create the tag on a commit containing the workflow and updated build script, then push it:
+
+```sh
+git tag v0.1.1
+git push origin v0.1.1
+```
+
+## Promote to nuget.org
+
+The [Promote NuGet packages workflow](../.github/workflows/promote-nuget.yml) is started by hand, with the version to promote. It runs the `PromoteNugets` target: the three packages are downloaded from GitHub Packages at that exact version and pushed to nuget.org, so the binaries promoted are the ones that were tested and published.
+
+```sh
+dotnet run --file build.cs -- --target PromoteNugets --version 0.1.1
+```
+
+The target requires `GITHUB_TOKEN` and `GITHUB_ACTOR` to read GitHub Packages, and `NUGET_ORG_API_KEY` to push to nuget.org. The workflow gets a short-lived nuget.org key through [trusted publishing](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing) with `NuGet/login`, for the nuget.org account named by the `NUGET_USER` secret.
+
+## Regenerate the Dotnet API
+
+The typed `Dotnet` wrappers are generated from the help of the installed .NET SDK. See the [generator guide](../tools/generate-dotnet/README.md).
+
+## Documentation and website
+
+The guides are Markdown files in [docs](README.md), readable on GitHub. The [website](../website/README.md) renders them as HTML pages with the same look as the landing page. To build the website into `artefacts/website`:
+
+```sh
+dotnet run tools/generate-website/Generate.cs
+```
+
+The [Publish website workflow](../.github/workflows/publish-website.yml) builds and deploys it to GitHub Pages when `main` changes. See the [website generator guide](../tools/generate-website/README.md).

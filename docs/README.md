@@ -1,0 +1,39 @@
+# Marmotte.Devops documentation
+
+Marmotte.Devops is a minimalist C# toolkit for scripting builds and deployments with .NET file-based apps. These guides are written in this folder and also published on the [project website](https://rflechner.github.io/Marmotte.Devops/docs/).
+
+> 🧪 **Experimental proof of concept, not production-ready.** The API is still evolving and may change without compatibility guarantees.
+
+## Start here
+
+| Guide | What you will find |
+| --- | --- |
+| [Getting started](getting-started.md) | Prerequisites, the NuGet package, and a complete `build.cs` for your own repository. |
+
+## Build
+
+`Marmotte.Devops.Build` compiles, tests and packages applications. It brings the shared `Marmotte.Devops` package, which holds paths, processes, Git and CI helpers.
+
+| Guide | What you will find |
+| --- | --- |
+| [Targets](targets.md) | Named targets, dependencies, conditions, `--target`, `--plan` and cancellation. |
+| [Running commands](running-commands.md) | `Shell` results, interactive processes, and the typed `Dotnet` wrappers. |
+| [Paths and globs](paths-and-globs.md) | `PathInfo`, the `/` operator, and glob enumeration. |
+| [Command-line arguments](command-line-arguments.md) | Typed options for your scripts with `Args`. |
+| [Git](git.md) | Read the branch, commits and tags, then stage, commit and tag. |
+| [CI variables](ci-variables.md) | GitHub Actions and Azure Pipelines variables with IDE completion. |
+
+## Deploy
+
+`Marmotte.Devops.Deploy` handles remote execution and delivery to target machines. The current examples validate connectivity and file transfers; they do not yet implement a complete deployment or rollback workflow.
+
+| Guide | What you will find |
+| --- | --- |
+| [SSH deployment](ssh-deploy.md) | OpenSSH setup on Windows, Linux and macOS targets, and the `deploy-ssh.cs` smoke test. |
+| [Windows remoting](windows-remoting-poc.md) | The PowerShell Remoting / WinRM proof of concept and `deploy.cs`. |
+
+## Project
+
+| Guide | What you will find |
+| --- | --- |
+| [Contributing and releases](contributing.md) | Build and test the solution, versioning, NuGet publishing, and the documentation website. |
