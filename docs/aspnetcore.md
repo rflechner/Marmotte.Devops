@@ -111,4 +111,4 @@ not a graceful application shutdown protocol. Output is streamed without
 accumulating the complete process logs in memory.
 
 For a complete runnable example with two APIs and an xUnit project, see
-[the AspNetCoreStart sample on GitHub](https://github.com/rflechner/Marmotte.Devops/tree/main/samples/AspNetCoreStart).
+[Two APIs and integration tests](sample-aspnetcore-integration-tests.md).

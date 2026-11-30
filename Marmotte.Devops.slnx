@@ -11,6 +11,8 @@
     <File Path="docs/images/README.md" />
     <File Path="docs/paths-and-globs.md" />
     <File Path="docs/running-commands.md" />
+    <File Path="docs/samples.md" />
+    <File Path="docs/sample-aspnetcore-integration-tests.md" />
     <File Path="docs/ssh-deploy.md" />
     <File Path="docs/targets.md" />
     <File Path="docs/windows-remoting-poc.md" />
