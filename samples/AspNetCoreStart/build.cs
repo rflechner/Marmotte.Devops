@@ -1,4 +1,5 @@
 #!/usr/bin/env dotnet
+#:project "../../src/Marmotte.Devops/Marmotte.Devops.csproj"
 #:project "../../src/Marmotte.Devops.Build/Marmotte.Devops.Build.csproj"
 
 using System.Net;
