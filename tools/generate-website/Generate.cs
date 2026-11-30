@@ -37,7 +37,7 @@ DocPage[] pages =
     new("git.md", "git.html", "Git", "Build"),
     new("ci-variables.md", "ci-variables.html", "CI variables", "Build"),
     new("ssh-deploy.md", "ssh-deploy.html", "SSH deployment", "Deploy"),
-    new("windows-remoting-poc.md", "windows-remoting.html", "Windows remoting", "Deploy"),
+    new("windows-remoting-poc.md", "windows-remoting.html", "Windows remoting (not ready)", "Deploy"),
     new("contributing.md", "contributing.html", "Contributing and releases", "Project"),
 ];
 

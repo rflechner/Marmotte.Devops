@@ -8,6 +8,13 @@ the Microsoft PowerShell SDK and a WSMan runspace, not a child process or an
 Azure DevOps deployment agent. The default endpoint is Windows PowerShell
 (`Microsoft.PowerShell`), so PowerShell 7 need not be installed on the target.
 
+> ⚠️ **Not ready: not fully tested.** Windows remoting is not ready for use. It has
+> only been tried as a loopback smoke test on a development machine: remote hosts,
+> domain authentication (Kerberos), HTTPS endpoints, firewall rules and permissions
+> on real servers have not been validated. Its API and behavior may change or be
+> removed. Do not use it for real deployments; prefer the
+> [SSH deployment](ssh-deploy.md) for experiments.
+
 ## Local smoke test
 
 On a trusted private network, open **Windows PowerShell 5.1 as administrator**.
