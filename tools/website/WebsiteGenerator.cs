@@ -95,7 +95,8 @@ sealed class WebsiteGenerator(PathInfo root, PathInfo output)
         var title = PlainText(heading.Inline);
         document.Remove(heading);
 
-        var description = document.Descendants<ParagraphBlock>().Select(paragraph => PlainText(paragraph.Inline)).FirstOrDefault() ?? title;
+        // The first paragraph of the page itself, not one of a note at the top.
+        var description = document.OfType<ParagraphBlock>().Select(paragraph => PlainText(paragraph.Inline)).FirstOrDefault() ?? title;
         if (description.Length > 160)
             description = description[..157].TrimEnd() + "...";
 

@@ -34,7 +34,7 @@ The generation has three steps:
 
 1. **Static files.** Everything in `website/` is copied, except `website/README.md` and the `website/_layouts` folder.
 2. **Guides.** Each guide listed in `WebsiteGenerator.Pages` is rendered into `docs/<name>.html` with [`website/_layouts/doc.html`](../../website/_layouts/doc.html). The list sets the order and sections of the navigation: add a guide there when you add a Markdown file to `docs/`.
-   - The `#` title becomes the page title, and the first paragraph its description.
+   - The `#` title becomes the page title, and the first top-level paragraph its description.
    - Headings get the same identifiers as on GitHub, so `file.md#heading` links work on both sites.
    - Links to other guides point to their pages. Links to other files of `docs/`, such as images, are copied next to the pages. Links to the rest of the repository point to GitHub, on the `main` branch.
    - Code blocks are shown in a window like the samples of the landing page.

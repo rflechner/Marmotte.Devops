@@ -1,5 +1,10 @@
 # 🚀 Marmotte.Devops — SSH deployment
 
+> 🧪 **Experimental, not fully tested.** SSH deployment is a proof of concept. Not every
+> step, operating system and configuration below has been tested, and the script, the
+> `Ssh` API and these steps may change without notice. Try it on test machines first,
+> and do not rely on it for production deployments yet.
+
 The SSH deployment proof of concept in Marmotte.Devops uses the OpenSSH client (`ssh`, `scp`) that
 already ships with Windows, Linux and macOS. Nothing to install on the targets
 besides an SSH server, no extra NuGet package, and one script for every OS:
@@ -9,8 +14,6 @@ This script belongs to the Deploy side of [Marmotte.Devops](../README.md#build-a
 It uses the `Ssh` API of `Marmotte.Devops.Deploy`, built on the process helpers of
 `Marmotte.Devops`; it is independent of the build and package workflow and does not use
 `Marmotte.Deploy.Windows`.
-
-> 🧪 **Experimental.** This is a proof of concept: the script and the steps below may change.
 
 **Legend:** 🪟 Windows · 🐧 Linux · 🍎 macOS · 💻 the machine that deploys (client) · 🖥️ the target (server)
 
