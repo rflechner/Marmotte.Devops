@@ -13,6 +13,7 @@ jobs:
     permissions:
       contents: read
       packages: read
+      id-token: write # nuget.org trusted publishing exchanges the OIDC token for a short-lived API key
     steps:
       - uses: actions/checkout@v7.0.1
         with:
@@ -20,9 +21,14 @@ jobs:
       - uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: '11.0.x'
+      - name: Log in to nuget.org
+        id: nuget-login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }}
       - name: Promote
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NUGET_ORG_API_KEY: ${{ secrets.NUGET_ORG_API_KEY }}
+          NUGET_ORG_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
           VERSION: ${{ inputs.version }}
         run: dotnet run --file build.cs -- --target PromoteNugets --version "$VERSION"
