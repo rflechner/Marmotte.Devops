@@ -20,4 +20,8 @@
         <ProjectReference Include="..\..\src\Marmotte.Devops.Deploy\Marmotte.Devops.Deploy.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+        <Compile Include="..\Marmotte.Devops.Build.Tests\GrayConsole.cs" Link="GrayConsole.cs" />
+    </ItemGroup>
+
 </Project>

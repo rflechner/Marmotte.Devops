@@ -89,6 +89,16 @@ public class ShellTests
     }
 
     [Fact]
+    public async Task Forwarded_output_is_still_captured()
+    {
+        var result = await Shell.Execute("dotnet", ["--version"],
+            cancellationToken: TestContext.Current.CancellationToken, forwardOutput: true);
+
+        var success = Assert.IsType<Shell.ShellExecuteSuccess>(result.Value);
+        Assert.False(string.IsNullOrWhiteSpace(success.StandardOutput));
+    }
+
+    [Fact]
     public async Task Cancellation_kills_the_process()
     {
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);

@@ -17,7 +17,11 @@ var build = await Shell.Execute(
     cancellationToken: timeout.Token);
 ```
 
-Each argument is passed separately, so a path containing spaces remains one argument. `Shell.Execute` starts the executable directly: shell operators such as `|`, `&&`, and `>` are not interpreted. Standard output and standard error are captured in the result (`StandardOutput` and `ErrorOutput`), not written to the console.
+Each argument is passed separately, so a path containing spaces remains one argument. `Shell.Execute` starts the executable directly: shell operators such as `|`, `&&`, and `>` are not interpreted. Standard output and standard error are captured in the result (`StandardOutput` and `ErrorOutput`). They are not written to the console unless you pass `forwardOutput: true`, which writes them as they arrive and still captures them:
+
+```csharp
+var install = await Shell.Execute("npm", ["install"], forwardOutput: true);
+```
 
 The returned task completes when the process exits. When the `cancellationToken` is canceled, the process and its child processes are killed and the task throws an `OperationCanceledException`; use a `CancellationTokenSource` with a delay for a timeout.
 
@@ -84,6 +88,8 @@ var info = await Dotnet.Execute("--info");
 
 These are independent examples; handle each result when composing a pipeline.
 
+The `Dotnet` wrappers forward the output of the command to the console as it arrives, so a failed build shows its errors and warnings. The output is also captured in the result, as with `Shell.Execute`.
+
 Like every method of the API that runs a command, the wrappers are asynchronous even though their names have no `Async` suffix: `await` them, or return them from a target lambda, as in `() => Dotnet.Build()`. A call that is neither awaited nor returned, such as `() => { Dotnet.Build(); }`, starts the command without waiting for it, and the compiler does not warn about it.
 
 Wrappers accept typed options, an optional `workingDirectory` and an optional `cancellationToken`; commands with required arguments take them before the options callback, such as `Dotnet.NuGet.Push(packages, o => o with { Source = source })`. Unset options use the installed .NET CLI's defaults. Commands that accept MSBuild properties take them with `Properties`:
@@ -96,6 +102,25 @@ await Dotnet.Build(o => o with { Configuration = "Release", Properties = propert
 ```
 
 Use `AdditionalArguments` for options without a dedicated property, or `Dotnet.Execute` for raw commands and global options. See the [Dotnet API](../src/Marmotte.Devops/DotnetCli) for the wrappers and the [generator guide](../tools/generate-dotnet/README.md) for how they are maintained.
+
+### Build with the MSBuild of Visual Studio
+
+Some projects cannot be built by `dotnet build` or `dotnet msbuild`, because their targets or tasks only ship with Visual Studio and run on .NET Framework. The legacy SQL Server Database Projects (`.sqlproj`) of SSDT are the most common case. `VisualStudio.MSBuild` finds the `MSBuild.exe` of the latest Visual Studio or Build Tools installation with [vswhere](https://github.com/microsoft/vswhere), then runs it with the options of `Dotnet.MSBuild`:
+
+```csharp
+using Marmotte.Devops.DotnetCli;
+
+await VisualStudio.MSBuild(o => o with
+{
+    Project = root / "Database" / "Database.sqlproj",
+    Targets = ["Build"],
+    Restore = true,
+}.WithProperty("Configuration", "Release")).ThrowIfNotFailedAsync();
+```
+
+It works on Windows only, and the machine needs Visual Studio or the [Visual Studio Build Tools](https://visualstudio.microsoft.com/downloads/) with the workloads that the project requires: for a `.sqlproj`, the "Data storage and processing" workload (`Microsoft.VisualStudio.Workload.DataBuildTools` for the Build Tools). When no `MSBuild.exe` is found, the result is a `ShellExecuteNotStarted` that explains it. `VisualStudio.FindMSBuild()` returns the path of `MSBuild.exe`, or `null`, to check it first.
+
+A solution that contains such a project also fails with `dotnet build`. Either build the whole solution with `VisualStudio.MSBuild`, or build the other projects with `Dotnet.Build` and only the legacy project with `VisualStudio.MSBuild`. When possible, migrating a `.sqlproj` to the [Microsoft.Build.Sql](https://learn.microsoft.com/en-us/sql/tools/sql-database-projects/concepts/sdk-style-projects) SDK is the better fix: `dotnet build` then builds it on any operating system.
 
 ### Keep secrets out of the logs
 
