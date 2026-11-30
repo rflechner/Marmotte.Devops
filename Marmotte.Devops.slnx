@@ -1,11 +1,12 @@
 <Solution>
   <Folder Name="/docs/">
     <File Path="docs/README.md" />
-    <File Path="docs/ci-variables.md" />
+    <File Path="docs/azure-pipelines.md" />
     <File Path="docs/command-line-arguments.md" />
     <File Path="docs/contributing.md" />
     <File Path="docs/getting-started.md" />
     <File Path="docs/git.md" />
+    <File Path="docs/github-actions.md" />
     <File Path="docs/images/README.md" />
     <File Path="docs/paths-and-globs.md" />
     <File Path="docs/running-commands.md" />

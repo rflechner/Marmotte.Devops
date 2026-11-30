@@ -34,7 +34,7 @@ Marmotte.Devops is the repository and solution name. Build and Deploy have separ
 | `PathInfo` | Compose paths, check files and directories, and enumerate glob matches. | [Paths and globs](docs/paths-and-globs.md) |
 | `Args` | Read typed options from the script's command line. | [Command-line arguments](docs/command-line-arguments.md) |
 | `Git` | Read the branch, commits and tags of a repository, then stage, commit and tag, with LibGit2Sharp. | [Git](docs/git.md) |
-| `GitHubActions`, `AzureDevOps` | Read CI variables with IDE completion. | [CI variables](docs/ci-variables.md) |
+| `GitHubActions`, `AzureDevOps` | Read CI variables with IDE completion, and report to the CI. | [GitHub Actions](docs/github-actions.md), [Azure Pipelines](docs/azure-pipelines.md) |
 | `Ssh` | Test an SSH connection and upload files with OpenSSH. | [SSH deployment](docs/ssh-deploy.md) |
 
 Targets run one after another; there is no parallel execution or incremental build engine.

@@ -139,7 +139,7 @@ steps:
   - script: dotnet run --file build.cs
 ```
 
-Triggers, runners, secrets and publishing integrations stay in the CI configuration. Read CI context from the script with [`GitHubActions` and `AzureDevOps`](ci-variables.md).
+Triggers, runners, secrets and publishing integrations stay in the CI configuration. See the [GitHub Actions](github-actions.md) and [Azure Pipelines](azure-pipelines.md) guides for secrets, variables and Git history.
 
 ## Next steps
 

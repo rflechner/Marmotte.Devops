@@ -21,7 +21,15 @@ Marmotte.Devops is a minimalist C# toolkit for scripting builds and deployments 
 | [Paths and globs](paths-and-globs.md) | `PathInfo`, the `/` operator, and glob enumeration. |
 | [Command-line arguments](command-line-arguments.md) | Typed options for your scripts with `Args`. |
 | [Git](git.md) | Read the branch, commits and tags, then stage, commit and tag. |
-| [CI variables](ci-variables.md) | GitHub Actions and Azure Pipelines variables with IDE completion. |
+
+## CI integrations
+
+CI runs the same script as your machine. The YAML only installs the SDK and runs it; the script reads the CI context with IDE completion.
+
+| Guide | What you will find |
+| --- | --- |
+| [GitHub Actions](github-actions.md) | A workflow that runs `build.cs`, secrets, `GitHubActions` variables, job summaries and step outputs. |
+| [Azure Pipelines](azure-pipelines.md) | A pipeline that runs `build.cs`, secret variables, `AzureDevOps` variables and logging commands. |
 
 ## Deploy
 
