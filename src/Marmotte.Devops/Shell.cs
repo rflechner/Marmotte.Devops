@@ -106,19 +106,39 @@ public static class Shell
     /// A result indicating whether the process completed with a zero exit code, completed with a
     /// non-zero exit code, or could not be started (including when the working directory does not exist).
     /// </returns>
-    public static async Task<ShellExecuteResult> Execute(
+    public static Task<ShellExecuteResult> Execute(
         string command,
         IReadOnlyCollection<string> arguments,
         PathInfo? workingDirectory = null,
         CancellationToken cancellationToken = default,
         bool forwardOutput = false)
+        => ExecuteCoreAsync(command, arguments, workingDirectory, cancellationToken, forwardOutput, null);
+
+    // Stream long-running applications without retaining their entire output. The observer
+    // can be called concurrently for stdout and stderr. Arguments may contain environment values.
+    internal static Task<ShellExecuteResult> ExecuteObserved(
+        string command,
+        IReadOnlyCollection<string> arguments,
+        Action<string> onOutputLine,
+        PathInfo? workingDirectory,
+        CancellationToken cancellationToken)
+        => ExecuteCoreAsync(command, arguments, workingDirectory, cancellationToken, true, onOutputLine);
+
+    private static async Task<ShellExecuteResult> ExecuteCoreAsync(
+        string command,
+        IReadOnlyCollection<string> arguments,
+        PathInfo? workingDirectory,
+        CancellationToken cancellationToken,
+        bool forwardOutput,
+        Action<string>? onOutputLine)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         if (workingDirectory is not null && !workingDirectory.IsDirectory)
             return new ShellExecuteNotStarted(command, $"Working directory not found: {workingDirectory}");
 
-        using var process = CreateProcess(command, arguments, workingDirectory, redirectStandardInput: false);
+        using var process = CreateProcess(command, arguments, workingDirectory, redirectStandardInput: false,
+            logArguments: onOutputLine is null);
 
         try
         {
@@ -133,10 +153,22 @@ public static class Shell
         {
             // Drain both streams concurrently while the process runs. Waiting for exit first, or reading
             // one stream to the end before the other, deadlocks as soon as the process fills a pipe buffer.
-            var standardOutputRead = ReadOutputAsync(process.StandardOutput, forwardOutput ? Console.Out : null, cancellationToken);
-            var errorOutputRead = ReadOutputAsync(process.StandardError, forwardOutput ? Console.Error : null, cancellationToken);
+            var standardOutputRead = onOutputLine is null
+                ? ReadOutputAsync(process.StandardOutput, forwardOutput ? Console.Out : null, cancellationToken)
+                : ObserveOutputAsync(process.StandardOutput, Console.Out, onOutputLine, cancellationToken);
+            var errorOutputRead = onOutputLine is null
+                ? ReadOutputAsync(process.StandardError, forwardOutput ? Console.Error : null, cancellationToken)
+                : ObserveOutputAsync(process.StandardError, Console.Error, onOutputLine, cancellationToken);
 
-            await process.WaitForExitAsync(cancellationToken);
+            var exit = process.WaitForExitAsync(cancellationToken);
+            // Notice reader failures even when a long-running process has not exited.
+            var pending = new List<Task> { exit, standardOutputRead, errorOutputRead };
+            while (pending.Count > 0)
+            {
+                var completed = await Task.WhenAny(pending);
+                pending.Remove(completed);
+                await completed;
+            }
             var standardOutput = await standardOutputRead;
             var errorOutput = await errorOutputRead;
 
@@ -170,6 +202,18 @@ public static class Shell
         }
 
         return output.ToString();
+    }
+
+    private static async Task<string> ObserveOutputAsync(
+        StreamReader reader, TextWriter writer, Action<string> observer, CancellationToken cancellationToken)
+    {
+        while (await reader.ReadLineAsync(cancellationToken) is { } line)
+        {
+            observer(line);
+            await writer.WriteLineAsync(line.AsMemory(), cancellationToken);
+        }
+
+        return string.Empty;
     }
 
     /// <summary>Leaves the process input unchanged after receiving output.</summary>
@@ -274,7 +318,8 @@ public static class Shell
         string command,
         IReadOnlyCollection<string> arguments,
         PathInfo? workingDirectory,
-        bool redirectStandardInput)
+        bool redirectStandardInput,
+        bool logArguments = true)
     {
         var process = new Process();
         process.StartInfo.FileName = command;
@@ -289,7 +334,8 @@ public static class Shell
         foreach (var argument in arguments)
             process.StartInfo.ArgumentList.Add(argument);
 
-        AnsiConsole.MarkupLine($"[gray]running [/][white]{Markup.Escape(command)} {Markup.Escape(string.Join(' ', arguments))}[/]");
+        var displayArguments = logArguments ? string.Join(' ', arguments) : "(arguments omitted)";
+        AnsiConsole.MarkupLine($"[gray]running [/][white]{Markup.Escape(command)} {Markup.Escape(displayArguments)}[/]");
         return process;
     }
 

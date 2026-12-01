@@ -16,6 +16,17 @@ dotnet test --solution Marmotte.Devops.slnx --configuration Release --no-build -
 
 The tests cover path composition and normalization, glob matching, process results, argument handling, working directories, .NET command execution, targets, Git operations on temporary repositories, and SSH upload plans. Some process tests intentionally invoke failing commands, so their console output includes expected errors. Tests that rely on the Unix `test` executable are skipped on Windows, and tests of Windows path forms are skipped elsewhere. The SSH upload tests run only when `MARMOTTE_SSH_HOST` points to a real SSH server.
 
+The ASP.NET Core sample test is explicit and is skipped by the solution test
+command because its APIs are not started by that command. Run it through its
+own script, which starts both APIs and enables the test with `--explicit on`:
+
+```sh
+dotnet run --file samples/AspNetCoreStart/build.cs
+```
+
+It requires a trusted development certificate; see the
+[sample guide](sample-aspnetcore-integration-tests.md) for local and CI setup.
+
 ## The repository's build.cs
 
 [build.cs](../build.cs) builds Marmotte.Devops with Marmotte.Devops. It references the local projects through `#:project`, so it does not depend on an already published package.
@@ -31,9 +42,10 @@ The tests cover path composition and normalization, glob matching, process resul
 | `PromoteNugets` | | Copies already published packages from GitHub Packages to nuget.org, without rebuilding them. |
 
 ```sh
-dotnet run --file build.cs                    # Clean, Restore, Build, Test, Pack (Publish is skipped)
-dotnet run --file build.cs -- --target Build  # Clean, Restore, Build
-dotnet run --file build.cs -- --plan          # print the plan without running targets
+dotnet run --file build.cs                              # Clean, Restore, Build, Test, Pack (Publish is skipped)
+dotnet run --file build.cs -- --target Build            # Clean, Restore, Build
+dotnet run --file build.cs -- --target Pack --no-deps   # Pack only, after a build
+dotnet run --file build.cs -- --plan                    # print the plan without running targets
 ```
 
 `Marmotte.Deploy.Windows` is built and tested with the solution, but it is not packed.
@@ -70,7 +82,7 @@ Existing package versions are skipped with `--skip-duplicate`, so increment the 
 
 ### From a Git tag
 
-The [Publish NuGet package workflow](../.github/workflows/publish-nuget.yml) runs when a new tag is pushed. It installs .NET 11 and runs `dotnet run --file build.cs -- --publish`. Tag builds check out a detached HEAD, so the version is the tag itself: `v0.1.1` and `0.1.1` both publish version `0.1.1`, while `v0.2.0-preview.1` publishes `0.2.0-preview.1`. Updating or deleting an existing tag does not publish a package.
+The [Publish NuGet package workflow](../.github/workflows/publish-nuget.yml) runs when a new tag is pushed. It installs .NET 11, prepares a trusted development certificate on the temporary Ubuntu runner, and runs the ASP.NET Core sample through its build script. If the sample succeeds, it runs `dotnet run --file build.cs -- --publish`. Tag builds check out a detached HEAD, so the version is the tag itself: `v0.1.1` and `0.1.1` both publish version `0.1.1`, while `v0.2.0-preview.1` publishes `0.2.0-preview.1`. Updating or deleting an existing tag does not publish a package.
 
 The workflow uses the automatic `GITHUB_TOKEN` with `contents: read` and `packages: write`; no personal access token secret is needed. Create the tag on a commit containing the workflow and updated build script, then push it:
 

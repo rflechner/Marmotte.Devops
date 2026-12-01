@@ -108,10 +108,11 @@ With the VSTest runner, use `Dotnet.TestWithVSTest` instead.
 ## Run it
 
 ```sh
-dotnet run --file build.cs                    # Clean, Restore, Build, Test, Pack
-dotnet run --file build.cs -- --target Build  # Clean, Restore, Build
-dotnet run --file build.cs -- --target Test   # Clean, Restore, Build, Test
-dotnet run --file build.cs -- --plan          # print the plan without running targets
+dotnet run --file build.cs                              # Clean, Restore, Build, Test, Pack
+dotnet run --file build.cs -- --target Build            # Clean, Restore, Build
+dotnet run --file build.cs -- --target Test             # Clean, Restore, Build, Test
+dotnet run --file build.cs -- --target Test --no-deps   # Test only, to debug it after a build
+dotnet run --file build.cs -- --plan                    # print the plan without running targets
 ```
 
 Packages are written to `artefacts/nugets`. Each target must succeed before the next one runs, and the script returns `1` on the first failure.

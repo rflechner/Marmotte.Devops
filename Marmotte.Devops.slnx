@@ -1,6 +1,7 @@
 <Solution>
   <Folder Name="/docs/">
     <File Path="docs/README.md" />
+    <File Path="docs/aspnetcore.md" />
     <File Path="docs/azure-pipelines.md" />
     <File Path="docs/command-line-arguments.md" />
     <File Path="docs/contributing.md" />
@@ -10,6 +11,8 @@
     <File Path="docs/images/README.md" />
     <File Path="docs/paths-and-globs.md" />
     <File Path="docs/running-commands.md" />
+    <File Path="docs/samples.md" />
+    <File Path="docs/sample-aspnetcore-integration-tests.md" />
     <File Path="docs/ssh-deploy.md" />
     <File Path="docs/targets.md" />
     <File Path="docs/windows-remoting-poc.md" />
@@ -23,12 +26,30 @@
     <File Path="tools/website/WebsiteGenerator.cs" />
     <File Path="tools/website/Highlighter.cs" />
   </Folder>
+  <Folder Name="/samples/AspNetCoreStart/" />
+  <Folder Name="/samples/AspNetCoreStart/Billing.Api/">
+    <Project Path="samples/AspNetCoreStart/Billing.Api/Billing.Api.csproj" />
+  </Folder>
+  <Folder Name="/samples/AspNetCoreStart/Customer.Api/">
+    <Project Path="samples/AspNetCoreStart/Customer.Api/Customer.Api.csproj" />
+  </Folder>
+  <Folder Name="/samples/AspNetCoreStart/Integration.Tests/">
+    <Project Path="samples/AspNetCoreStart/Integration.Tests/Integration.Tests.csproj" />
+  </Folder>
+  <Folder Name="/samples/AspNetCoreStart/Shared/">
+    <File Path="samples\AspNetCoreStart\Shared\EndpointPublisher.cs" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path="build.cs" />
     <File Path="build-website.cs" />
     <File Path="deploy-ssh.cs" />
     <File Path="deploy-winrm.cs" />
     <File Path="README.md" />
+  </Folder>
+  <Folder Name="/samples/">
+    <File Path="samples/README.md" />
+    <File Path="samples/AspNetCoreStart/README.md" />
+    <File Path="samples/AspNetCoreStart/build.cs" />
   </Folder>
   <Folder Name="/src/">
     <Project Path="src/Marmotte.Deploy.Windows/Marmotte.Deploy.Windows.csproj" />

@@ -266,6 +266,68 @@ public sealed class TargetsTests : IDisposable
     }
 
     [Fact]
+    public async Task No_deps_option_runs_the_target_alone()
+    {
+        Recording("Clean");
+        Recording("Build", ["Clean"]);
+        Recording("Test", ["Build"]);
+        Recording("Pack", ["Test"]);
+
+        Assert.Equal(0, await RunTarget(["--target", "Test", "--no-deps"], "Pack", TestContext.Current.CancellationToken));
+        Assert.Equal(["Test"], _runs);
+    }
+
+    [Fact]
+    public async Task No_deps_option_applies_to_the_default_target()
+    {
+        Recording("Build");
+        Recording("Test", ["Build"]);
+
+        Assert.Equal(0, await RunTarget(["--no-deps"], "Test", TestContext.Current.CancellationToken));
+        Assert.Equal(["Test"], _runs);
+    }
+
+    [Fact]
+    public async Task Skipping_dependencies_still_evaluates_the_condition()
+    {
+        Recording("Pack");
+        Recording("Publish", ["Pack"], when: () => false);
+
+        Assert.Equal(0, await RunTarget("Publish", skipDependencies: true, TestContext.Current.CancellationToken));
+        Assert.Empty(_runs);
+    }
+
+    [Fact]
+    public async Task Skipping_dependencies_still_checks_every_target()
+    {
+        Recording("Build");
+        Recording("Publish", ["Pakc"]);
+
+        Assert.Equal(1, await RunTarget("Build", skipDependencies: true, TestContext.Current.CancellationToken));
+        Assert.Empty(_runs);
+    }
+
+    [Fact]
+    public async Task Failure_without_dependencies_fails_the_build()
+    {
+        Recording("Build");
+        Target("Test", ["Build"], (Action)(() => throw new InvalidOperationException("Broken tests.")));
+
+        Assert.Equal(1, await RunTarget("Test", skipDependencies: true, TestContext.Current.CancellationToken));
+        Assert.Empty(_runs);
+    }
+
+    [Fact]
+    public async Task Plan_option_with_no_deps_runs_nothing()
+    {
+        Recording("Build");
+        Recording("Test", ["Build"]);
+
+        Assert.Equal(0, await RunTarget(["--plan", "--no-deps"], "Test", TestContext.Current.CancellationToken));
+        Assert.Empty(_runs);
+    }
+
+    [Fact]
     public async Task Self_dependency_is_a_cycle()
     {
         Recording("Build", ["Build"]);

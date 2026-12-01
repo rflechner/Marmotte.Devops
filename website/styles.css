@@ -49,6 +49,7 @@ pre { max-width: 100%; overflow-x: auto; scrollbar-width: thin; tab-size: 2; }
 .badge { display: inline-flex; align-items: center; align-self: center; padding: .2rem .55rem; border: 1px solid #77613d; border-radius: 5px; color: var(--gold); font-size: .75rem; font-weight: 650; line-height: 1.5; white-space: nowrap; }
 .experimental-badge { background: #392f1c; }
 nav { display: flex; align-items: center; gap: 2rem; margin-left: auto; font-size: .9375rem; font-weight: 600; }
+.site-header nav { flex-wrap: wrap; }
 nav > a { padding-block: .6rem; }
 nav > a:hover, .site-footer a:hover { color: var(--teal); }
 .button { display: inline-flex; justify-content: center; align-items: center; gap: .65rem; min-height: 3.25rem; padding: .75rem 1.25rem; border: 1px solid transparent; border-radius: 7px; font-size: .9375rem; font-weight: 650; line-height: 1.4; transition: background-color .18s, border-color .18s, transform .18s; }

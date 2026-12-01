@@ -32,6 +32,7 @@ Marmotte.Devops is the repository and solution name. Build and Deploy have separ
 | `Shell` | Run an executable asynchronously, with separate arguments, an optional working directory and explicit results. | [Running commands](docs/running-commands.md) |
 | `Dotnet` | Call the .NET CLI through typed wrappers such as `Build`, `Test`, and `Pack`. | [Running commands](docs/running-commands.md#use-the-net-cli) |
 | `VisualStudio` | Run the `MSBuild.exe` of Visual Studio for projects that `dotnet build` cannot build, such as legacy `.sqlproj`. | [Running commands](docs/running-commands.md#build-with-the-msbuild-of-visual-studio) |
+| `AspNetCore` | Start ASP.NET Core apps with dynamic Kestrel ports, discover addresses, and manage their lifetime. | [ASP.NET Core](docs/aspnetcore.md) |
 | `PathInfo` | Compose paths, check files and directories, and enumerate glob matches. | [Paths and globs](docs/paths-and-globs.md) |
 | `Args` | Read typed options from the script's command line. | [Command-line arguments](docs/command-line-arguments.md) |
 | `Git` | Read the branch, commits and tags of a repository, then stage, commit and tag, with LibGit2Sharp. | [Git](docs/git.md) |
@@ -57,11 +58,16 @@ return await RunTarget(args, defaultTarget: "Test");
 ```
 
 ```sh
-dotnet run --file build.cs                    # Restore, Build, Test
-dotnet run --file build.cs -- --plan          # print the plan without running targets
+dotnet run --file build.cs                              # Restore, Build, Test
+dotnet run --file build.cs -- --target Test --no-deps   # Test alone, to debug it
+dotnet run --file build.cs -- --plan                    # print the plan without running targets
 ```
 
 Requires the .NET 11 SDK. [Getting started](docs/getting-started.md) walks through a complete script.
+
+## Samples
+
+See [samples/](samples/README.md) for small runnable projects, including integration tests against two ASP.NET Core APIs.
 
 ## Contributing
 
