@@ -56,10 +56,16 @@ public static partial class AspNetCore
         /// <summary>Let Kestrel bind the selected endpoints to OS-assigned loopback ports.</summary>
         public bool DynamicPorts { get; init; } = true;
 
-        /// <summary>The HTTPS endpoint key under Kestrel:Endpoints, or null for HTTP only.</summary>
+        /// <summary>
+        /// The HTTPS endpoint key under Kestrel:Endpoints. Defaults to Https.
+        /// Set to null for HTTP-only applications so startup does not wait for an HTTPS address.
+        /// </summary>
         public string? HttpsEndpointName { get; init; } = "Https";
 
-        /// <summary>An optional HTTP endpoint key under Kestrel:Endpoints.</summary>
+        /// <summary>
+        /// The HTTP endpoint key under Kestrel:Endpoints, such as WebApiHttp, or null to disable HTTP discovery.
+        /// For HTTP-only applications, also set HttpsEndpointName to null; selecting HTTP does not disable HTTPS.
+        /// </summary>
         public string? HttpEndpointName { get; init; }
 
         /// <summary>How to discover the listening addresses. AddressFile requires explicit app cooperation.</summary>
