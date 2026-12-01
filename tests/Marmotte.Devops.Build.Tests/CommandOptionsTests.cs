@@ -161,6 +161,7 @@ public class CommandOptionsTests
             where !(type == typeof(Dotnet.TestOptions) && property.Name == nameof(Dotnet.TestOptions.OnProgress))
             where !property.IsDefined(typeof(CommandArgumentAttribute))
                   && !property.IsDefined(typeof(CommandOptionAttribute))
+                  && !property.IsDefined(typeof(MSBuildPropertyAttribute))
                   && !property.IsDefined(typeof(MSBuildPropertiesAttribute))
             select $"{type.Name}.{property.Name}";
 

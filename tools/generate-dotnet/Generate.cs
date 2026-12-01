@@ -409,7 +409,7 @@ static class Generator
 
         var inner = indent + "    ";
         lines.AddRange(Doc("summary", $"Options of <c>{text}</c>. Every option is unset by default, so dotnet applies its own default.", indent));
-        lines.AddRange([$"{indent}public sealed {(command.TestProgress ? "partial " : "")}record {record} : {baseRecord}", indent + "{"]);
+        lines.AddRange([$"{indent}public sealed {(command.TestProgress || command.PartialOptions ? "partial " : "")}record {record} : {baseRecord}", indent + "{"]);
         lines.AddRange(Doc("summary", "The default options, which set nothing.", inner));
         lines.Add($"{inner}public static {record} Default {{ get; }} = new();");
 

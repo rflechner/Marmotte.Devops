@@ -49,6 +49,10 @@ a partial options record. Its event aggregation, console rendering, and `OnProgr
 `src/Marmotte.Devops/DotnetCli/Dotnet.TestProgress.cs` and `Testing/`. The isolated MTP reporter in
 `tools/test-progress/` is embedded into the library during the build.
 
+`Dotnet.Publish` uses `PartialOptions` to extend its generated options with typed MSBuild container
+properties in `src/Marmotte.Devops/DotnetCli/Dotnet.PublishContainer.cs`. That file also implements
+`Dotnet.PublishContainer`, which reuses the publish options and adds the container target and SDK support.
+
 ## Options
 
 Pass them after `--`, such as `dotnet run tools/generate-dotnet/Generate.cs -- --help-dir help`:

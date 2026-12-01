@@ -103,6 +103,67 @@ await Dotnet.Build(o => o with { Configuration = "Release", Properties = propert
 
 Use `AdditionalArguments` for options without a dedicated property, or `Dotnet.Execute` for raw commands and global options. See the [Dotnet API](../src/Marmotte.Devops/DotnetCli) for the wrappers and the [generator guide](../tools/generate-dotnet/README.md) for how they are maintained.
 
+### Publish a container without a Dockerfile
+
+`Dotnet.PublishContainer` runs `dotnet publish /t:PublishContainer` with the same `PublishOptions`
+as `Dotnet.Publish`. It also sets `EnableSdkContainerSupport=true`, including for console applications.
+Container publishing is built into .NET SDK 8.0.200 and later; no additional NuGet package is needed.
+
+```csharp
+await Dotnet.PublishContainer(o => o with
+{
+    Project = root / "src" / "My.Api" / "My.Api.csproj",
+    Configuration = "Release",
+    Os = "linux",
+    Arch = "x64",
+    ContainerRepository = "my-api",
+    ContainerImageTags = ["1.2.3", "latest"],
+});
+```
+
+By default, the SDK loads the image into a running local Docker or Podman daemon.
+Set `LocalRegistry = "Podman"` to choose Podman explicitly. Set `ContainerImageTag` for a single tag
+or `ContainerImageTags` for several; the helper handles the MSBuild list quoting.
+Unset options retain the project or SDK defaults, including the base image and target platform.
+Use `Runtime = "linux-arm64"`, or `Os` and `Arch` as above, to select a deployment platform explicitly.
+
+To push directly to a registry, set `ContainerRegistry` and include the namespace in `ContainerRepository`:
+
+```csharp
+await Dotnet.PublishContainer(o => o with
+{
+    Project = root / "src" / "My.Api" / "My.Api.csproj",
+    Runtime = "linux-x64",
+    ContainerRegistry = "ghcr.io",
+    ContainerRepository = "my-team/my-api",
+    ContainerImageTag = "1.2.3",
+});
+```
+
+Authenticate to that registry beforehand, for example with `docker login ghcr.io`; the SDK uses the configured
+registry credentials. A direct registry push does not require a local daemon.
+
+To export an archive instead, set `ContainerArchiveOutputPath`. This also works without a daemon:
+
+```csharp
+await Dotnet.PublishContainer(o => o with
+{
+    Project = root / "src" / "My.Api" / "My.Api.csproj",
+    Runtime = "linux-x64",
+    ContainerRepository = "my-api",
+    ContainerArchiveOutputPath = root / "artefacts" / "my-api.tar.gz",
+});
+```
+
+`ContainerBaseImage` overrides the base image; `ContainerFamily` selects a variant such as `alpine` when
+the SDK chooses the base image. Other MSBuild settings remain available through `WithProperty` or `Properties`.
+Explicitly set typed container options override matching keys in `Properties`, ignoring case; `AdditionalArguments`
+are still appended afterward. Ordinary `Dotnet.Publish` does not enable container publishing on its own.
+Both methods return the usual `ShellExecuteResult` and support `workingDirectory` and `cancellationToken`.
+
+See Microsoft's [container publishing guide](https://learn.microsoft.com/en-us/dotnet/core/containers/sdk-publish)
+and [container configuration reference](https://learn.microsoft.com/en-us/dotnet/core/containers/publish-configuration).
+
 ### Follow test progress
 
 `Dotnet.Test` shows live passed, failed, skipped, and running counts. In an interactive terminal it displays

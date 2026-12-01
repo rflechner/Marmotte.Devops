@@ -30,6 +30,9 @@ record Command(string? Help, string Method, string[] Tokens)
     /// <summary>Whether to use the hand-written test progress runner and extend its options in a partial record.</summary>
     public bool TestProgress { get; init; }
 
+    /// <summary>Whether to extend the generated options with hand-written properties.</summary>
+    public bool PartialOptions { get; init; }
+
     /// <summary>The description of the command, when the help has none or a poor one.</summary>
     public string? Desc { get; init; }
 
@@ -362,7 +365,7 @@ static class Specs
         ]),
         new("Publish", null, null,
         [
-            new("publish", "Publish", ["publish"]) { MSBuild = true, Args = [Project] },
+            new("publish", "Publish", ["publish"]) { MSBuild = true, PartialOptions = true, Args = [Project] },
         ]),
         new("Reference", "Reference", "Runs <c>dotnet reference</c> commands: adds, removes or lists project references.",
         [
