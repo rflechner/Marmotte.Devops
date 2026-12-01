@@ -20,6 +20,8 @@ PathInfo root = Runtime.GetScriptDirectory();
 PathInfo output = Path.GetFullPath(options.GetStringOrDefault("--output", null) ?? root / "artefacts" / "website");
 var port = options.GetIntOrDefault(["--port", "-p"], 8080);
 
+Banner.Show();
+
 Target("Clean", () =>
 {
     if (output.IsDirectory)

@@ -48,7 +48,6 @@ public class AppVersion
     public static string? GetVersionSuffixFromBranchName(Func<string, string>? branchNameTransformer = null)
     {
         var branch = Git.CurrentRepository.Branch;
-        AnsiConsole.MarkupLine($"[blue]Current branch:[/] {branch}");
         
         if (string.IsNullOrWhiteSpace(branch))
             return null;

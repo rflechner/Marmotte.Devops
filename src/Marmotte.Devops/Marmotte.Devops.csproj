@@ -15,4 +15,8 @@
         <InternalsVisibleTo Include="Marmotte.Devops.Build.Tests" />
     </ItemGroup>
 
+    <ItemGroup>
+        <EmbeddedResource Include="Assets/marmotte-console.rgba" LogicalName="Marmotte.Devops.Mascot" />
+    </ItemGroup>
+
 </Project>

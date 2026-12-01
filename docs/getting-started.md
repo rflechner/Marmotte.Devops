@@ -105,6 +105,36 @@ return await RunTarget(args, defaultTarget: "Pack");
 
 With the VSTest runner, use `Dotnet.TestWithVSTest` instead.
 
+## Display the console banner
+
+Call `Banner.Show()` at the start of a build or deployment script to display a
+compact mascot image with a large `Marmotte.Devops` Figlet title on its right:
+
+```csharp
+using Marmotte.Devops;
+
+Banner.Show();
+
+// Optional: use a larger image (32 columns by default).
+Banner.Show(maxWidth: 48);
+```
+
+The simplified mascot keeps its turquoise fur, cream muzzle, white teeth, and
+red scarf. A compact pixel resource derived from the transparent PNG is embedded
+in the library, so scripts do not need an image file alongside them.
+Spectre.Console's [`Canvas`](https://spectreconsole.net/console/widgets/canvas/)
+renders it as colored character blocks and scales it to fit the terminal width.
+No additional runtime dependency is needed.
+
+The title is vertically centered beside the mascot. When both do not fit side
+by side, the title moves below the mascot. Very narrow terminals use a plain-text
+title so Figlet lettering is never cut off or split across lines.
+
+When ANSI colors or Unicode are unavailable (including ordinary redirected
+output and `NO_COLOR`), the helper uses the ASCII mascot instead. The title is
+always printed. The helper is part of the shared `Marmotte.Devops` package,
+available to both Build and Deploy scripts. It only prints when explicitly called.
+
 ## Run it
 
 ```sh

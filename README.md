@@ -30,6 +30,7 @@ Marmotte.Devops is the repository and solution name. Build and Deploy have separ
 | API | Purpose | Guide |
 | --- | --- | --- |
 | `Targets` | Declare named targets with dependencies and conditions, then run one from the command line. | [Targets](docs/targets.md) |
+| `Banner` | Display the marmot mascot and the Marmotte.Devops title in the console. | [Console banner](docs/getting-started.md#display-the-console-banner) |
 | `Shell` | Run an executable asynchronously, with separate arguments, an optional working directory and explicit results. | [Running commands](docs/running-commands.md) |
 | `Dotnet` | Call the .NET CLI through typed wrappers such as `Build`, `Test`, and `Pack`. | [Running commands](docs/running-commands.md#use-the-net-cli) |
 | `VisualStudio` | Run the `MSBuild.exe` of Visual Studio for projects that `dotnet build` cannot build, such as legacy `.sqlproj`. | [Running commands](docs/running-commands.md#build-with-the-msbuild-of-visual-studio) |

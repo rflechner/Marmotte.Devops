@@ -41,7 +41,7 @@ var packagesDirectory = root / "artefacts" / "nugets";
 var promotedPackagesDirectory = root / "artefacts" / "promoted-nugets";
 var knowledgeFile = root / "artefacts" / "mcp" / "knowledge.json";
 
-AnsiConsole.Write(new FigletText("Marmotte.Devops").Color(Color.Green1));
+Banner.Show();
 
 AnsiConsole.MarkupLine($"[blue]Current branch:[/] {Git.CurrentRepository.Branch}");
 AnsiConsole.MarkupLine($"[blue]Current tag:[/] {Git.CurrentRepository.LatestTag?.Name}");
