@@ -144,6 +144,7 @@ Triggers, runners, secrets and publishing integrations stay in the CI configurat
 
 ## Next steps
 
+- Connect your coding agent to the documentation: [MCP for coding agents](mcp.md).
 - Add conditional targets and inspect the plan: [Targets](targets.md).
 - Run other tools and handle their results: [Running commands](running-commands.md).
 - Read options such as `--version` or `--publish`: [Command-line arguments](command-line-arguments.md).

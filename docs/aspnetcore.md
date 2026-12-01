@@ -57,6 +57,48 @@ ports. The application must use Kestrel's configuration-backed endpoints.
 Every additional fixed listener must be independently configured to avoid
 collisions. This helper supports one listening address per selected protocol.
 
+### Select a custom HTTP endpoint
+
+Endpoint names are Kestrel configuration keys, not protocol names. For an
+HTTP-only API configured with an endpoint named `WebApiHttp`:
+
+```json
+{
+  "Kestrel": {
+    "Endpoints": {
+      "WebApiHttp": {
+        "Url": "http://localhost:5000"
+      }
+    }
+  }
+}
+```
+
+Select that key and disable the default HTTPS selection:
+
+```csharp
+await using var api = await AspNetCore.Start(o => o with
+{
+    Project = root / "WebApi" / "WebApi.csproj",
+    HttpsEndpointName = null,
+    HttpEndpointName = "WebApiHttp"
+}, cancellationToken: ct);
+
+await api.WaitForHealthCheck("/health", cancellationToken: ct);
+Console.WriteLine(api.BaseUrl); // The discovered HTTP address.
+```
+
+With dynamic ports enabled, this sets
+`Kestrel__Endpoints__WebApiHttp__Url=http://127.0.0.1:0`. Startup waits only for
+the HTTP address, `HttpUrl` and `BaseUrl` expose that address, and `HttpsUrl`
+is null. The same selection works with `HostingLogs` and `AddressFile` discovery.
+
+Setting `HttpEndpointName` alone adds HTTP to the default HTTPS selection.
+Both protocols are then required before startup completes. For a custom HTTPS
+endpoint, set `HttpsEndpointName` to its configuration key instead. Discovery
+matches listening URLs by protocol; the endpoint key controls which Kestrel
+configuration entry receives the dynamic-port override.
+
 ## Discover the actual addresses
 
 There are two explicit discovery modes:
