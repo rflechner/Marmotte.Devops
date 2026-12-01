@@ -7,6 +7,16 @@ integration test project against the two live applications. Both applications
 are stopped when the target finishes, including on failure or cancellation.
 There is no database or Docker dependency.
 
+The sample uses the existing ASP.NET Core HTTPS development certificate.
+Check that it is installed and trusted before running the build:
+
+```sh
+dotnet dev-certs https --check --trust
+```
+
+If needed, prepare the machine once with `dotnet dev-certs https --trust`.
+The build script does not create, export or trust certificates.
+
 From the repository root, with the .NET 11 SDK:
 
 ```sh
@@ -30,10 +40,10 @@ the "Now listening on:" messages.
 The Integration launch profile is selected for each app, and the test checks
 the profile's environment and the independent addresses.
 
-The script generates a short-lived self-signed HTTPS certificate with a
-loopback IP subject alternative name. Health checks and tests pin its SHA-256
-fingerprint; no certificate is installed on the machine, and no blanket TLS
-validation bypass is used. The PFX and handshake directories are temporary.
+The APIs listen over HTTPS on `127.0.0.1` with OS-assigned ports. Kestrel uses
+the development certificate automatically. Health checks and integration tests
+use normal TLS validation, so the certificate must be trusted by the clients
+and valid for `127.0.0.1`. The address-file handshake directories are temporary.
 
 Multiple builds on the same machine can use distinct Kestrel ports without
 checking for free ports first. Use separate checkout/build output directories

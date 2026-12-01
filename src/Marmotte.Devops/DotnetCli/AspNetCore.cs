@@ -1,11 +1,12 @@
 using System.Collections.Concurrent;
 using System.Collections.Immutable;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace Marmotte.Devops.DotnetCli;
 
 /// <summary>Starts ASP.NET Core applications for the lifetime of a build or integration test.</summary>
-public static class AspNetCore
+public static partial class AspNetCore
 {
     /// <summary>The mechanism used to discover Kestrel's actual listening addresses.</summary>
     public enum EndpointDiscoveryMode
@@ -116,7 +117,7 @@ public static class AspNetCore
                     if (addressFile is not null && File.Exists(addressFile))
                     {
                         var json = await File.ReadAllTextAsync(addressFile, deadline.Token);
-                        var addresses = JsonSerializer.Deserialize<string[]>(json)
+                        var addresses = JsonSerializer.Deserialize(json, AddressFileJsonContext.Default.StringArray)
                             ?? throw new InvalidDataException("The ASP.NET Core address file must contain a JSON array.");
                         var selected = SelectPublishedAddresses(options, addresses);
                         deadline.Token.ThrowIfCancellationRequested();
@@ -274,5 +275,12 @@ public static class AspNetCore
         var result = await completion;
         Shell.ThrowIfNotFailed(result);
         throw new InvalidOperationException("The ASP.NET Core process exited unexpectedly.");
+    }
+
+    // Source-generated so AddressFile mode also works in file-based apps, where
+    // reflection-based serialization is disabled by default.
+    [JsonSerializable(typeof(string[]))]
+    private sealed partial class AddressFileJsonContext : JsonSerializerContext
+    {
     }
 }

@@ -36,8 +36,10 @@ await Dotnet.Test(o => o with
 
 Use a certificate valid for the listening address and trusted by the clients,
 or pass a caller-owned `HttpClient` with an appropriate validation policy to
-`WaitForHealthCheck`. See the sample for an ephemeral certificate and pinning.
-The helper never disables TLS validation.
+`WaitForHealthCheck`. The helper never disables TLS validation.
+The [runnable sample](sample-aspnetcore-integration-tests.md) uses the existing
+ASP.NET Core HTTPS development certificate, which must be installed and trusted
+before running the build.
 
 ## Dynamic ports
 

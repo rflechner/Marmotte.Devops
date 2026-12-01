@@ -55,8 +55,6 @@ expected service and environment, on different ports.
 ```text
 Build Customer.Api, Billing.Api and Integration.Tests
                      |
-             Create temporary TLS certificate
-                     |
           +----------+----------+
           |                     |
     Start Customer API    Start Billing API
@@ -163,8 +161,8 @@ application customizes or disables its logging.
 ## Orchestrate the tests in C#
 
 The following excerpt shows the central part of the sample's
-`IntegrationTests` target. The full script prepares the certificate,
-project paths, pinned HTTP client and configuration first.
+`IntegrationTests` target. The full script defines the project paths and
+build configuration first.
 
 ```csharp
 AspNetCore.StartOptions Configure(
@@ -175,10 +173,7 @@ AspNetCore.StartOptions Configure(
     Configuration = configuration,
     NoBuild = true,
     DynamicPorts = true,
-    EndpointDiscovery = AspNetCore.EndpointDiscoveryMode.AddressFile,
-    Environment = options.Environment
-        .SetItem("Kestrel__Certificates__Default__Path", certificatePath)
-        .SetItem("Kestrel__Certificates__Default__Password", password)
+    EndpointDiscovery = AspNetCore.EndpointDiscoveryMode.AddressFile
 };
 
 await using var customer = await AspNetCore.Start(
@@ -190,10 +185,8 @@ await using var billing = await AspNetCore.Start(
     workingDirectory: root, cancellationToken: ct);
 
 await Task.WhenAll(
-    customer.WaitForHealthCheck("/health",
-        httpClient: http, cancellationToken: ct),
-    billing.WaitForHealthCheck("/health",
-        httpClient: http, cancellationToken: ct));
+    customer.WaitForHealthCheck("/health", cancellationToken: ct),
+    billing.WaitForHealthCheck("/health", cancellationToken: ct));
 
 await Dotnet.Test(o => o with
 {
@@ -203,7 +196,6 @@ await Dotnet.Test(o => o with
     Environment = o.Environment
         .SetItem("SAMPLE_CUSTOMER_URL", customer.BaseUrl)
         .SetItem("SAMPLE_BILLING_URL", billing.BaseUrl)
-        .SetItem("SAMPLE_CERTIFICATE_SHA256", thumbprint)
 }, workingDirectory: root, cancellationToken: ct)
     .ThrowIfNotFailedAsync();
 ```
@@ -218,25 +210,29 @@ See the [complete script](../samples/AspNetCoreStart/build.cs) and
 [the xUnit test](../samples/AspNetCoreStart/Integration.Tests/ApiTests.cs)
 for all the implementation details.
 
-## HTTPS without changing machine-wide trust
+## Use the existing HTTPS development certificate
 
-The sample creates a short-lived self-signed certificate with a loopback
-IP subject alternative name, exports it as a password-protected PFX in a
-temporary directory, and passes its path and password to Kestrel.
+Kestrel automatically uses the installed ASP.NET Core HTTPS development
+certificate. The build does not create or export certificates, pass PFX
+passwords or fingerprints, or change the machine's trust configuration.
 
-The build's health-check client and the xUnit client both pin the exact
-certificate's SHA-256 fingerprint, accepting the untrusted chain only
-for that certificate and retaining hostname validation. No development
-certificate is installed globally and the helper never disables TLS
-validation. The temporary PFX is deleted after the sessions stop.
+Health checks and xUnit tests use normal TLS validation. The certificate must
+be trusted by the clients and valid for the listening address, `127.0.0.1`.
+Check the machine's development certificate before running the sample:
 
-This is a test-only trust configuration, not a production certificate strategy.
+```sh
+dotnet dev-certs https --check --trust
+```
+
+If needed, prepare the machine once with `dotnet dev-certs https --trust`.
+CI runners also need a suitable trusted certificate before running this
+HTTPS sample.
 
 ## Run it yourself
 
 Requirements: the .NET 11 SDK, Git, and access to the configured NuGet
-sources for restoring the projects. No SQL Server, Docker or administrative
-certificate installation is required.
+sources for restoring the projects, plus an installed and trusted HTTPS
+development certificate as described above. No SQL Server or Docker is required.
 
 From the repository root:
 

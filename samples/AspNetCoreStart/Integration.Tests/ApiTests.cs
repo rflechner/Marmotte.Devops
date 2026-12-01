@@ -1,6 +1,4 @@
 using System.Net.Http.Json;
-using System.Net.Security;
-using System.Security.Cryptography;
 using Xunit;
 
 namespace Sample.Integration.Tests;
@@ -17,15 +15,9 @@ public sealed class ApiTests
         Assert.Equal("https", billing.Scheme);
         Assert.NotEqual(customer.Port, billing.Port);
 
-        // Trust only this build's ephemeral certificate, never all certificates.
-        var thumbprint = Required("SAMPLE_CERTIFICATE_SHA256");
         using var client = new HttpClient(new HttpClientHandler
         {
-            AllowAutoRedirect = false,
-            ServerCertificateCustomValidationCallback = (_, certificate, _, errors) =>
-                certificate is not null
-                && (errors & ~SslPolicyErrors.RemoteCertificateChainErrors) == SslPolicyErrors.None
-                && certificate.GetCertHashString(HashAlgorithmName.SHA256) == thumbprint
+            AllowAutoRedirect = false
         });
 
         var ct = TestContext.Current.CancellationToken;
