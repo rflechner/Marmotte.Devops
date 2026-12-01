@@ -25,6 +25,12 @@ jobs:
         with:
           dotnet-version: '11.0.x'
 
+      - name: Run HTTPS integration sample
+        run: |
+          export SSL_CERT_DIR="$HOME/.aspnet/dev-certs/trust:${SSL_CERT_DIR:-/usr/lib/ssl/certs}"
+          dotnet dev-certs https --trust
+          dotnet run --file samples/AspNetCoreStart/build.cs
+
       - name: Build, test and publish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

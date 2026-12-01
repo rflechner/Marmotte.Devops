@@ -56,6 +56,7 @@ Target("IntegrationTests", ["Build"], async ct =>
         Project = testsProject,
         Configuration = configuration,
         NoBuild = true,
+        AdditionalArguments = ["--explicit", "on"],
         Environment = o.Environment
             .SetItem("SAMPLE_CUSTOMER_URL", customer.BaseUrl)
             .SetItem("SAMPLE_BILLING_URL", billing.BaseUrl)

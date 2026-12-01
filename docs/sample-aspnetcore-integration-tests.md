@@ -193,6 +193,7 @@ await Dotnet.Test(o => o with
     Project = testsProject,
     Configuration = configuration,
     NoBuild = true,
+    AdditionalArguments = ["--explicit", "on"],
     Environment = o.Environment
         .SetItem("SAMPLE_CUSTOMER_URL", customer.BaseUrl)
         .SetItem("SAMPLE_BILLING_URL", billing.BaseUrl)
@@ -205,6 +206,11 @@ then run concurrently for the duration of the tests. The health checks run
 in parallel. The xUnit process receives the URLs in its own environment,
 and `await using` terminates the owned process trees when the scope exits.
 A failing test still fails the target.
+
+The xUnit test uses `[Fact(Explicit = true)]`: testing the solution directly
+skips it because that command does not start the APIs. The sample script passes
+`--explicit on` to run it with both URLs available. An explicit run with missing
+URLs fails instead of silently skipping the test.
 
 See the [complete script](../samples/AspNetCoreStart/build.cs) and
 [the xUnit test](../samples/AspNetCoreStart/Integration.Tests/ApiTests.cs)
@@ -225,8 +231,20 @@ dotnet dev-certs https --check --trust
 ```
 
 If needed, prepare the machine once with `dotnet dev-certs https --trust`.
-CI runners also need a suitable trusted certificate before running this
-HTTPS sample.
+
+The [NuGet workflow](../.github/workflows/publish-nuget.yml) runs the sample in
+its own step before package publication. On its temporary Ubuntu runner, it
+prepares the certificate and exposes the trust directory to OpenSSL clients:
+
+```sh
+export SSL_CERT_DIR="$HOME/.aspnet/dev-certs/trust:${SSL_CERT_DIR:-/usr/lib/ssl/certs}"
+dotnet dev-certs https --trust
+dotnet run --file samples/AspNetCoreStart/build.cs
+```
+
+See Microsoft's [Linux HTTPS setup](https://learn.microsoft.com/en-us/aspnet/core/security/enforcing-ssl?view=aspnetcore-11.0#openssl-trust).
+The build script remains the same locally and in CI; certificate preparation
+belongs to the runner setup.
 
 ## Run it yourself
 

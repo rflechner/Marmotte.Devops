@@ -5,7 +5,8 @@ namespace Sample.Integration.Tests;
 
 public sealed class ApiTests
 {
-    [Fact]
+    // The sample build script starts both APIs before enabling this test.
+    [Fact(Explicit = true)]
     public async Task Both_apis_are_reachable_on_distinct_dynamic_https_ports()
     {
         var customer = new Uri(Required("SAMPLE_CUSTOMER_URL"));
