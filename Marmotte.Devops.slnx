@@ -55,6 +55,7 @@
     <Project Path="src/Marmotte.Deploy.Windows/Marmotte.Deploy.Windows.csproj" />
     <Project Path="src/Marmotte.Devops.Build/Marmotte.Devops.Build.csproj" />
     <Project Path="src/Marmotte.Devops.Deploy/Marmotte.Devops.Deploy.csproj" />
+    <Project Path="src/Marmotte.Devops.Mcp/Marmotte.Devops.Mcp.csproj" />
     <Project Path="src/Marmotte.Devops/Marmotte.Devops.csproj" />
   </Folder>
   <Folder Name="/tests/">
