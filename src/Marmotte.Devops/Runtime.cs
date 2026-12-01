@@ -4,6 +4,6 @@ namespace Marmotte.Devops;
 
 public static class Runtime
 {
-    public static string GetScriptDirectory([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
+    public static PathInfo GetScriptDirectory([CallerFilePath] string path = "") => Path.GetDirectoryName(path)!;
 
 }

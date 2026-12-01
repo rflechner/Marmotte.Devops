@@ -40,6 +40,7 @@ sealed class WebsiteGenerator(PathInfo root, PathInfo output)
         new("getting-started.md", "getting-started.html", "Getting started", "Start here"),
         new("targets.md", "targets.html", "Targets", "Build"),
         new("running-commands.md", "running-commands.html", "Running commands", "Build"),
+        new("aspnetcore.md", "aspnetcore.html", "ASP.NET Core", "Build"),
         new("paths-and-globs.md", "paths-and-globs.html", "Paths and globs", "Build"),
         new("command-line-arguments.md", "command-line-arguments.html", "Command-line arguments", "Build"),
         new("git.md", "git.html", "Git", "Build"),
@@ -47,6 +48,8 @@ sealed class WebsiteGenerator(PathInfo root, PathInfo output)
         new("azure-pipelines.md", "azure-pipelines.html", "Azure Pipelines", "CI integrations"),
         new("ssh-deploy.md", "ssh-deploy.html", "SSH deployment", "Deploy"),
         new("windows-remoting-poc.md", "windows-remoting.html", "Windows remoting (not ready)", "Deploy"),
+        new("samples.md", "samples.html", "All samples", "Samples"),
+        new("sample-aspnetcore-integration-tests.md", "sample-aspnetcore-integration-tests.html", "Two APIs and integration tests", "Samples"),
         new("contributing.md", "contributing.html", "Contributing and releases", "Project"),
     ];
 
