@@ -94,6 +94,85 @@ public sealed class AspNetCoreTests
     }
 
     [Theory]
+    [InlineData(AspNetCore.EndpointDiscoveryMode.HostingLogs)]
+    [InlineData(AspNetCore.EndpointDiscoveryMode.AddressFile)]
+    public async Task Start_discovers_a_custom_http_endpoint_without_waiting_for_https(
+        AspNetCore.EndpointDiscoveryMode discovery)
+    {
+        var directory = Directory.CreateTempSubdirectory("marmotte-http-endpoint-");
+        var ct = TestContext.Current.CancellationToken;
+        try
+        {
+            var project = Path.Combine(directory.FullName, "Api.csproj");
+            await File.WriteAllTextAsync(project, """
+                <Project Sdk="Microsoft.NET.Sdk.Web">
+                  <PropertyGroup>
+                    <TargetFramework>net11.0</TargetFramework>
+                    <ImplicitUsings>enable</ImplicitUsings>
+                    <RestoreSources>$(MSBuildThisFileDirectory)</RestoreSources>
+                  </PropertyGroup>
+                </Project>
+                """, ct);
+            await File.WriteAllTextAsync(Path.Combine(directory.FullName, "appsettings.json"), """
+                {
+                  "Kestrel": {
+                    "Endpoints": {
+                      "WebApiHttp": { "Url": "http://127.0.0.1:5000" }
+                    }
+                  },
+                  "Logging": { "LogLevel": { "Default": "Warning" } }
+                }
+                """, ct);
+            await File.WriteAllTextAsync(Path.Combine(directory.FullName, "Program.cs"), """
+                using System.Text.Json;
+                using Microsoft.AspNetCore.Hosting.Server;
+                using Microsoft.AspNetCore.Hosting.Server.Features;
+
+                var builder = WebApplication.CreateBuilder(args);
+                await using var app = builder.Build();
+                app.MapGet("/health", () => Results.Ok());
+                app.MapGet("/configured-endpoint", () => app.Configuration["Kestrel:Endpoints:WebApiHttp:Url"]!);
+                await app.StartAsync();
+
+                if (Environment.GetEnvironmentVariable("MARMOTTE_ASPNETCORE_ENDPOINTS_FILE") is { Length: > 0 } path)
+                {
+                    var addresses = app.Services.GetRequiredService<IServer>()
+                        .Features.Get<IServerAddressesFeature>()!.Addresses;
+                    await File.WriteAllTextAsync(path + ".tmp", JsonSerializer.Serialize(addresses.ToArray()));
+                    File.Move(path + ".tmp", path);
+                }
+
+                await app.WaitForShutdownAsync();
+                """, ct);
+
+            await using var session = await AspNetCore.Start(o => o with
+            {
+                Project = project,
+                HttpsEndpointName = null,
+                HttpEndpointName = "WebApiHttp",
+                EndpointDiscovery = discovery
+            }, workingDirectory: directory.FullName, cancellationToken: ct);
+
+            Assert.Null(session.HttpsUrl);
+            Assert.NotNull(session.HttpUrl);
+            Assert.Equal(session.HttpUrl, session.BaseUrl);
+            var address = new Uri(session.BaseUrl);
+            Assert.Equal("http", address.Scheme);
+            Assert.Equal("127.0.0.1", address.Host);
+            Assert.InRange(address.Port, 1, 65535);
+            await session.WaitForHealthCheck(cancellationToken: ct);
+
+            using var client = new HttpClient();
+            Assert.Equal("http://127.0.0.1:0",
+                await client.GetStringAsync(new Uri(address, "/configured-endpoint"), ct));
+        }
+        finally
+        {
+            directory.Delete(recursive: true);
+        }
+    }
+
+    [Theory]
     [InlineData("https://127.0.0.1:0")]
     [InlineData("https://localhost:54321")]
     [InlineData("http://127.0.0.1:54321")]
