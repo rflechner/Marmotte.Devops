@@ -157,6 +157,8 @@ public class CommandOptionsTests
             where type.IsSubclassOf(typeof(CommandOptions))
             from property in type.GetProperties(BindingFlags.Public | BindingFlags.Instance)
             where property.Name != nameof(CommandOptions.AdditionalArguments)
+            // This callback belongs to the wrapper and must never become a CLI argument.
+            where !(type == typeof(Dotnet.TestOptions) && property.Name == nameof(Dotnet.TestOptions.OnProgress))
             where !property.IsDefined(typeof(CommandArgumentAttribute))
                   && !property.IsDefined(typeof(CommandOptionAttribute))
                   && !property.IsDefined(typeof(MSBuildPropertiesAttribute))

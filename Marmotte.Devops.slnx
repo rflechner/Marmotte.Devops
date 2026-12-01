@@ -63,4 +63,7 @@
     <Project Path="tests/Marmotte.Devops.Deploy.Tests/Marmotte.Devops.Deploy.Tests.csproj" />
     <Project Path="tests/Marmotte.Devops.Mcp.Tests/Marmotte.Devops.Mcp.Tests.csproj" />
   </Folder>
+  <Folder Name="/tools/">
+    <Project Path="tools/test-progress/Marmotte.Devops.TestReporter.csproj" />
+  </Folder>
 </Solution>

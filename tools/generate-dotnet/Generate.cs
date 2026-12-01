@@ -402,12 +402,14 @@ static class Generator
         var sub = string.Join(", ", command.Sub.Select(token => $"\"{token}\""));
         lines.Add($"{indent}public static Task<Shell.ShellExecuteResult> {command.Method}(");
         lines.AddRange(parameters.Select((parameter, i) => $"{indent}    {parameter}{(i < parameters.Count - 1 ? "," : ")")}"));
-        lines.Add($"{indent}    => RunCommandAsync([{tokens}], [{sub}], {defaults}, configure, workingDirectory, cancellationToken);");
+        lines.Add(command.TestProgress
+            ? $"{indent}    => RunTestAsync(configure, workingDirectory, cancellationToken);"
+            : $"{indent}    => RunCommandAsync([{tokens}], [{sub}], {defaults}, configure, workingDirectory, cancellationToken);");
         lines.Add("");
 
         var inner = indent + "    ";
         lines.AddRange(Doc("summary", $"Options of <c>{text}</c>. Every option is unset by default, so dotnet applies its own default.", indent));
-        lines.AddRange([$"{indent}public sealed record {record} : {baseRecord}", indent + "{"]);
+        lines.AddRange([$"{indent}public sealed {(command.TestProgress ? "partial " : "")}record {record} : {baseRecord}", indent + "{"]);
         lines.AddRange(Doc("summary", "The default options, which set nothing.", inner));
         lines.Add($"{inner}public static {record} Default {{ get; }} = new();");
 

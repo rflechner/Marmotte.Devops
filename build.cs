@@ -94,6 +94,8 @@ Target("Test", ["Build"], cancellationToken => Dotnet.Test(o => o with
     Configuration = configuration,
     NoBuild = true,
     NoRestore = true,
+    // Show live counters, a progress bar or spinner, and the final failure list and results chart.
+    NoProgress = false,
     Properties = properties,
 }, workingDirectory: root, cancellationToken));
 

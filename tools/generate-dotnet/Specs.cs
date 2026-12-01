@@ -27,6 +27,9 @@ record Command(string? Help, string Method, string[] Tokens)
     /// <summary>Whether to read the help with Microsoft.Testing.Platform selected in <c>global.json</c>.</summary>
     public bool Mtp { get; init; }
 
+    /// <summary>Whether to use the hand-written test progress runner and extend its options in a partial record.</summary>
+    public bool TestProgress { get; init; }
+
     /// <summary>The description of the command, when the help has none or a poor one.</summary>
     public string? Desc { get; init; }
 
@@ -421,9 +424,13 @@ static class Specs
             {
                 MSBuild = true,
                 Mtp = true,
+                TestProgress = true,
+                Values = new() { ["--diagnostic-output-directory"] = "PathInfo" },
                 Desc = "Runs the tests of a project or solution with Microsoft.Testing.Platform, the mode set by "
                        + "<c>\"test\": { \"runner\": \"Microsoft.Testing.Platform\" }</c> in <c>global.json</c>. Pass the platform and "
-                       + "extension options, such as <c>--report-trx</c>, in <see cref=\"CommandOptions.AdditionalArguments\"/>.",
+                       + "extension options, such as <c>--report-trx</c>, in <see cref=\"CommandOptions.AdditionalArguments\"/>. "
+                       + "Shows live test counters and a progress bar when discovery provides a total, or a spinner otherwise. "
+                       + "Set <see cref=\"TestOptions.NoProgress\"/> to disable the progress integration.",
             },
             new("test", "TestWithVSTest", ["test"])
             {

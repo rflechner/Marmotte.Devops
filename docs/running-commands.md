@@ -103,6 +103,47 @@ await Dotnet.Build(o => o with { Configuration = "Release", Properties = propert
 
 Use `AdditionalArguments` for options without a dedicated property, or `Dotnet.Execute` for raw commands and global options. See the [Dotnet API](../src/Marmotte.Devops/DotnetCli) for the wrappers and the [generator guide](../tools/generate-dotnet/README.md) for how they are maintained.
 
+### Follow test progress
+
+`Dotnet.Test` shows live passed, failed, skipped, and running counts. In an interactive terminal it displays
+a progress bar when the discovered total is known, or a spinner while discovering tests and whenever that
+total becomes unknown. After execution it lists every failed test with its error and displays a Spectre.Console
+bar chart of the final results. Interrupted runs are labeled as partial results.
+
+```csharp
+await Dotnet.Test(o => o with { Solution = root / "App.slnx" });
+```
+
+This integration requires the .NET 11 SDK or later, Microsoft.Testing.Platform **2.5.x or a later 2.x release**
+in every test application, and writable test output directories. It first runs `--list-tests json` with the same
+selection and filters, then runs the built tests once with `--no-build`. A temporary MTP extension manifest in
+each test output directory loads the embedded reporter; manifests and event files are removed after the run,
+including on failure or cancellation. The extracted reporter assembly is cached in the system temporary directory.
+No project files or package references are changed. Dynamic extension loading also enables any existing MTP
+extension manifests in those directories.
+
+Counts come from structured test events, independent of the console language and verbosity. Results are grouped
+by assembly, architecture, test identifier, and display name; a retry replaces the previous result. If execution introduces
+test identifiers that were absent from discovery, such as lazily enumerated theory cases, the total becomes
+unknown and the display switches to a spinner. A percentage measures completed cases, not elapsed time.
+
+Redirected output and CI runs keep the result summary and chart without animation. Standard output, standard
+error, and the test process exit code remain available in the returned `ShellExecuteResult`. Unsupported hosts
+or unavailable discovery fall back to the normal CLI run with an explanatory message. `TestWithVSTest` keeps
+its existing behavior.
+
+Set `NoProgress = true` to skip this integration, its discovery pass, and its final chart. Discovery and help
+commands also bypass it. To receive snapshots in another interface, set `OnProgress`; callbacks are serialized
+and should return quickly without throwing:
+
+```csharp
+await Dotnet.Test(o => o with
+{
+    Project = root / "Tests.csproj",
+    OnProgress = progress => UpdateDashboard(progress.Passed, progress.Failed, progress.Total),
+});
+```
+
 ### Build with the MSBuild of Visual Studio
 
 Some projects cannot be built by `dotnet build` or `dotnet msbuild`, because their targets or tasks only ship with Visual Studio and run on .NET Framework. The legacy SQL Server Database Projects (`.sqlproj`) of SSDT are the most common case. `VisualStudio.MSBuild` finds the `MSBuild.exe` of the latest Visual Studio or Build Tools installation with [vswhere](https://github.com/microsoft/vswhere), then runs it with the options of `Dotnet.MSBuild`:

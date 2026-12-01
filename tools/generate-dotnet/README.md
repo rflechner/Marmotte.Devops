@@ -44,6 +44,11 @@ not in the System.CommandLine format, are written by hand in `Specs.cs`.
 
 Do not edit the generated files: edit `Specs.cs` (or `Generate.cs`) and generate again.
 
+`Dotnet.Test` uses the `TestProgress` specification flag to call the hand-written progress runner and emit
+a partial options record. Its event aggregation, console rendering, and `OnProgress` option live in
+`src/Marmotte.Devops/DotnetCli/Dotnet.TestProgress.cs` and `Testing/`. The isolated MTP reporter in
+`tools/test-progress/` is embedded into the library during the build.
+
 ## Options
 
 Pass them after `--`, such as `dotnet run tools/generate-dotnet/Generate.cs -- --help-dir help`:

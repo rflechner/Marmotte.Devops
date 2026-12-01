@@ -1,0 +1,11 @@
+<Project Sdk="Microsoft.NET.Sdk">
+    <PropertyGroup>
+        <TargetFramework>net8.0</TargetFramework>
+        <IsPackable>false</IsPackable>
+        <IsTestingPlatformApplication>false</IsTestingPlatformApplication>
+    </PropertyGroup>
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Testing.Platform" PrivateAssets="all" />
+        <Compile Include="../../src/Marmotte.Devops/DotnetCli/Testing/TestProgressEvent.cs" Link="TestProgressEvent.cs" />
+    </ItemGroup>
+</Project>
