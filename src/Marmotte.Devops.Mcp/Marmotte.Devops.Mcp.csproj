@@ -16,7 +16,27 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Remove="generate-knowledge.cs" />
         <None Include="README.md" Pack="true" PackagePath="/" />
+        <InternalsVisibleTo Include="Marmotte.Devops.Mcp.Tests" />
     </ItemGroup>
+
+    <ItemGroup>
+        <!-- Build inputs for documentation; these assemblies are not server dependencies. -->
+        <ProjectReference Include="../Marmotte.Devops.Build/Marmotte.Devops.Build.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+        <ProjectReference Include="../Marmotte.Devops.Deploy/Marmotte.Devops.Deploy.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    </ItemGroup>
+
+    <Target Name="GenerateMcpKnowledge" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences"
+            Condition="'$(DesignTimeBuild)' != 'true' and '$(NoBuild)' != 'true'">
+        <PropertyGroup>
+            <McpKnowledgePath>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)knowledge.json</McpKnowledgePath>
+        </PropertyGroup>
+        <Exec Command="dotnet run --file &quot;$(MSBuildProjectDirectory)/generate-knowledge.cs&quot; -- --output &quot;$(McpKnowledgePath)&quot; --version &quot;$(Version)&quot;" />
+        <ItemGroup>
+            <EmbeddedResource Include="$(McpKnowledgePath)" LogicalName="Marmotte.Devops.Mcp.knowledge.json" />
+            <FileWrites Include="$(McpKnowledgePath)" />
+        </ItemGroup>
+    </Target>
 
 </Project>
