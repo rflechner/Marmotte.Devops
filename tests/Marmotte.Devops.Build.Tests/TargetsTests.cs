@@ -1,3 +1,4 @@
+using Spectre.Console;
 using Xunit;
 using static Marmotte.Devops.Build.Targets;
 
@@ -334,5 +335,61 @@ public sealed class TargetsTests : IDisposable
 
         Assert.Equal(1, await RunTarget("Build", TestContext.Current.CancellationToken));
         Assert.Empty(_runs);
+    }
+
+    [Fact]
+    public async Task Summary_distinguishes_skipped_failed_and_unreached_targets()
+    {
+        using var output = new StringWriter();
+        var console = CreateConsole(output);
+        Recording("Restore");
+        Recording("Optional[step]", when: () => false);
+        Target("Compile", ["Restore", "Optional[step]"], (Action)(() => throw new InvalidOperationException("Build error.")));
+        Recording("Publish", ["Compile"]);
+
+        Assert.Equal(1, await Targets.RunTargetAsync("Publish", false, TestContext.Current.CancellationToken, console));
+        Assert.Equal(["Restore"], _runs);
+        var text = output.ToString();
+        Assert.Contains("1/4", text);
+        Assert.Contains("3/4", text);
+        Assert.DoesNotContain("4/4", text);
+        Assert.Contains("condition not met", text);
+        Assert.Contains("Build error.", text);
+        var summary = text[text.IndexOf("Build failed", StringComparison.Ordinal)..];
+        Assert.Matches(@"Restore\s+Succeeded\s+\S+", summary);
+        Assert.Matches(@"Optional\[step\]\s+Skipped\s+-", summary);
+        Assert.Matches(@"Compile\s+Failed\s+\S+", summary);
+        Assert.Matches(@"Publish\s+Not run\s+-", summary);
+        Assert.DoesNotContain('\u001b', text);
+    }
+
+    [Fact]
+    public async Task Cancellation_is_reported_even_when_the_action_returns_normally()
+    {
+        using var output = new StringWriter();
+        var console = CreateConsole(output);
+        using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
+        Target("Build", () => cancellation.Cancel());
+        Recording("Publish", ["Build"]);
+
+        Assert.Equal(1, await Targets.RunTargetAsync("Publish", false, cancellation.Token, console));
+        Assert.Empty(_runs);
+        var text = output.ToString();
+        var summary = text[text.IndexOf("Build canceled", StringComparison.Ordinal)..];
+        Assert.Matches(@"Build\s+Canceled\s+\S+", summary);
+        Assert.Matches(@"Publish\s+Not run\s+-", summary);
+        Assert.DoesNotContain("Build succeeded", text);
+    }
+
+    private static IAnsiConsole CreateConsole(TextWriter output)
+    {
+        var console = AnsiConsole.Create(new AnsiConsoleSettings
+        {
+            Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No,
+            ColorSystem = ColorSystemSupport.NoColors, Interactive = InteractionSupport.No,
+        });
+        console.Profile.Width = 80;
+        console.Profile.Capabilities.Unicode = false;
+        return console;
     }
 }

@@ -61,6 +61,11 @@ dotnet run --file build.cs -- --plan                    # print the plan without
 
 `RunTarget(name, cancellationToken)` runs a target by name, without reading the command line. `RunTarget(name, skipDependencies: true, cancellationToken)` runs it without its dependencies.
 
+Each target has a numbered section, followed by its status and elapsed time. The final summary lists every
+target in execution order with its status and duration, including targets skipped by a condition and targets
+not reached after a failure or cancellation. Command output and live displays such as `Dotnet.Test` remain
+inside the current target's section. The same layout stays readable in redirected output without ANSI colors.
+
 ## Run a target without its dependencies
 
 `--no-deps` runs the selected target alone. Use it to debug a target once its dependencies have run: for example, run the tests again without cleaning, restoring and building first.
@@ -74,7 +79,8 @@ The build lists the dependencies it leaves out:
 ```text
 Targets: Test
 Skipping dependencies: Clean, Restore, Build.
-Running target Test...
+
+── 1/1 · Test ────────────────────────────
 ```
 
 Only the dependencies are skipped. Every declared target is still [validated](#validation), and the target's own `when` condition is still evaluated. Nothing checks that the dependencies ran before: when their outputs are missing or stale, the target fails or uses them as they are. Run the full build before you publish anything.

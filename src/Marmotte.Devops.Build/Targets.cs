@@ -243,53 +243,70 @@ public static class Targets
     /// remaining targets are not run.
     /// </param>
     /// <returns>0 when every target succeeded or was skipped, otherwise 1.</returns>
-    public static async Task<int> RunTarget(string name, bool skipDependencies, CancellationToken cancellationToken = default)
+    public static Task<int> RunTarget(string name, bool skipDependencies, CancellationToken cancellationToken = default)
+        => RunTargetAsync(name, skipDependencies, cancellationToken, AnsiConsole.Console);
+
+    internal static async Task<int> RunTargetAsync(
+        string name, bool skipDependencies, CancellationToken cancellationToken, IAnsiConsole console)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(name);
 
-        if (Resolve(name) is not { } resolved)
+        if (Resolve(name, console) is not { } resolved)
             return 1;
 
         var (plan, skipped) = GetExecutionOrder(resolved.Target, resolved.Targets, skipDependencies);
-        AnsiConsole.MarkupLine($"[gray]Targets: {Names(plan)}[/]");
-        if (skipped.Count > 0)
-            AnsiConsole.MarkupLine($"[gray]Skipping dependencies: {Names(skipped)}.[/]");
+        var display = new TargetRunDisplay(console, plan.Select(target => target.Name).ToArray());
+        display.ShowPlan(skipped.Select(target => target.Name).ToArray());
 
         var stopwatch = Stopwatch.StartNew();
-        foreach (var current in plan)
+        var outcome = TargetRunStatus.Succeeded;
+        for (var index = 0; index < plan.Count; index++)
         {
-            var currentName = Markup.Escape(current.Name);
+            if (cancellationToken.IsCancellationRequested)
+            {
+                outcome = TargetRunStatus.Canceled;
+                break;
+            }
+
+            var current = plan[index];
+            display.Start(index);
+            var targetStopwatch = Stopwatch.StartNew();
             try
             {
                 cancellationToken.ThrowIfCancellationRequested();
 
                 if (current.When?.Invoke() == false)
                 {
-                    AnsiConsole.MarkupLine($"[gray]Skipping target {currentName}: condition not met.[/]");
+                    display.Complete(index, TargetRunStatus.Skipped);
                     continue;
                 }
 
-                AnsiConsole.MarkupLine($"[yellow]Running target {currentName}...[/]");
                 if (current.Action is not null)
                     await current.Action(cancellationToken);
+
+                cancellationToken.ThrowIfCancellationRequested();
+                display.Complete(index, TargetRunStatus.Succeeded, targetStopwatch.Elapsed);
             }
             // Ctrl+C also reaches the child processes, which may exit with a failure before the cancellation is
             // observed: any error after a cancellation request is reported as the cancellation.
             catch (Exception) when (cancellationToken.IsCancellationRequested)
             {
-                AnsiConsole.MarkupLine($"[red]Build canceled during target {currentName}.[/]");
-                return 1;
+                outcome = TargetRunStatus.Canceled;
+                display.Complete(index, outcome, targetStopwatch.Elapsed);
+                break;
             }
             catch (Exception e)
             {
-                AnsiConsole.MarkupLine($"[red]Target {currentName} failed.[/]");
-                AnsiConsole.WriteException(e, ExceptionFormats.ShortenEverything);
-                return 1;
+                outcome = TargetRunStatus.Failed;
+                display.Complete(index, outcome, targetStopwatch.Elapsed);
+                console.WriteException(e, ExceptionFormats.ShortenEverything);
+                break;
             }
         }
 
-        AnsiConsole.MarkupLine($"[green]Build succeeded in {stopwatch.Elapsed.TotalSeconds:0.0}s.[/]");
-        return 0;
+        stopwatch.Stop();
+        display.Summary(outcome, stopwatch.Elapsed);
+        return outcome == TargetRunStatus.Succeeded ? 0 : 1;
     }
 
     private static void Declare(string name, IReadOnlyList<string> dependsOn, Func<CancellationToken, Task>? action, Func<bool>? when)
@@ -336,22 +353,23 @@ public static class Targets
     }
 
     /// <summary>Checks every declared target and finds the named one, printing the errors when there are any.</summary>
-    private static (Definition Target, Dictionary<string, Definition> Targets)? Resolve(string name)
+    private static (Definition Target, Dictionary<string, Definition> Targets)? Resolve(string name, IAnsiConsole? console = null)
     {
+        console ??= AnsiConsole.Console;
         var errors = new List<string>();
         var targets = Check(errors);
         if (errors.Count > 0)
         {
-            AnsiConsole.MarkupLine("[red]Invalid targets:[/]");
+            console.MarkupLine("[red]Invalid targets:[/]");
             foreach (var error in errors)
-                AnsiConsole.MarkupLine($"[red]  - {Markup.Escape(error)}[/]");
+                console.MarkupLine($"[red]  - {Markup.Escape(error)}[/]");
             return null;
         }
 
         if (!targets.TryGetValue(name, out var target))
         {
             var available = string.Join(", ", targets.Keys);
-            AnsiConsole.MarkupLine($"[red]Unknown target {Markup.Escape(name)}. Available targets: {Markup.Escape(available)}.[/]");
+            console.MarkupLine($"[red]Unknown target {Markup.Escape(name)}. Available targets: {Markup.Escape(available)}.[/]");
             return null;
         }
 
