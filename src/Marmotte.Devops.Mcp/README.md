@@ -5,6 +5,9 @@ and provides documentation search, API references, guides, examples, and method
 source code from an embedded knowledge index. All tools are read-only and work
 without access to the repository at runtime.
 
+See [MCP for coding agents](../../docs/mcp.md) for the user guide and client
+configuration examples.
+
 Requires the .NET 11 SDK to pack and install the tool.
 
 ## Pack and install locally
@@ -12,12 +15,12 @@ Requires the .NET 11 SDK to pack and install the tool.
 From the repository root:
 
 ```sh
-dotnet pack src/Marmotte.Devops.Mcp --configuration Release --output artefacts/nugets
+dotnet pack src/Marmotte.Devops.Mcp --configuration Release --output artefacts/nugets -p:Version=0.1.0
 dotnet tool install --global Marmotte.Devops.Mcp --add-source ./artefacts/nugets --version 0.1.0
 ```
 
-The version above is the repository's default package version. If you override
-it when packing, use that version when installing. Use `dotnet tool update`
+The commands above use `0.1.0` as a local test version. If you choose another
+version when packing, use that version when installing. Use `dotnet tool update`
 instead of `dotnet tool install` to replace an existing installation.
 
 The repository's `build.cs` also includes this tool in its `Pack`, `Publish`, and
@@ -138,6 +141,14 @@ Call `hello_world` with `{}` to verify the connection.
 
 ## Generate the knowledge index
 
+The repository build has a dedicated `GenerateDocumentation` target. It runs
+after `Restore` and before `Build`, and uses the same library version as the
+compilation:
+
+```sh
+dotnet run --file build.cs -- --target GenerateDocumentation
+```
+
 `generate-knowledge.cs` is a standalone file-based app. From the repository root:
 
 ```sh
@@ -197,11 +208,17 @@ index untouched. Output has no timestamp or absolute source paths, so rerunning
 against the same checkout and SDK produces the same JSON. The generated index is
 an ignored build artifact. Roslyn dependencies belong only to the generator.
 
-Normal builds of the MCP project regenerate an index under its intermediate
-output directory using the build's `Version` property, and embed it in the server
-assembly. The libraries are build inputs, not runtime dependencies of the MCP
-tool. After a successful build, `dotnet pack --no-build` packages that embedded
-snapshot. The installed tool needs neither source files nor Roslyn to serve it.
+`build.cs` generates `artefacts/mcp/knowledge.json` once and passes its path to
+the compilation through `McpKnowledgePath`. The MCP project embeds this index
+without generating it again. If an explicitly supplied path is missing, the
+build fails with an instruction to run `GenerateDocumentation`.
+
+Direct builds of the MCP project, without `McpKnowledgePath`, regenerate an index
+under its intermediate output directory using the build's `Version` property,
+and embed it in the server assembly. The libraries are build inputs, not runtime
+dependencies of the MCP tool. After a successful build, `dotnet pack --no-build`
+packages that embedded snapshot. The installed tool needs neither source files
+nor Roslyn to serve it.
 
 ## Tests
 

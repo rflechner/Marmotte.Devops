@@ -30,12 +30,16 @@
     <Target Name="GenerateMcpKnowledge" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences"
             Condition="'$(DesignTimeBuild)' != 'true' and '$(NoBuild)' != 'true'">
         <PropertyGroup>
-            <McpKnowledgePath>$(MSBuildProjectDirectory)/$(IntermediateOutputPath)knowledge.json</McpKnowledgePath>
+            <_GenerateMcpKnowledgeOnBuild Condition="'$(McpKnowledgePath)' == ''">true</_GenerateMcpKnowledgeOnBuild>
+            <McpKnowledgePath Condition="'$(McpKnowledgePath)' == ''">$(MSBuildProjectDirectory)/$(IntermediateOutputPath)knowledge.json</McpKnowledgePath>
         </PropertyGroup>
-        <Exec Command="dotnet run --file &quot;$(MSBuildProjectDirectory)/generate-knowledge.cs&quot; -- --output &quot;$(McpKnowledgePath)&quot; --version &quot;$(Version)&quot;" />
+        <Exec Condition="'$(_GenerateMcpKnowledgeOnBuild)' == 'true'"
+              Command="dotnet run --file &quot;$(MSBuildProjectDirectory)/generate-knowledge.cs&quot; -- --output &quot;$(McpKnowledgePath)&quot; --version &quot;$(Version)&quot;" />
+        <Error Condition="!Exists('$(McpKnowledgePath)')"
+               Text="The MCP knowledge index was not found at '$(McpKnowledgePath)'. Run the GenerateDocumentation target in build.cs first." />
         <ItemGroup>
             <EmbeddedResource Include="$(McpKnowledgePath)" LogicalName="Marmotte.Devops.Mcp.knowledge.json" />
-            <FileWrites Include="$(McpKnowledgePath)" />
+            <FileWrites Include="$(McpKnowledgePath)" Condition="'$(_GenerateMcpKnowledgeOnBuild)' == 'true'" />
         </ItemGroup>
     </Target>
 

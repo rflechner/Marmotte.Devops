@@ -35,6 +35,7 @@
         <a href="#build">Build</a>
         <a href="#deploy">Deploy</a>
         <a href="docs/">Docs</a>
+        <a href="docs/mcp.html">MCP</a>
         <a href="docs/samples.html">Samples</a>
         <a class="button button-small button-outline" href="https://github.com/rflechner/Marmotte.Devops"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>GitHub</a>
       </nav>
@@ -182,6 +183,32 @@
             <ul class="capability-list" aria-label="Experimental deployment capabilities"><li>SSH</li><li>WinRM (not ready)</li><li>C# scripts</li></ul>
             <a class="text-link" href="docs/index.html#deploy">Explore deployment</a>
           </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="quickstart section-space" id="mcp" aria-labelledby="mcp-title">
+      <div class="container quickstart-grid">
+        <div>
+          <p class="eyebrow">Documentation for your coding agent</p>
+          <h2 id="mcp-title">Give your agent the API.</h2>
+          <p>The Marmotte.Devops MCP server helps your agent write build and deployment scripts with the project's API references, guides and examples. It can inspect method bodies and follow helper calls when it needs to understand the behavior.</p>
+          <p class="requirement">A local .NET tool. Read-only documentation, with details and code requested as needed.</p>
+          <a class="text-link" href="docs/mcp.html">Install &amp; configure the MCP</a>
+        </div>
+        <div class="quickstart-code">
+          <div class="window-bar"><span class="terminal-title">MCP tools</span><span class="local-label">Example agent workflow</span></div>
+          <pre tabindex="0" aria-label="Example MCP tool calls to find an API and inspect its source"><code><span class="syntax-comment">// Find the API for the task</span>
+<span class="syntax-function">search_docs</span>({ <span class="syntax-string">"query"</span>: <span class="syntax-string">"publish project"</span> })
+
+<span class="syntax-comment">// Read its signature and options</span>
+<span class="syntax-function">get_api</span>({ <span class="syntax-string">"symbol"</span>: <span class="syntax-string">"Dotnet.Publish"</span> })
+
+<span class="syntax-comment">// Inspect the implementation when needed</span>
+<span class="syntax-function">get_api</span>({
+  <span class="syntax-string">"symbol"</span>: <span class="syntax-string">"Dotnet.Publish"</span>,
+  <span class="syntax-string">"include_code"</span>: <span class="syntax-keyword">true</span>
+})</code></pre>
         </div>
       </div>
     </section>

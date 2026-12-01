@@ -35,20 +35,27 @@ It requires a trusted development certificate; see the
 | --- | --- | --- |
 | `Clean` | | Recreates `artefacts/nugets`, so stale packages are never published, then cleans the solution. |
 | `Restore` | | Restores the solution. |
-| `Build` | `Clean`, `Restore` | Builds the solution in Release. |
+| `GenerateDocumentation` | `Restore` | Extracts the API documentation, guides, examples, and method bodies into `artefacts/mcp/knowledge.json`, using the build's version. |
+| `Build` | `Clean`, `GenerateDocumentation` | Builds the solution in Release and embeds the generated knowledge index in the MCP server. |
 | `Test` | `Build` | Runs the tests. |
 | `Pack` | `Test` | Packs `Marmotte.Devops`, `Marmotte.Devops.Build`, `Marmotte.Devops.Deploy`, and the `Marmotte.Devops.Mcp` .NET tool into `artefacts/nugets`, and fails when no package was produced. |
 | `Publish` (default) | `Pack` | Pushes the packages to GitHub Packages. Runs only with `--publish`; skipped otherwise. |
 | `PromoteNugets` | | Copies already published packages from GitHub Packages to nuget.org, without rebuilding them. |
 
 ```sh
-dotnet run --file build.cs                              # Clean, Restore, Build, Test, Pack (Publish is skipped)
-dotnet run --file build.cs -- --target Build            # Clean, Restore, Build
-dotnet run --file build.cs -- --target Pack --no-deps   # Pack only, after a build
-dotnet run --file build.cs -- --plan                    # print the plan without running targets
+dotnet run --file build.cs                                      # Clean, Restore, GenerateDocumentation, Build, Test, Pack (Publish is skipped)
+dotnet run --file build.cs -- --target Build                     # Clean, Restore, GenerateDocumentation, Build
+dotnet run --file build.cs -- --target GenerateDocumentation     # Restore and regenerate the knowledge index
+dotnet run --file build.cs -- --target Pack --no-deps             # Pack only, after a build
+dotnet run --file build.cs -- --plan                             # print the plan without running targets
 ```
 
 `Marmotte.Deploy.Windows` is built and tested with the solution, but it is not packed.
+
+`Build` passes the generated file as the `McpKnowledgePath` MSBuild property, so
+the MCP project embeds it without running the extractor again. A documentation
+generation failure stops the target chain before `Build`. Direct builds of the
+MCP project still generate their own index when `McpKnowledgePath` is not set.
 
 ## Versioning
 

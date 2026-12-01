@@ -9,6 +9,7 @@ Marmotte.Devops is a minimalist C# toolkit for scripting builds and deployments 
 | Guide | What you will find |
 | --- | --- |
 | [Getting started](getting-started.md) | Prerequisites, the NuGet package, and a complete `build.cs` for your own repository. |
+| [MCP for coding agents](mcp.md) | Give your agent documentation, API references, examples, and method source code; install and configure the MCP server. |
 
 ## Build
 

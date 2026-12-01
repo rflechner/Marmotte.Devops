@@ -38,6 +38,7 @@ sealed class WebsiteGenerator(PathInfo root, PathInfo output)
     [
         new("README.md", "index.html", "Overview", "Start here"),
         new("getting-started.md", "getting-started.html", "Getting started", "Start here"),
+        new("mcp.md", "mcp.html", "MCP for coding agents", "Start here"),
         new("targets.md", "targets.html", "Targets", "Build"),
         new("running-commands.md", "running-commands.html", "Running commands", "Build"),
         new("aspnetcore.md", "aspnetcore.html", "ASP.NET Core", "Build"),
