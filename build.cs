@@ -34,10 +34,12 @@ PathInfo[] publishedProjects = [
     root / "src" / "Marmotte.Devops" / "Marmotte.Devops.csproj",
     root / "src" / "Marmotte.Devops.Build" / "Marmotte.Devops.Build.csproj",
     root / "src" / "Marmotte.Devops.Deploy" / "Marmotte.Devops.Deploy.csproj",
+    root / "src" / "Marmotte.Devops.Mcp" / "Marmotte.Devops.Mcp.csproj",
 ];
 
 var packagesDirectory = root / "artefacts" / "nugets";
 var promotedPackagesDirectory = root / "artefacts" / "promoted-nugets";
+var knowledgeFile = root / "artefacts" / "mcp" / "knowledge.json";
 
 AnsiConsole.Write(new FigletText("Marmotte.Devops").Color(Color.Green1));
 
@@ -64,12 +66,26 @@ Target("Restore", cancellationToken => Dotnet.Restore(o => o with
     Properties = properties,
 }, workingDirectory: root, cancellationToken));
 
-Target("Build", ["Clean", "Restore"], cancellationToken => Dotnet.Build(o => o with
+Target("GenerateDocumentation", ["Restore"], cancellationToken =>
+{
+    List<string> generatorArguments = ["--output", knowledgeFile];
+    if (!string.IsNullOrWhiteSpace(version))
+        generatorArguments.AddRange(["--version", version]);
+
+    return Dotnet.Run(o => o with
+    {
+        File = root / "src" / "Marmotte.Devops.Mcp" / "generate-knowledge.cs",
+        Configuration = configuration,
+        ApplicationArguments = generatorArguments,
+    }, workingDirectory: root, cancellationToken);
+});
+
+Target("Build", ["Clean", "GenerateDocumentation"], cancellationToken => Dotnet.Build(o => o with
 {
     Project = solution,
     Configuration = configuration,
     NoRestore = true,
-    Properties = properties,
+    Properties = properties.SetItem("McpKnowledgePath", knowledgeFile),
 }, workingDirectory: root, cancellationToken));
 
 Target("Test", ["Build"], cancellationToken => Dotnet.Test(o => o with

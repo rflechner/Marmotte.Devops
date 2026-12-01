@@ -17,6 +17,7 @@ Marmotte.Devops is the repository and solution name. Build and Deploy have separ
 | [Marmotte.Devops](src/Marmotte.Devops) | Shared APIs: paths, processes, .NET CLI commands, command-line arguments, Git, and CI variables. | Brought by the two packages below. |
 | [Marmotte.Devops.Build](src/Marmotte.Devops.Build) | Build orchestration with named targets, and version computation. | [Getting started](docs/getting-started.md) and the repository's own [build.cs](build.cs). |
 | [Marmotte.Devops.Deploy](src/Marmotte.Devops.Deploy) | Experimental remote sessions: SSH connection tests and file uploads with OpenSSH. | [deploy-ssh.cs](deploy-ssh.cs) and the [SSH deployment guide](docs/ssh-deploy.md). |
+| [Marmotte.Devops.Mcp](src/Marmotte.Devops.Mcp) | MCP stdio server packaged as a .NET tool: search guides, inspect APIs and inherited options, and read method implementations. | [Installation and MCP client configuration](src/Marmotte.Devops.Mcp/README.md). |
 | [Marmotte.Deploy.Windows](src/Marmotte.Deploy.Windows) | ⚠️ **Not ready, not fully tested.** Windows deployment through PowerShell Remoting / WinRM, only tried on a local loopback session. Not packed. | [deploy-winrm.cs](deploy-winrm.cs) and the [Windows remoting guide](docs/windows-remoting-poc.md). |
 
 ## Project status

@@ -1,0 +1,46 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <PackAsTool>true</PackAsTool>
+        <ToolCommandName>marmotte-devops-mcp</ToolCommandName>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <Description>MCP server for Marmotte.Devops.</Description>
+        <RepositoryUrl>https://github.com/rflechner/Marmotte.Devops</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Microsoft.Extensions.Hosting" />
+        <PackageReference Include="ModelContextProtocol" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Remove="generate-knowledge.cs" />
+        <None Include="README.md" Pack="true" PackagePath="/" />
+        <InternalsVisibleTo Include="Marmotte.Devops.Mcp.Tests" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <!-- Build inputs for documentation; these assemblies are not server dependencies. -->
+        <ProjectReference Include="../Marmotte.Devops.Build/Marmotte.Devops.Build.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+        <ProjectReference Include="../Marmotte.Devops.Deploy/Marmotte.Devops.Deploy.csproj" ReferenceOutputAssembly="false" PrivateAssets="all" />
+    </ItemGroup>
+
+    <Target Name="GenerateMcpKnowledge" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences"
+            Condition="'$(DesignTimeBuild)' != 'true' and '$(NoBuild)' != 'true'">
+        <PropertyGroup>
+            <_GenerateMcpKnowledgeOnBuild Condition="'$(McpKnowledgePath)' == ''">true</_GenerateMcpKnowledgeOnBuild>
+            <McpKnowledgePath Condition="'$(McpKnowledgePath)' == ''">$(MSBuildProjectDirectory)/$(IntermediateOutputPath)knowledge.json</McpKnowledgePath>
+        </PropertyGroup>
+        <Exec Condition="'$(_GenerateMcpKnowledgeOnBuild)' == 'true'"
+              Command="dotnet run --file &quot;$(MSBuildProjectDirectory)/generate-knowledge.cs&quot; -- --output &quot;$(McpKnowledgePath)&quot; --version &quot;$(Version)&quot;" />
+        <Error Condition="!Exists('$(McpKnowledgePath)')"
+               Text="The MCP knowledge index was not found at '$(McpKnowledgePath)'. Run the GenerateDocumentation target in build.cs first." />
+        <ItemGroup>
+            <EmbeddedResource Include="$(McpKnowledgePath)" LogicalName="Marmotte.Devops.Mcp.knowledge.json" />
+            <FileWrites Include="$(McpKnowledgePath)" Condition="'$(_GenerateMcpKnowledgeOnBuild)' == 'true'" />
+        </ItemGroup>
+    </Target>
+
+</Project>
