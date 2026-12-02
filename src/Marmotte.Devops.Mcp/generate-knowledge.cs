@@ -72,7 +72,7 @@ static void PrintUsage() => Console.WriteLine("""
 internal static class KnowledgeGenerator
 {
     private static readonly string[] ProjectNames =
-        ["Marmotte.Devops", "Marmotte.Devops.Build", "Marmotte.Devops.Deploy"];
+        ["Marmotte.Devops", "Marmotte.Devops.Build", "Marmotte.Devops.Deploy", "Marmotte.Devops.Ai"];
 
     private static readonly SymbolDisplayFormat SignatureFormat = new(
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,

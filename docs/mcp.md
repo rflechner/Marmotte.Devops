@@ -4,7 +4,7 @@ Marmotte.Devops.Mcp gives coding agents access to Marmotte.Devops documentation,
 
 ## What it brings to your agent
 
-When writing a build or deployment script, an agent can look up the actual API and its conventions before proposing code. The server covers `Marmotte.Devops`, `Marmotte.Devops.Build`, and `Marmotte.Devops.Deploy`.
+When writing a build or deployment script, an agent can look up the actual API and its conventions before proposing code. The server covers `Marmotte.Devops`, `Marmotte.Devops.Build`, `Marmotte.Devops.Deploy`, and `Marmotte.Devops.Ai`.
 
 - **Find the right API.** Search by task or symbol, then inspect signatures, parameters, overloads, and options inherited from base types.
 - **Start from working examples.** Read the project's guides and C# samples, including target dependencies, .NET commands, and deployment helpers.

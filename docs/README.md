@@ -24,6 +24,7 @@ Marmotte.Devops is a minimalist C# toolkit for scripting builds and deployments 
 | [Paths and globs](paths-and-globs.md) | `PathInfo`, the `/` operator, glob enumeration, and Spectre.Console directory trees. |
 | [Command-line arguments](command-line-arguments.md) | Typed options for your scripts with `Args`. |
 | [Git](git.md) | Read the branch, commits and tags, then stage, commit and tag. |
+| [LLM calls](llm.md) | Use `Marmotte.Devops.Ai` with OpenAI or a compatible local endpoint to explain failures in a build script. |
 
 ## CI integrations
 

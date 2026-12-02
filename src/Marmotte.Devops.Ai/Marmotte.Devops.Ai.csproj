@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>Simple LLM calls for C# build and deployment scripts, using the official OpenAI SDK.</Description>
+        <RepositoryUrl>https://github.com/rflechner/Marmotte.Devops</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+        <GenerateDocumentationFile>true</GenerateDocumentationFile>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="OpenAI" />
+        <ProjectReference Include="../Marmotte.Devops/Marmotte.Devops.csproj" />
+        <None Include="README.md" Pack="true" PackagePath="/" />
+    </ItemGroup>
+
+</Project>

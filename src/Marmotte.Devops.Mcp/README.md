@@ -168,8 +168,8 @@ dotnet run --file src/Marmotte.Devops.Mcp/generate-knowledge.cs -- --output arte
 The JSON contains:
 
 - `schemaVersion`: the index format version, currently `2`.
-- `projects`: the three published libraries (`Marmotte.Devops`,
-  `Marmotte.Devops.Build`, and `Marmotte.Devops.Deploy`), their informational
+- `projects`: the four published libraries (`Marmotte.Devops`,
+  `Marmotte.Devops.Build`, `Marmotte.Devops.Deploy`, and `Marmotte.Devops.Ai`), their informational
   versions, and their project paths. Informational versions can include a Git
   commit suffix.
 - `entries`: API reference entries, Markdown guides, and C# examples, sorted by

@@ -46,6 +46,7 @@ sealed class WebsiteGenerator(PathInfo root, PathInfo output)
         new("paths-and-globs.md", "paths-and-globs.html", "Paths and globs", "Build"),
         new("command-line-arguments.md", "command-line-arguments.html", "Command-line arguments", "Build"),
         new("git.md", "git.html", "Git", "Build"),
+        new("llm.md", "llm.html", "LLM calls", "Build"),
         new("github-actions.md", "github-actions.html", "GitHub Actions", "CI integrations"),
         new("azure-pipelines.md", "azure-pipelines.html", "Azure Pipelines", "CI integrations"),
         new("ssh-deploy.md", "ssh-deploy.html", "SSH deployment", "Deploy"),

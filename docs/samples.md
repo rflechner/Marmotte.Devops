@@ -9,6 +9,8 @@ ordinary C# build script you can read, run and adapt.
 | Sample | What it demonstrates |
 | --- | --- |
 | [Two APIs and integration tests](sample-aspnetcore-integration-tests.md) | Start two HTTPS ASP.NET Core applications, discover dynamic ports without parsing logs, wait for health checks, run xUnit integration tests, and clean up the processes. |
+| [LLM calls with Unsloth](../samples/Llm/README.md) | Connect to a local model and explain a sample test failure through `Llm.Connect(...).Model(...).Ask(...)`. |
+| [Explain a real failing test](../samples/LlmTestFailure/README.md) | Run xUnit, display an automatic LLM diagnosis in a Spectre.Console panel, and keep the pipeline failed. |
 
 ## Run the samples
 

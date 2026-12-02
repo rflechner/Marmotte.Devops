@@ -8,6 +8,7 @@
     <File Path="docs/docker.md" />
     <File Path="docs/getting-started.md" />
     <File Path="docs/git.md" />
+    <File Path="docs/llm.md" />
     <File Path="docs/github-actions.md" />
     <File Path="docs/images/README.md" />
     <File Path="docs/paths-and-globs.md" />
@@ -40,6 +41,11 @@
   <Folder Name="/samples/AspNetCoreStart/Shared/">
     <File Path="samples\AspNetCoreStart\Shared\EndpointPublisher.cs" />
   </Folder>
+  <Folder Name="/samples/LlmTestFailure/">
+    <File Path="samples/LlmTestFailure/README.md" />
+    <File Path="samples/LlmTestFailure/build.cs" />
+    <Project Path="samples/LlmTestFailure/Failing.Tests/Failing.Tests.csproj" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path="build.cs" />
     <File Path="build-website.cs" />
@@ -48,11 +54,14 @@
     <File Path="README.md" />
   </Folder>
   <Folder Name="/samples/">
+    <File Path="samples/Llm/README.md" />
+    <File Path="samples/Llm/build.cs" />
     <File Path="samples/README.md" />
     <File Path="samples/AspNetCoreStart/README.md" />
     <File Path="samples/AspNetCoreStart/build.cs" />
   </Folder>
   <Folder Name="/src/">
+    <Project Path="src/Marmotte.Devops.Ai/Marmotte.Devops.Ai.csproj" />
     <Project Path="src/Marmotte.Deploy.Windows/Marmotte.Deploy.Windows.csproj" />
     <Project Path="src/Marmotte.Devops.Build/Marmotte.Devops.Build.csproj" />
     <Project Path="src/Marmotte.Devops.Deploy/Marmotte.Devops.Deploy.csproj" />
@@ -60,6 +69,7 @@
     <Project Path="src/Marmotte.Devops/Marmotte.Devops.csproj" />
   </Folder>
   <Folder Name="/tests/">
+    <Project Path="tests/Marmotte.Devops.Ai.Tests/Marmotte.Devops.Ai.Tests.csproj" />
     <Project Path="tests/Marmotte.Devops.Build.Tests/Marmotte.Devops.Build.Tests.csproj" />
     <Project Path="tests/Marmotte.Devops.Deploy.Tests/Marmotte.Devops.Deploy.Tests.csproj" />
     <Project Path="tests/Marmotte.Devops.Mcp.Tests/Marmotte.Devops.Mcp.Tests.csproj" />

@@ -7,3 +7,5 @@ projects so you can run them directly from a checkout.
 | Sample | Description |
 | --- | --- |
 | [AspNetCoreStart](AspNetCoreStart/README.md) | Start two HTTPS APIs with dynamic ports, discover their addresses, and run integration tests. |
+| [Llm](Llm/README.md) | Explain a sample test failure with the LLM DSL and a local Unsloth endpoint. |
+| [LlmTestFailure](LlmTestFailure/README.md) | Run a real failing xUnit test, show the LLM diagnosis in a panel, and preserve the failed pipeline. |
