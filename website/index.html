@@ -187,6 +187,39 @@
       </div>
     </section>
 
+    <section class="quickstart section-space" id="path-tree" aria-labelledby="path-tree-title">
+      <div class="container">
+        <div class="section-heading">
+          <p class="eyebrow">From a path to a tree</p>
+          <h2 id="path-tree-title">See what your build produced.</h2>
+          <p>Turn a <code>PathInfo</code> into a Spectre.Console tree. Inspect nested files and folders, with a depth limit when you need one.</p>
+        </div>
+        <div class="path-tree-grid">
+          <div class="quickstart-code">
+            <div class="window-bar"><span class="file-tab">build.cs</span><span class="language-label">C#</span></div>
+            <pre tabindex="0" aria-label="C# code displaying a publish directory as a Spectre.Console tree"><code><span class="syntax-keyword">using</span> Marmotte.Devops;
+<span class="syntax-keyword">using</span> Spectre.Console;
+
+PathInfo artefacts = <span class="syntax-string">"artefacts"</span>;
+PathInfo publish = artefacts / <span class="syntax-string">"publish"</span>;
+
+AnsiConsole.<span class="syntax-function">Write</span>(publish.<span class="syntax-function">ToTree</span>(maxDepth: 3));</code></pre>
+          </div>
+          <div class="quickstart-code">
+            <div class="window-bar"><span class="terminal-title">Terminal</span><span class="local-label">Example publish folder</span></div>
+            <pre tabindex="0" aria-label="Tree output with a wwwroot directory containing css and site.css, followed by MyApp.dll and appsettings.json"><code><span class="tree-directory">artefacts/publish</span>
+├── <span class="tree-directory">wwwroot</span>
+│   └── <span class="tree-directory">css</span>
+│       └── site.css
+├── MyApp.dll
+└── appsettings.json</code></pre>
+          </div>
+        </div>
+        <p class="requirement">Directories first. Literal file names. Directory links are shown without following them.</p>
+        <a class="text-link" href="docs/paths-and-globs.html#display-a-directory-tree">Explore paths &amp; directory trees</a>
+      </div>
+    </section>
+
     <section class="quickstart section-space" id="mcp" aria-labelledby="mcp-title">
       <div class="container quickstart-grid">
         <div>

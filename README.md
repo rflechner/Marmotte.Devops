@@ -36,7 +36,7 @@ Marmotte.Devops is the repository and solution name. Build and Deploy have separ
 | `Dotnet.PublishContainer` | Publish .NET applications as container images without a Dockerfile, locally, to a registry, or to an archive. | [Docker images and Harbor](docs/docker.md) |
 | `VisualStudio` | Run the `MSBuild.exe` of Visual Studio for projects that `dotnet build` cannot build, such as legacy `.sqlproj`. | [Running commands](docs/running-commands.md#build-with-the-msbuild-of-visual-studio) |
 | `AspNetCore` | Start ASP.NET Core apps with dynamic Kestrel ports, discover addresses, and manage their lifetime. | [ASP.NET Core](docs/aspnetcore.md) |
-| `PathInfo` | Compose paths, check files and directories, and enumerate glob matches. | [Paths and globs](docs/paths-and-globs.md) |
+| `PathInfo` | Compose paths, enumerate glob matches, and display Spectre.Console directory trees. | [Paths and globs](docs/paths-and-globs.md) |
 | `Args` | Read typed options from the script's command line. | [Command-line arguments](docs/command-line-arguments.md) |
 | `Git` | Read the branch, commits and tags of a repository, then stage, commit and tag, with LibGit2Sharp. | [Git](docs/git.md) |
 | `GitHubActions`, `AzureDevOps` | Read CI variables with IDE completion, and report to the CI. | [GitHub Actions](docs/github-actions.md), [Azure Pipelines](docs/azure-pipelines.md) |

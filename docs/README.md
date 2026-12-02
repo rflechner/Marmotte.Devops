@@ -21,7 +21,7 @@ Marmotte.Devops is a minimalist C# toolkit for scripting builds and deployments 
 | [Running commands](running-commands.md) | `Shell` results, interactive processes, the typed `Dotnet` wrappers, and the `MSBuild.exe` of Visual Studio. |
 | [Docker](docker.md) | Build and run .NET container images without a Dockerfile, then publish to a fictional local Harbor registry. |
 | [ASP.NET Core](aspnetcore.md) | Start APIs on dynamic ports, discover bound addresses, check health, and stop them after integration tests. |
-| [Paths and globs](paths-and-globs.md) | `PathInfo`, the `/` operator, and glob enumeration. |
+| [Paths and globs](paths-and-globs.md) | `PathInfo`, the `/` operator, glob enumeration, and Spectre.Console directory trees. |
 | [Command-line arguments](command-line-arguments.md) | Typed options for your scripts with `Args`. |
 | [Git](git.md) | Read the branch, commits and tags, then stage, commit and tag. |
 
