@@ -105,6 +105,9 @@ Use `AdditionalArguments` for options without a dedicated property, or `Dotnet.E
 
 ### Publish a container without a Dockerfile
 
+For a complete script that builds an image, runs it with Docker, and publishes it to a local Harbor registry,
+see [Docker images and Harbor](docker.md).
+
 `Dotnet.PublishContainer` runs `dotnet publish /t:PublishContainer` with the same `PublishOptions`
 as `Dotnet.Publish`. It also sets `EnableSdkContainerSupport=true`, including for console applications.
 Container publishing is built into .NET SDK 8.0.200 and later; no additional NuGet package is needed.

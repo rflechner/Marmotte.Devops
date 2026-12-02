@@ -5,6 +5,7 @@
     <File Path="docs/azure-pipelines.md" />
     <File Path="docs/command-line-arguments.md" />
     <File Path="docs/contributing.md" />
+    <File Path="docs/docker.md" />
     <File Path="docs/getting-started.md" />
     <File Path="docs/git.md" />
     <File Path="docs/github-actions.md" />
