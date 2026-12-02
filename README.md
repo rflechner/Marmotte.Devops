@@ -30,8 +30,10 @@ Marmotte.Devops is the repository and solution name. Build and Deploy have separ
 | API | Purpose | Guide |
 | --- | --- | --- |
 | `Targets` | Declare named targets with dependencies and conditions, then run one from the command line. | [Targets](docs/targets.md) |
+| `Banner` | Display the marmot mascot and the Marmotte.Devops title in the console. | [Console banner](docs/getting-started.md#display-the-console-banner) |
 | `Shell` | Run an executable asynchronously, with separate arguments, an optional working directory and explicit results. | [Running commands](docs/running-commands.md) |
 | `Dotnet` | Call the .NET CLI through typed wrappers such as `Build`, `Test`, and `Pack`. | [Running commands](docs/running-commands.md#use-the-net-cli) |
+| `Dotnet.PublishContainer` | Publish .NET applications as container images without a Dockerfile, locally, to a registry, or to an archive. | [Container publishing](docs/running-commands.md#publish-a-container-without-a-dockerfile) |
 | `VisualStudio` | Run the `MSBuild.exe` of Visual Studio for projects that `dotnet build` cannot build, such as legacy `.sqlproj`. | [Running commands](docs/running-commands.md#build-with-the-msbuild-of-visual-studio) |
 | `AspNetCore` | Start ASP.NET Core apps with dynamic Kestrel ports, discover addresses, and manage their lifetime. | [ASP.NET Core](docs/aspnetcore.md) |
 | `PathInfo` | Compose paths, check files and directories, and enumerate glob matches. | [Paths and globs](docs/paths-and-globs.md) |

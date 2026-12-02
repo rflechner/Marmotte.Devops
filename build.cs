@@ -41,7 +41,7 @@ var packagesDirectory = root / "artefacts" / "nugets";
 var promotedPackagesDirectory = root / "artefacts" / "promoted-nugets";
 var knowledgeFile = root / "artefacts" / "mcp" / "knowledge.json";
 
-AnsiConsole.Write(new FigletText("Marmotte.Devops").Color(Color.Green1));
+Banner.Show();
 
 AnsiConsole.MarkupLine($"[blue]Current branch:[/] {Git.CurrentRepository.Branch}");
 AnsiConsole.MarkupLine($"[blue]Current tag:[/] {Git.CurrentRepository.LatestTag?.Name}");
@@ -94,6 +94,8 @@ Target("Test", ["Build"], cancellationToken => Dotnet.Test(o => o with
     Configuration = configuration,
     NoBuild = true,
     NoRestore = true,
+    // Show live counters, a progress bar or spinner, and the final failure list and results chart.
+    NoProgress = false,
     Properties = properties,
 }, workingDirectory: root, cancellationToken));
 

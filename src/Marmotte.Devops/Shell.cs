@@ -124,13 +124,25 @@ public static class Shell
         CancellationToken cancellationToken)
         => ExecuteCoreAsync(command, arguments, workingDirectory, cancellationToken, true, onOutputLine);
 
+    // Capture both streams verbatim while a caller routes live chunks through its own console renderer.
+    internal static Task<ShellExecuteResult> ExecuteCaptured(
+        string command,
+        IReadOnlyCollection<string> arguments,
+        Action<string> onOutput,
+        Action<string> onError,
+        PathInfo? workingDirectory,
+        CancellationToken cancellationToken)
+        => ExecuteCoreAsync(command, arguments, workingDirectory, cancellationToken, false, null, onOutput, onError);
+
     private static async Task<ShellExecuteResult> ExecuteCoreAsync(
         string command,
         IReadOnlyCollection<string> arguments,
         PathInfo? workingDirectory,
         CancellationToken cancellationToken,
         bool forwardOutput,
-        Action<string>? onOutputLine)
+        Action<string>? onOutputLine,
+        Action<string>? onOutput = null,
+        Action<string>? onError = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
@@ -154,10 +166,10 @@ public static class Shell
             // Drain both streams concurrently while the process runs. Waiting for exit first, or reading
             // one stream to the end before the other, deadlocks as soon as the process fills a pipe buffer.
             var standardOutputRead = onOutputLine is null
-                ? ReadOutputAsync(process.StandardOutput, forwardOutput ? Console.Out : null, cancellationToken)
+                ? ReadOutputAsync(process.StandardOutput, forwardOutput ? Console.Out : null, cancellationToken, onOutput)
                 : ObserveOutputAsync(process.StandardOutput, Console.Out, onOutputLine, cancellationToken);
             var errorOutputRead = onOutputLine is null
-                ? ReadOutputAsync(process.StandardError, forwardOutput ? Console.Error : null, cancellationToken)
+                ? ReadOutputAsync(process.StandardError, forwardOutput ? Console.Error : null, cancellationToken, onError)
                 : ObserveOutputAsync(process.StandardError, Console.Error, onOutputLine, cancellationToken);
 
             var exit = process.WaitForExitAsync(cancellationToken);
@@ -187,9 +199,10 @@ public static class Shell
     /// Reads a process stream to the end and returns its content, writing each chunk to
     /// <paramref name="forwardTo"/> as it arrives when one is given.
     /// </summary>
-    private static async Task<string> ReadOutputAsync(StreamReader reader, TextWriter? forwardTo, CancellationToken cancellationToken)
+    private static async Task<string> ReadOutputAsync(StreamReader reader, TextWriter? forwardTo, CancellationToken cancellationToken,
+        Action<string>? observer = null)
     {
-        if (forwardTo is null)
+        if (forwardTo is null && observer is null)
             return await reader.ReadToEndAsync(cancellationToken);
 
         var output = new StringBuilder();
@@ -198,7 +211,9 @@ public static class Shell
         while ((count = await reader.ReadAsync(buffer.AsMemory(), cancellationToken)) > 0)
         {
             output.Append(buffer, 0, count);
-            await forwardTo.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
+            if (forwardTo is not null)
+                await forwardTo.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
+            observer?.Invoke(new string(buffer, 0, count));
         }
 
         return output.ToString();

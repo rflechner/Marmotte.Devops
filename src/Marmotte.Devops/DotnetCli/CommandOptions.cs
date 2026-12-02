@@ -6,8 +6,8 @@ namespace Marmotte.Devops.DotnetCli;
 
 /// <summary>
 /// Base of the typed options of a command. <see cref="ToArguments()"/> turns the public properties marked with
-/// <see cref="CommandArgumentAttribute"/>, <see cref="CommandOptionAttribute"/> or
-/// <see cref="MSBuildPropertiesAttribute"/> into command-line arguments.
+/// <see cref="CommandArgumentAttribute"/>, <see cref="CommandOptionAttribute"/>,
+/// <see cref="MSBuildPropertiesAttribute"/> or <see cref="MSBuildPropertyAttribute"/> into command-line arguments.
 /// </summary>
 /// <remarks>
 /// Values are formatted by type: <see langword="null"/> passes nothing, a <see cref="bool"/> is a flag,
@@ -51,11 +51,29 @@ public abstract record CommandOptions
                 arguments.AddRange(OptionArguments(option, property, property.GetValue(this)));
         }
 
+        var buildProperties = new List<KeyValuePair<string, string>>();
         foreach (var property in properties.Where(property => property.IsDefined(typeof(MSBuildPropertiesAttribute))))
         {
             if (property.GetValue(this) is IEnumerable<KeyValuePair<string, string>> msbuildProperties)
-                arguments.AddRange(SortByKey(msbuildProperties).Select(msbuildProperty => "-p:" + Format(msbuildProperty)));
+                buildProperties.AddRange(msbuildProperties);
         }
+
+        foreach (var property in properties)
+        {
+            if (property.GetCustomAttribute<MSBuildPropertyAttribute>() is not { } msbuildProperty)
+                continue;
+
+            var values = Values(property.GetValue(this)).ToArray();
+            if (values.Length == 0)
+                continue;
+
+            // MSBuild splits unquoted commas and semicolons even when ArgumentList passes one OS argument.
+            var value = string.Join(';', values).Replace("\"", "%22", StringComparison.Ordinal);
+            buildProperties.RemoveAll(pair => pair.Key.Equals(msbuildProperty.Name, StringComparison.OrdinalIgnoreCase));
+            buildProperties.Add(new(msbuildProperty.Name, value.IndexOfAny([',', ';']) >= 0 ? $"\"{value}\"" : value));
+        }
+
+        arguments.AddRange(SortByKey(buildProperties).Select(property => "-p:" + Format(property)));
 
         arguments.AddRange(AdditionalArguments);
         arguments.AddRange(PositionalArguments(properties, ArgumentPosition.AfterOptions));
@@ -194,3 +212,16 @@ public sealed class CommandOptionAttribute(string name) : Attribute
 /// </summary>
 [AttributeUsage(AttributeTargets.Property)]
 public sealed class MSBuildPropertiesAttribute : Attribute;
+
+/// <summary>
+/// Maps a typed option to an MSBuild property. Collections become a semicolon-delimited value;
+/// null and empty collections pass nothing. A set typed option overrides the same key in
+/// <see cref="MSBuildCommandOptions.Properties"/>, ignoring case.
+/// </summary>
+/// <param name="name">The MSBuild property name.</param>
+[AttributeUsage(AttributeTargets.Property)]
+public sealed class MSBuildPropertyAttribute(string name) : Attribute
+{
+    /// <summary>The MSBuild property name.</summary>
+    public string Name { get; } = name;
+}

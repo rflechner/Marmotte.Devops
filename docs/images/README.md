@@ -17,6 +17,26 @@ Both current assets were created with the built-in imagegen tool and copied into
 
 The exact prompts and generation details are recorded in [generation-prompts.md](generation-prompts.md).
 
+## Console mascot
+
+[`marmotte-console.png`](marmotte-console.png)
+is a simplified, transparent version of the compact mascot, generated with the
+built-in imagegen tool and copied unchanged into this folder. Its large
+eyes, cream muzzle, two white incisors, and red scarf with a single white cross
+remain readable at small terminal sizes.
+
+`Banner.Show()` renders an embedded 64 by 64 RGBA pixel resource through
+Spectre.Console's `Canvas`, with a default display width of 32 columns. This
+keeps the library free of image-decoding dependencies. The source PNG and original
+mascot are preserved. The exact prompt is recorded in
+[generation-prompts.md](generation-prompts.md#console-mascot).
+
+To regenerate the pixel resource after replacing the console PNG, install Pillow
+in a Python environment and run `python tools/generate-console-mascot.py` from
+the repository root. The resource consists of two little-endian 32-bit integers
+(width and height), followed by row-major RGBA bytes. Pixels with alpha below
+128 are left transparent when rendered.
+
 ## Website concept
 
 [The landing page concept](marmotte-devops-website-concept.png) was generated with the built-in ImageGen tool using the existing banner and compact mascot as visual references, and copied here without further image processing. It presents C# pipeline authoring, local feedback before committing, IDE tooling, and a shared script for local and CI execution. YAML remains the runner entry point. The terminal output is illustrative; the project remains experimental.

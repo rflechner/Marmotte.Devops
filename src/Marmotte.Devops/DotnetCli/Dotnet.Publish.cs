@@ -23,7 +23,7 @@ public static partial class Dotnet
     /// <summary>
     /// Options of <c>dotnet publish</c>. Every option is unset by default, so dotnet applies its own default.
     /// </summary>
-    public sealed record PublishOptions : MSBuildCommandOptions
+    public sealed partial record PublishOptions : MSBuildCommandOptions
     {
         /// <summary>The default options, which set nothing.</summary>
         public static PublishOptions Default { get; } = new();

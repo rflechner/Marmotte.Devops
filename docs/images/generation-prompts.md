@@ -100,3 +100,16 @@ Composition: wide landscape close to the reference's 2:1 proportions, all mascot
 Background: actual alpha transparency outside the artwork, suitable for light and dark themes. No solid backdrop or painted checkerboard.
 Avoid: "DevOps" capitalization, extra text, slogans, watermarks, laptops, new props, new characters, cropping, or redesigning the mascot.
 ```
+
+## Console mascot
+
+- Generated on December 1, 2026 with the built-in imagegen tool.
+- Input: [compact mascot](marmotte-mascot.png), used as the identity reference.
+- Output: [console mascot](marmotte-console.png), copied unchanged. A 64 by 64 RGBA resource is derived from it for the library; see the [image provenance](README.md#console-mascot).
+- Transparent background requested through the tool's `transparent_background` option.
+
+### Exact prompt
+
+```text
+Use case: style-transfer. Asset type: a tiny terminal mascot PNG for the Marmotte.Devops C# library. Input image 1 is the mascot identity reference. Create a MUCH SIMPLER version of this same friendly turquoise marmot, intended to remain recognizable when resampled to only 24 by 24 pixels in a console. Square composition with a genuinely transparent background. Only a centered front-facing head and a short red scarf, no paws, no body, no long scarf tassels. Preserve round ears, turquoise fur, cream muzzle, brown nose, two prominent separate white incisors, happy wide eyes and a red scarf with ONE bold white Swiss cross. Make the face nearly fill the square with a small consistent margin. Graphic style: very bold flat cartoon icon, large solid shapes, limited palette of approximately eight colors, crisp thick dark teal outlines, minimal features, a single simple three-point tuft. Eyes and incisors must be oversized and clear, mouth cheerful. No detailed fur, no gradients, no texture, no thin whiskers, no tiny scarf motifs, no shading except one flat darker turquoise. No lettering, no title, no sign, no frame, no shadow. It will be displayed with a separate text title Marmotte.Devops in code. Keep the distinctive identity and red scarf from the reference.
+```

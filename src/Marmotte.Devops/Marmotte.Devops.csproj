@@ -15,4 +15,17 @@
         <InternalsVisibleTo Include="Marmotte.Devops.Build.Tests" />
     </ItemGroup>
 
+    <ItemGroup>
+        <EmbeddedResource Include="Assets/marmotte-console.rgba" LogicalName="Marmotte.Devops.Mascot" />
+        <ProjectReference Include="../../tools/test-progress/Marmotte.Devops.TestReporter.csproj"
+                          ReferenceOutputAssembly="false" PrivateAssets="all" OutputItemType="_TestReporter" />
+    </ItemGroup>
+
+    <Target Name="EmbedTestReporter" BeforeTargets="AssignTargetPaths" DependsOnTargets="ResolveProjectReferences">
+        <ItemGroup>
+            <EmbeddedResource Include="@(_TestReporter)"
+                              LogicalName="Marmotte.Devops.TestReporter.dll" />
+        </ItemGroup>
+    </Target>
+
 </Project>

@@ -10,7 +10,9 @@ public static partial class Dotnet
     /// <summary>
     /// Runs <c>dotnet test</c>. Runs the tests of a project or solution with Microsoft.Testing.Platform, the mode set
     /// by <c>"test": { "runner": "Microsoft.Testing.Platform" }</c> in <c>global.json</c>. Pass the platform and
-    /// extension options, such as <c>--report-trx</c>, in <see cref="Marmotte.Devops.Build.Dotnet.CommandOptions.AdditionalArguments"/>.
+    /// extension options, such as <c>--report-trx</c>, in <see cref="CommandOptions.AdditionalArguments"/>. Shows live
+    /// test counters and a progress bar when discovery provides a total, or a spinner otherwise. Set <see
+    /// cref="TestOptions.NoProgress"/> to disable the progress integration.
     /// </summary>
     /// <param name="configure">
     /// Customizes the options, starting from <see cref="TestOptions.Default"/>. When omitted, the options are used as
@@ -24,12 +26,12 @@ public static partial class Dotnet
         Func<TestOptions, TestOptions>? configure = null,
         PathInfo? workingDirectory = null,
         CancellationToken cancellationToken = default)
-        => RunCommandAsync(["test"], [], TestOptions.Default, configure, workingDirectory, cancellationToken);
+        => RunTestAsync(configure, workingDirectory, cancellationToken);
 
     /// <summary>
     /// Options of <c>dotnet test</c>. Every option is unset by default, so dotnet applies its own default.
     /// </summary>
-    public sealed record TestOptions : MSBuildCommandOptions
+    public sealed partial record TestOptions : MSBuildCommandOptions
     {
         /// <summary>The default options, which set nothing.</summary>
         public static TestOptions Default { get; } = new();
@@ -77,8 +79,8 @@ public static partial class Dotnet
         public PathInfo? ConfigFile { get; init; }
 
         /// <summary>
-        /// Output directory of the diagnostic logging. If not specified the file will be generated inside the default
-        /// 'TestResults' directory.
+        /// Output directory of the diagnostic &lt;DIAGNOSTIC_DIR&gt; logging. If not specified the file will be
+        /// generated inside the default 'TestResults' directory.
         /// </summary>
         [CommandOption("--diagnostic-output-directory")]
         public PathInfo? DiagnosticOutputDirectory { get; init; }
@@ -271,12 +273,7 @@ public static partial class Dotnet
         [CommandOption("--environment")]
         public ImmutableDictionary<string, string> Environment { get; init; } = ImmutableDictionary<string, string>.Empty;
 
-        /// <summary>
-        /// Run tests that match the given expression. Examples: Run tests with priority set to 1: --filter "Priority =
-        /// 1" Run a test with the specified full name: --filter "FullyQualifiedName=Namespace.ClassName.MethodName" Run
-        /// tests that contain the specified name: --filter "FullyQualifiedName~Namespace.Class" See
-        /// https://aka.ms/vstest-filtering for more information on filtering support.
-        /// </summary>
+        /// <summary>Run tests that match the given expression.</summary>
         [CommandOption("--filter")]
         public string? Filter { get; init; }
 
@@ -284,11 +281,7 @@ public static partial class Dotnet
         [CommandOption("--test-adapter-path")]
         public PathInfo? TestAdapterPath { get; init; }
 
-        /// <summary>
-        /// The logger to use for test results. Examples: Log in trx format using a unique file name: --logger trx Log
-        /// in trx format using the specified file name: --logger "trx;LogFileName=&lt;TestResults.trx&gt;" See
-        /// https://aka.ms/vstest-report for more information on logger arguments.
-        /// </summary>
+        /// <summary>The logger to use for test results.</summary>
         [CommandOption("--logger")]
         public IReadOnlyList<string> Loggers { get; init; } = [];
 
@@ -322,10 +315,7 @@ public static partial class Dotnet
         [CommandOption("--results-directory")]
         public PathInfo? ResultsDirectory { get; init; }
 
-        /// <summary>
-        /// The friendly name of the data collector to use for the test run. More info here:
-        /// https://aka.ms/vstest-collect.
-        /// </summary>
+        /// <summary>The friendly name of the data collector to use for the test run.</summary>
         [CommandOption("--collect")]
         public IReadOnlyList<string> Collectors { get; init; } = [];
 
