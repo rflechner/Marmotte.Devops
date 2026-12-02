@@ -86,6 +86,7 @@ public static partial class Dotnet
         if (discovery is null || !TestProgressSession.Supports(discovery))
         {
             console.MarkupLine("[grey]Live test counters unavailable: JSON discovery and MTP 2.5 are required. Running tests normally.[/]");
+            FlushTestOutput(console);
             if (task is not null)
                 task.Description = "Running tests";
             return await RunTestProcessAsync(["test", .. options.ToArguments()], workingDirectory, cancellationToken, console, refresh);
@@ -95,10 +96,12 @@ public static partial class Dotnet
         var discoveryError = ((Shell.ShellExecuteSuccess)discoveryResult.Value).ErrorOutput;
         console.Write(new Text(discovery.BuildOutput));
         console.Write(new Text(discoveryError));
+        FlushTestOutput(console);
         try { session.Install(discovery); }
         catch (Exception exception) when (exception is IOException or UnauthorizedAccessException)
         {
             console.MarkupLine("[grey]Live test counters unavailable: the test output directory is not writable. Running tests normally.[/]");
+            FlushTestOutput(console);
             return await RunTestProcessAsync(["test", .. options.ToArguments()], workingDirectory, cancellationToken, console, refresh);
         }
         state.SetDiscovery(discovery);
@@ -147,6 +150,13 @@ public static partial class Dotnet
             if (snapshot != lastReported)
             {
                 lastReported = snapshot;
+                if (task is null)
+                {
+                    console.WriteLine($"Tests {snapshot.Completed}/{snapshot.Total?.ToString() ?? "?"}"
+                        + $"  Passed {snapshot.Passed}  Failed {snapshot.Failed}"
+                        + $"  Skipped {snapshot.Skipped}  Running {snapshot.Running}  Cancelled {snapshot.Cancelled}");
+                    FlushTestOutput(console);
+                }
                 options.OnProgress?.Invoke(snapshot);
             }
         }
@@ -209,6 +219,7 @@ public static partial class Dotnet
             }
             poll?.Invoke();
             refresh?.Invoke();
+            FlushTestOutput(console);
         }
     }
 
@@ -234,6 +245,14 @@ public static partial class Dotnet
         console.Write(chart);
         if (snapshot.Running > 0 || snapshot.Total is { } total && snapshot.Completed < total)
             console.WriteLine($"Partial results: {snapshot.Completed} completed; the run ended before all tests reported a result.");
+        FlushTestOutput(console);
+    }
+
+    private static void FlushTestOutput(IAnsiConsole console)
+    {
+        console.Profile.Out.Writer.Flush();
+        Console.Out.Flush();
+        Console.Error.Flush();
     }
 
     private sealed class TestActivityColumn : ProgressColumn

@@ -27,6 +27,41 @@ Pass arguments after `--`, as on your machine: `--target` selects a [target](tar
 
 When a job is canceled, `RunTarget` handles the `SIGINT` or `SIGTERM` sent to the script: it cancels the token passed to the targets, so the commands started with it are stopped, and the remaining targets are skipped.
 
+## Live output and legacy MSBuild tests
+
+Target start and completion messages are flushed immediately. `Dotnet.Test` also prints and flushes plain
+progress lines in redirected output, so the pipeline can show changing counters before the final summary.
+Forwarded stdout and stderr are flushed after each chunk for `Shell.Execute(..., forwardOutput: true)`
+and the commands that use it, including `VisualStudio.MSBuild` and `Dotnet.TestWithVSTest`.
+
+On a Windows agent, an existing MSBuild target that launches a legacy test runner can use the same streaming:
+
+```csharp
+using Marmotte.Devops.DotnetCli;
+using static Marmotte.Devops.Build.Targets;
+
+Target("LegacyTests", cancellationToken => VisualStudio.MSBuild(o => o with
+{
+    Project = "Legacy.Tests.proj",
+    Targets = ["Test"],
+    Verbosity = Dotnet.Verbosity.Normal,
+}, cancellationToken: cancellationToken));
+```
+
+Here, `Test` is a target defined by your project that invokes your test runner; replace it with your actual
+target name. MSBuild does not supply a universal `Test` target. `VisualStudio.MSBuild` selects the latest
+installed Visual Studio or Build Tools MSBuild. If the project requires a specific older `MSBuild.exe`, use
+[`Shell.Execute`](running-commands.md) with that executable's full path and `forwardOutput: true`.
+
+These legacy runs stream the text emitted by MSBuild and the runner. The structured `Dotnet.Test` counters
+require Microsoft.Testing.Platform 2.5 or later in the 2.x series. For `vstest.console.exe`, enable its console
+logger with `/Logger:console;verbosity=detailed` to see individual test results; pass this to the runner,
+not directly to MSBuild. See Microsoft's [VSTest logger options](https://learn.microsoft.com/en-us/visualstudio/test/vstest-console-options#logging-example).
+
+A flush forwards text already received by Marmotte. It cannot force a child runner to emit buffered messages,
+or control when the Azure DevOps web interface refreshes its log view. See Azure Pipelines'
+[logging guidance](https://learn.microsoft.com/en-us/azure/devops/pipelines/scripts/logging-commands#troubleshoot-logging-commands).
+
 ## Pass secrets
 
 Secret variables are not exported to scripts: map each one under the step's `env`, then read it from the environment.

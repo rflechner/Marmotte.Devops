@@ -88,7 +88,7 @@ var info = await Dotnet.Execute("--info");
 
 These are independent examples; handle each result when composing a pipeline.
 
-The `Dotnet` wrappers forward the output of the command to the console as it arrives, so a failed build shows its errors and warnings. The output is also captured in the result, as with `Shell.Execute`.
+The `Dotnet` wrappers forward the output of the command to the console as it arrives, so a failed build shows its errors and warnings. Commands forwarded through `Shell` flush stdout and stderr after each chunk, including partial lines; the test progress display flushes complete output lines and counter changes. The output is also captured in the result, as with `Shell.Execute`.
 
 Like every method of the API that runs a command, the wrappers are asynchronous even though their names have no `Async` suffix: `await` them, or return them from a target lambda, as in `() => Dotnet.Build()`. A call that is neither awaited nor returned, such as `() => { Dotnet.Build(); }`, starts the command without waiting for it, and the compiler does not warn about it.
 
@@ -104,6 +104,9 @@ await Dotnet.Build(o => o with { Configuration = "Release", Properties = propert
 Use `AdditionalArguments` for options without a dedicated property, or `Dotnet.Execute` for raw commands and global options. See the [Dotnet API](../src/Marmotte.Devops/DotnetCli) for the wrappers and the [generator guide](../tools/generate-dotnet/README.md) for how they are maintained.
 
 ### Publish a container without a Dockerfile
+
+For a complete script that builds an image, runs it with Docker, and publishes it to a local Harbor registry,
+see [Docker images and Harbor](docker.md).
 
 `Dotnet.PublishContainer` runs `dotnet publish /t:PublishContainer` with the same `PublishOptions`
 as `Dotnet.Publish`. It also sets `EnableSdkContainerSupport=true`, including for console applications.
@@ -188,10 +191,11 @@ by assembly, architecture, test identifier, and display name; a retry replaces t
 test identifiers that were absent from discovery, such as lazily enumerated theory cases, the total becomes
 unknown and the display switches to a spinner. A percentage measures completed cases, not elapsed time.
 
-Redirected output and CI runs keep the result summary and chart without animation. Standard output, standard
-error, and the test process exit code remain available in the returned `ShellExecuteResult`. Unsupported hosts
-or unavailable discovery fall back to the normal CLI run with an explanatory message. `TestWithVSTest` keeps
-its existing behavior.
+Redirected output and CI runs print a plain progress line whenever the counters change, flushing it immediately,
+and keep the final result summary and chart without animation. Standard output, standard error, and the test
+process exit code remain available in the returned `ShellExecuteResult`. Unsupported hosts
+or unavailable discovery fall back to the normal CLI run with an explanatory message. `TestWithVSTest`
+streams and flushes the runner's text output without the structured counters.
 
 Set `NoProgress = true` to skip this integration, its discovery pass, and its final chart. Discovery and help
 commands also bypass it. To receive snapshots in another interface, set `OnProgress`; callbacks are serialized

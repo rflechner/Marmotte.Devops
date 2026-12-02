@@ -41,6 +41,7 @@ sealed class WebsiteGenerator(PathInfo root, PathInfo output)
         new("mcp.md", "mcp.html", "MCP for coding agents", "Start here"),
         new("targets.md", "targets.html", "Targets", "Build"),
         new("running-commands.md", "running-commands.html", "Running commands", "Build"),
+        new("docker.md", "docker.html", "Docker", "Build"),
         new("aspnetcore.md", "aspnetcore.html", "ASP.NET Core", "Build"),
         new("paths-and-globs.md", "paths-and-globs.html", "Paths and globs", "Build"),
         new("command-line-arguments.md", "command-line-arguments.html", "Command-line arguments", "Build"),
