@@ -387,6 +387,8 @@ public sealed class TargetsTests : IDisposable
         {
             Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No,
             ColorSystem = ColorSystemSupport.NoColors, Interactive = InteractionSupport.No,
+            // CI enrichers override explicit ANSI and interaction settings.
+            Enrichment = new() { UseDefaultEnrichers = false },
         });
         console.Profile.Width = 80;
         console.Profile.Capabilities.Unicode = false;

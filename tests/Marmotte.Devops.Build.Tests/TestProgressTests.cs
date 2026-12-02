@@ -84,6 +84,8 @@ public sealed class TestProgressTests
         var console = AnsiConsole.Create(new AnsiConsoleSettings
         {
             Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No, ColorSystem = ColorSystemSupport.NoColors,
+            // CI enrichers override explicit ANSI and interaction settings.
+            Enrichment = new() { UseDefaultEnrichers = false },
         });
         Dotnet.WriteTestSummary(console, state);
         var text = output.ToString();
@@ -168,6 +170,8 @@ public sealed class TestProgressTests
             {
                 Out = new AnsiConsoleOutput(interactiveOutput), Ansi = AnsiSupport.Yes,
                 Interactive = InteractionSupport.Yes,
+                // CI enrichers override explicit ANSI and interaction settings.
+                Enrichment = new() { UseDefaultEnrichers = false },
             });
             interactiveConsole.Profile.Width = 120;
             interactiveConsole.Profile.Height = 30;
