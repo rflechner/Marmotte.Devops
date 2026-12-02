@@ -212,7 +212,10 @@ public static class Shell
         {
             output.Append(buffer, 0, count);
             if (forwardTo is not null)
+            {
                 await forwardTo.WriteAsync(buffer.AsMemory(0, count), cancellationToken);
+                await forwardTo.FlushAsync(cancellationToken);
+            }
             observer?.Invoke(new string(buffer, 0, count));
         }
 
@@ -226,6 +229,7 @@ public static class Shell
         {
             observer(line);
             await writer.WriteLineAsync(line.AsMemory(), cancellationToken);
+            await writer.FlushAsync(cancellationToken);
         }
 
         return string.Empty;
@@ -305,6 +309,7 @@ public static class Shell
 
                 var output = new string(buffer, 0, count);
                 await writer.WriteAsync(output, cancellationToken);
+                await writer.FlushAsync(cancellationToken);
 
                 if (onOutput(output) is InputTextOnExecuteInteractiveOutput input)
                 {
@@ -351,6 +356,7 @@ public static class Shell
 
         var displayArguments = logArguments ? string.Join(' ', arguments) : "(arguments omitted)";
         AnsiConsole.MarkupLine($"[gray]running [/][white]{Markup.Escape(command)} {Markup.Escape(displayArguments)}[/]");
+        AnsiConsole.Console.Profile.Out.Writer.Flush();
         return process;
     }
 

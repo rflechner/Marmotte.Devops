@@ -65,6 +65,8 @@ Each target has a numbered section, followed by its status and elapsed time. The
 target in execution order with its status and duration, including targets skipped by a condition and targets
 not reached after a failure or cancellation. Command output and live displays such as `Dotnet.Test` remain
 inside the current target's section. The same layout stays readable in redirected output without ANSI colors.
+The console output and error streams are flushed at each target's start and completion, and after the final
+summary, so CI agents can receive these messages while the build is running.
 
 ## Run a target without its dependencies
 

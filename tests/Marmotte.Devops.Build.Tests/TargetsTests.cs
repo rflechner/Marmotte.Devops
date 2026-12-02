@@ -338,9 +338,32 @@ public sealed class TargetsTests : IDisposable
     }
 
     [Fact]
+    public async Task Target_boundaries_are_visible_before_actions_and_the_next_target()
+    {
+        using var output = new BufferedConsoleWriter();
+        var console = CreateConsole(output);
+        Target("Build", () =>
+        {
+            Assert.Contains("Targets: Build -> Test", output.Output);
+            Assert.Contains("1/2 | Build", output.Output);
+            console.WriteLine("Build action output");
+        });
+        Target("Test", ["Build"], () =>
+        {
+            Assert.Contains("Build action output", output.Output);
+            Assert.Contains("Succeeded  Build", output.Output);
+            Assert.Contains("2/2 | Test", output.Output);
+        });
+
+        Assert.Equal(0, await Targets.RunTargetAsync("Test", false, TestContext.Current.CancellationToken, console));
+        Assert.Contains("Succeeded  Test", output.Output);
+        Assert.Contains("Build succeeded", output.Output);
+    }
+
+    [Fact]
     public async Task Summary_distinguishes_skipped_failed_and_unreached_targets()
     {
-        using var output = new StringWriter();
+        using var output = new BufferedConsoleWriter();
         var console = CreateConsole(output);
         Recording("Restore");
         Recording("Optional[step]", when: () => false);
@@ -349,7 +372,7 @@ public sealed class TargetsTests : IDisposable
 
         Assert.Equal(1, await Targets.RunTargetAsync("Publish", false, TestContext.Current.CancellationToken, console));
         Assert.Equal(["Restore"], _runs);
-        var text = output.ToString();
+        var text = output.Output;
         Assert.Contains("1/4", text);
         Assert.Contains("3/4", text);
         Assert.DoesNotContain("4/4", text);
@@ -366,7 +389,7 @@ public sealed class TargetsTests : IDisposable
     [Fact]
     public async Task Cancellation_is_reported_even_when_the_action_returns_normally()
     {
-        using var output = new StringWriter();
+        using var output = new BufferedConsoleWriter();
         var console = CreateConsole(output);
         using var cancellation = CancellationTokenSource.CreateLinkedTokenSource(TestContext.Current.CancellationToken);
         Target("Build", () => cancellation.Cancel());
@@ -374,7 +397,7 @@ public sealed class TargetsTests : IDisposable
 
         Assert.Equal(1, await Targets.RunTargetAsync("Publish", false, cancellation.Token, console));
         Assert.Empty(_runs);
-        var text = output.ToString();
+        var text = output.Output;
         var summary = text[text.IndexOf("Build canceled", StringComparison.Ordinal)..];
         Assert.Matches(@"Build\s+Canceled\s+\S+", summary);
         Assert.Matches(@"Publish\s+Not run\s+-", summary);

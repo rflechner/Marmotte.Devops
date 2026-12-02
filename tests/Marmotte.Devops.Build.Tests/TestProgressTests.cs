@@ -80,7 +80,7 @@ public sealed class TestProgressTests
         state.Update(new(AssemblyPath, "arm64", "one", "failed", "Theory([red])", "Expected [1], got [2]"));
         state.Update(new(AssemblyPath, "arm64", "two", "failed", "Another failure", "second error"));
         state.Update(new(AssemblyPath, "arm64", "three", "passed"));
-        using var output = new StringWriter();
+        using var output = new BufferedConsoleWriter();
         var console = AnsiConsole.Create(new AnsiConsoleSettings
         {
             Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No, ColorSystem = ColorSystemSupport.NoColors,
@@ -88,7 +88,7 @@ public sealed class TestProgressTests
             Enrichment = new() { UseDefaultEnrichers = false },
         });
         Dotnet.WriteTestSummary(console, state);
-        var text = output.ToString();
+        var text = output.Output;
         Assert.Contains("Theory([red])", text);
         Assert.Contains("Expected [1], got [2]", text);
         Assert.Contains("Another failure", text);
@@ -151,13 +151,35 @@ public sealed class TestProgressTests
                 """, ct);
 
             var snapshots = new List<Dotnet.TestProgress>();
-            var result = await Dotnet.Test(o => o with
+            using var output = new BufferedConsoleWriter();
+            var redirectedConsole = AnsiConsole.Create(new AnsiConsoleSettings
+            {
+                Out = new AnsiConsoleOutput(output), Ansi = AnsiSupport.No, Interactive = InteractionSupport.No,
+                ColorSystem = ColorSystemSupport.NoColors,
+                Enrichment = new() { UseDefaultEnrichers = false },
+            });
+            redirectedConsole.Profile.Width = 160;
+            var liveOutputSeen = false;
+            var result = await Dotnet.RunTestAsync(o => o with
             {
                 Project = "Fixture.csproj", NoAnsi = true,
                 AdditionalArguments = ["--filter-method", "*Stable*"],
-                OnProgress = snapshots.Add,
-            }, directory.FullName, ct);
+                OnProgress = snapshot =>
+                {
+                    snapshots.Add(snapshot);
+                    Assert.Contains($"Tests {snapshot.Completed}/{snapshot.Total}", output.Output);
+                    if (snapshot.Running > 0)
+                    {
+                        liveOutputSeen = true;
+                        Assert.Contains($"Running {snapshot.Running}", output.Output);
+                        Assert.DoesNotContain("Test results", output.Output);
+                    }
+                },
+            }, directory.FullName, ct, redirectedConsole);
             var failure = Assert.IsType<Shell.ShellExecuteFailure>(result.Value);
+            Assert.True(liveOutputSeen);
+            Assert.Contains("Test results", output.Output);
+            Assert.DoesNotContain('\u001b', output.Output);
             Assert.Contains("Stable_fail", failure.StandardOutput);
             Assert.Contains("warning xUnit1051", failure.StandardOutput);
             Assert.Contains(snapshots, snapshot => snapshot.Running > 0 && snapshot.Completed < 3);

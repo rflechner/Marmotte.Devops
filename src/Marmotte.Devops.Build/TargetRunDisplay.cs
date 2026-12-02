@@ -18,6 +18,7 @@ internal sealed class TargetRunDisplay(IAnsiConsole console, IReadOnlyList<strin
         console.MarkupLine($"[grey]Targets:[/] {Markup.Escape(string.Join(arrow, names))}");
         if (skippedDependencies.Count > 0)
             console.MarkupLine($"[grey]Skipping dependencies: {Markup.Escape(string.Join(", ", skippedDependencies))}.[/]");
+        FlushOutput();
     }
 
     internal void Start(int index)
@@ -25,6 +26,7 @@ internal sealed class TargetRunDisplay(IAnsiConsole console, IReadOnlyList<strin
         console.WriteLine();
         WriteRule($"[grey]{index + 1}/{names.Count}[/]{Separator}[bold cyan1]{Markup.Escape(names[index])}[/]");
         console.WriteLine();
+        FlushOutput();
     }
 
     internal void Complete(int index, TargetRunStatus status, TimeSpan? duration = null)
@@ -34,6 +36,7 @@ internal sealed class TargetRunDisplay(IAnsiConsole console, IReadOnlyList<strin
         var detail = status == TargetRunStatus.Skipped ? "condition not met" : FormatDuration(duration);
         console.WriteLine();
         console.MarkupLine($"  {StatusMarkup(status)}  [bold]{Markup.Escape(names[index])}[/][grey]{Separator}{detail}[/]");
+        FlushOutput();
     }
 
     internal void Summary(TargetRunStatus outcome, TimeSpan elapsed)
@@ -57,6 +60,14 @@ internal sealed class TargetRunDisplay(IAnsiConsole console, IReadOnlyList<strin
                 new Text(FormatDuration(_durations[index]), new Style(Color.Grey)));
         console.Write(table);
         console.WriteLine();
+        FlushOutput();
+    }
+
+    private void FlushOutput()
+    {
+        console.Profile.Out.Writer.Flush();
+        Console.Out.Flush();
+        Console.Error.Flush();
     }
 
     private void WriteRule(string title)
