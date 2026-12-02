@@ -22,7 +22,7 @@ Target("Explain", async cancellationToken =>
 
     var answer = await llm.Ask(
         """
-        Explain this test failure and suggest the next check, in at most three sentences:
+        Explain in french this test failure and suggest the next check, in at most three sentences:
 
         Test: GetCustomer_returns_ok_for_authenticated_user
         Expected: HTTP 200 OK
