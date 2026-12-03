@@ -24,10 +24,30 @@ Console.WriteLine(answer);
 `Env.GetRequired` comes from the shared `Marmotte.Devops` dependency. It throws
 an error naming the variable when its value is absent, empty or whitespace.
 
-`Connect` and `Model` only configure clients. `Ask` sends one independent request
+`Connect` and `Model` only configure clients. Without tools, `Ask` sends one request
 and returns text; `Complete` returns the SDK's `ChatCompletion`, including token
 usage and finish reason. No conversation history is retained. `Ask` rejects
 refused, truncated or empty answers; use `Complete` to inspect them yourself.
+
+Pass a .NET MCP tool class directly to enable automatic tool calls:
+
+```csharp
+var answer = await llm.Ask("Explain the failed test.", tools: new BuildTools(),
+    maxToolCalls: 4, cancellationToken: timeout.Token);
+```
+
+`BuildTools` contains public methods annotated with `[McpServerTool]`, normally
+in a `[McpServerToolType]` class. Names, descriptions and schemas are derived by
+the official MCP SDK. Methods run through an in-process MCP session, including
+typed arguments, asynchronous results and cancellation. The caller owns the
+instance. Use `typeof(MyTools)` for a static class. Calls are sequential and
+limited to eight total invocations by default. Tool errors stop `Ask`.
+
+Both methods also accept `IEnumerable<ChatMessage>` for an explicit conversation.
+`Complete` and `Ask` without `tools` never execute tools. They let a script
+inspect a tool call, dispatch it, append the matching `ToolChatMessage`, and
+request the next response itself. See `ExplainWithTools` for MCP classes and
+`ExplainWithManualTools` for the manual exchange in the runnable sample.
 
 The URL can be the API base, including `/v1` when required by the provider, or
 the full `/chat/completions` URL. The model must be supported by that endpoint.

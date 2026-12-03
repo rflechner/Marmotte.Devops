@@ -10,6 +10,7 @@
 
     <ItemGroup>
         <PackageReference Include="OpenAI" />
+        <PackageReference Include="ModelContextProtocol.Core" />
         <ProjectReference Include="../Marmotte.Devops/Marmotte.Devops.csproj" />
         <None Include="README.md" Pack="true" PackagePath="/" />
     </ItemGroup>

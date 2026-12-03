@@ -56,6 +56,7 @@
   <Folder Name="/samples/">
     <File Path="samples/Llm/README.md" />
     <File Path="samples/Llm/build.cs" />
+    <File Path="samples/Llm/BuildTools.cs" />
     <File Path="samples/README.md" />
     <File Path="samples/AspNetCoreStart/README.md" />
     <File Path="samples/AspNetCoreStart/build.cs" />
