@@ -147,6 +147,108 @@ uses a typed result and displays the final explanation in a console panel:
 dotnet run --file samples/Llm/build.cs -- --target ExplainWithTools
 ```
 
+## Built-in pipeline tools
+
+`LlmTools` adapts Marmotte's existing helpers to MCP tools. Compose the groups
+you need and pass the result directly to `Ask`:
+
+```csharp
+var tools = LlmTools.Combine(
+    LlmTools.Dotnet(root, timeout: TimeSpan.FromMinutes(5)),
+    LlmTools.Shell(root),
+    LlmTools.Git(root).Only("git_status", "git_diff", "git_log"),
+    LlmTools.ContinuousIntegration(),
+    new BuildTools());
+
+var answer = await llm.Ask(
+    "Inspect the CI context and repository, run the relevant tests, and explain any failures.",
+    tools: tools,
+    maxToolCalls: 12,
+    cancellationToken: cancellationToken);
+
+Console.WriteLine(answer);
+tools.ThrowIfFailed();
+```
+
+| Factory | Available MCP tools |
+| --- | --- |
+| `LlmTools.Dotnet(root)` | `dotnet_execute`, `dotnet_restore`, `dotnet_build`, `dotnet_test`, `dotnet_pack`, `dotnet_publish` |
+| `LlmTools.Shell(root)` | `shell_execute` |
+| `LlmTools.Git(root)` | `git_status`, `git_diff`, `git_log`, `git_changes_since_tag`, `git_stage`, `git_commit`, `git_create_tag` |
+| `LlmTools.ContinuousIntegration()` | `ci_get_context` |
+
+`Only(...)` selects tools by their exact names; `Names` lists them. Unknown names
+and duplicates across combined groups are rejected before contacting the model.
+`Combine` also accepts annotated instances, static tool types, and other sets.
+The model chooses which tools to call; no `ToolChoice` is required.
+
+Dotnet tools call the existing typed helpers, with a generic `dotnet_execute`
+for other commands. `dotnet_test` uses Microsoft.Testing.Platform: supply either
+`project` or `solution`, plus optional testing-platform `arguments`. The shell
+tool passes each argument separately to `Shell.Execute`; it does not interpret
+shell syntax unless a shell executable is explicitly requested.
+
+Working directories are fixed when the sets are created. Each process has a
+two-minute timeout by default; `timeout` changes that limit. The enclosing `Ask`
+cancellation token still applies to every model request and command. Cancellation
+kills the process and its children. The result includes `succeeded`, `started`,
+`exitCode` when available, `standardOutput`, `errorOutput`, `outputTruncated`, and
+`timedOut`. A process that cannot start also returns `startError`. Null fields are
+omitted by MCP serialization. A per-command timeout returns a failure result;
+caller cancellation propagates immediately. Output is unavailable on timeout.
+Each returned stream keeps its last 12,000 characters, configurable through
+`maxOutputCharacters`. The helpers still capture complete process output in
+memory; this limit bounds the model context, not process memory usage.
+
+Unlike an MCP dispatch exception, a nonzero process exit is returned as structured
+data so the model can explain it. **Call `tools.ThrowIfFailed()` after displaying
+the answer to preserve a failed pipeline status.** `HasFailures` remains true
+after a failed command even if a later retry succeeds. Combined and filtered sets
+share this state; create fresh sets for independent pipeline operations. This
+tracking covers built-in Dotnet and Shell commands. Git and custom tool exceptions
+still stop `Ask`. Tool selection is model-driven, so keep mandatory build/test
+gates as deterministic targets; `ThrowIfFailed` cannot verify that a command the
+model never called has passed.
+
+Git tools open and dispose the repository for each operation. Status includes
+up to 100 changed paths; history accepts 1–100 commits; diffs use
+`maxOutputCharacters`. `git_diff` compares tracked working-tree changes with the
+index, or the index with HEAD when `staged` is true. Untracked contents are absent.
+Stage, commit and tag operate locally. Pass `identity: new GitIdentity(name, email)`
+to the factory to override repository configuration; the model cannot choose the
+identity. CI context reads selected GitHub Actions or Azure Pipelines metadata,
+including branch, commit and run identifiers, and returns `provider: local`
+outside those runners. It does not expose token properties or arbitrary variables.
+
+`git_changes_since_tag` returns the branch, HEAD, latest reachable tag (using
+`Git.LatestTag`), commits in `tag..HEAD`, and changed paths between the two trees.
+Local changes are excluded. Without a tag it returns available history and the
+diff from an empty tree. Its `count` parameter defaults to 50, with a maximum of
+100 commits, and it includes at most 100 changed paths. `commitsTruncated`,
+`changesTruncated` and `isShallow` indicate incomplete context.
+
+Dotnet and Shell execute with the script's permissions and inherited environment.
+The working directory is not a filesystem sandbox, and selecting a build command
+still allows project-defined code to run. Command output and Git content are sent
+to the selected model without automatic secret redaction. Select the operations
+and context appropriate for your pipeline.
+
+The [runnable `InspectPipeline` example](../samples/Llm/README.md#built-in-tools)
+combines all four helper families and displays its observations in a panel:
+
+```sh
+dotnet run --file samples/Llm/build.cs -- --target InspectPipeline
+```
+
+The sample's [ReleaseNotes target](../samples/Llm/README.md#release-notes-since-the-latest-tag)
+uses `git_changes_since_tag`, `git_status` and `git_diff` to draft French release
+notes in a panel. It identifies the current branch and baseline tag, summarizes
+committed changes with commit IDs, and separates uncommitted local work.
+
+```sh
+dotnet run --file samples/Llm/build.cs -- --target ReleaseNotes
+```
+
 ## Function calling with explicit history
 
 The [LLM sample's `ExplainWithManualTools` target](../samples/Llm/README.md#manual-function-calling)

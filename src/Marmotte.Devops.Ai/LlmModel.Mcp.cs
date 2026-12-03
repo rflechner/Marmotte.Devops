@@ -1,9 +1,7 @@
 using System.ClientModel.Primitives;
-using System.Reflection;
 using System.Text.Json;
 using ModelContextProtocol;
 using ModelContextProtocol.Protocol;
-using ModelContextProtocol.Server;
 using OpenAI.Chat;
 
 namespace Marmotte.Devops.Ai;
@@ -13,7 +11,7 @@ public sealed partial class LlmModel
     /// <summary>Asks a question with local MCP tools and returns the final text answer.</summary>
     /// <param name="prompt">The user message.</param>
     /// <param name="tools">
-    /// An instance with public methods annotated with McpServerTool, or a Type for static tools.
+    /// An instance with public methods annotated with McpServerTool, a Type for static tools, or an LlmToolSet.
     /// Only annotated methods are exposed. The instance remains owned by the caller.
     /// </param>
     /// <param name="systemPrompt">Optional instructions sent before the user message.</param>
@@ -49,7 +47,7 @@ public sealed partial class LlmModel
 
     /// <summary>Continues an explicit conversation with local MCP tools and returns the final text answer.</summary>
     /// <param name="messages">The nonempty conversation history. This method does not append to the supplied sequence.</param>
-    /// <param name="tools">An instance with public McpServerTool methods, or a Type for static tools.</param>
+    /// <param name="tools">An instance with public McpServerTool methods, a Type for static tools, or an LlmToolSet.</param>
     /// <param name="options">SDK generation settings, copied for this request. Leave Tools empty.</param>
     /// <param name="maxToolCalls">Maximum total number of sequential tool invocations. Must be positive.</param>
     /// <param name="cancellationToken">Cancels model requests, tool calls and the local MCP session.</param>
@@ -71,7 +69,7 @@ public sealed partial class LlmModel
         if (options?.Tools.Count > 0)
             throw new ArgumentException("Leave options.Tools empty when supplying an MCP tool class.", nameof(options));
 
-        var registered = DiscoverTools(tools);
+        var registered = LlmToolSet.From(tools).Tools;
         var requestOptions = options is null ? new ChatCompletionOptions()
             : ModelReaderWriter.Read<ChatCompletionOptions>(ModelReaderWriter.Write(options))!;
         foreach (var tool in registered.Values)
@@ -134,26 +132,4 @@ public sealed partial class LlmModel
         }
     }
 
-    private static Dictionary<string, McpServerTool> DiscoverTools(object tools)
-    {
-        var type = tools as Type ?? tools.GetType();
-        var registered = new Dictionary<string, McpServerTool>(StringComparer.Ordinal);
-        foreach (var method in type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.Static))
-        {
-            if (!method.IsDefined(typeof(McpServerToolAttribute), inherit: true))
-                continue;
-            if (!method.IsStatic && tools is Type)
-                throw new ArgumentException("Pass an instance to use non-static MCP tools.", nameof(tools));
-
-            var tool = McpServerTool.Create(method, method.IsStatic ? null : tools);
-            var name = tool.ProtocolTool.Name;
-            if (name.Length is 0 or > 64 || name.Any(character => !char.IsAsciiLetterOrDigit(character) && character is not ('_' or '-')))
-                throw new ArgumentException("Tool names must contain 1–64 ASCII letters, digits, underscores or hyphens for Chat Completions.", nameof(tools));
-            if (!registered.TryAdd(name, tool))
-                throw new ArgumentException($"Duplicate MCP tool name: '{name}'.", nameof(tools));
-        }
-        if (registered.Count == 0)
-            throw new ArgumentException("Supply a class with at least one public method annotated with McpServerTool.", nameof(tools));
-        return registered;
-    }
 }

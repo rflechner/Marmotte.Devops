@@ -2,11 +2,11 @@
 
 This sample uses the local Marmotte.Devops.Ai project and the official OpenAI
 SDK to explain a fictional test failure, either directly or through a function
-call. It sends only the prompts, tool schema and sample failure data embedded in
-the script.
+call. `InspectPipeline` and `ReleaseNotes` use built-in tools to inspect the actual
+execution context and repository; the other targets use predefined failure data.
 
 Start Unsloth Desktop with the model
-`unsloth/Inkling-2-Mini-GGUF:UD-Q2_K_XL` and its Chat Completions endpoint at
+`Ministral-3-3B-Instruct-2512-GGUF:Q4_K_M` and its Chat Completions endpoint at
 `http://127.0.0.1:8888/v1/chat/completions`.
 
 Set `MARMOTTE_DEVOPS_IA_TOKEN` to your server token in the environment of the process that
@@ -16,7 +16,7 @@ override the defaults:
 | Variable | Default |
 | --- | --- |
 | `OPENAI_BASE_URL` | `http://127.0.0.1:8888/v1/chat/completions` |
-| `OPENAI_MODEL` | `unsloth/Inkling-2-Mini-GGUF:UD-Q2_K_XL` |
+| `OPENAI_MODEL` | `Ministral-3-3B-Instruct-2512-GGUF:Q4_K_M` |
 
 From the repository root, using the .NET 11 SDK:
 
@@ -24,6 +24,8 @@ From the repository root, using the .NET 11 SDK:
 dotnet run --file samples/Llm/build.cs -- --plan
 dotnet run --file samples/Llm/build.cs
 dotnet run --file samples/Llm/build.cs -- --target ExplainWithTools
+dotnet run --file samples/Llm/build.cs -- --target InspectPipeline
+dotnet run --file samples/Llm/build.cs -- --target ReleaseNotes
 dotnet run --file samples/Llm/build.cs -- --target ExplainWithManualTools
 ```
 
@@ -71,6 +73,69 @@ method body with a lookup in your test report. Text and structured MCP results
 are supported; media blocks require a different message conversion. The local
 session does not import an external MCP host's DI container or client features
 such as sampling or elicitation. The caller retains ownership of the tool instance.
+
+## Built-in tools
+
+`InspectPipeline` composes Marmotte's built-in MCP tools:
+
+```csharp
+var tools = LlmTools.Combine(
+    LlmTools.Dotnet(root).Only("dotnet_execute"),
+    LlmTools.Shell(root),
+    LlmTools.Git(root).Only("git_status", "git_log"),
+    LlmTools.ContinuousIntegration());
+```
+
+The prompt asks for CI context, Git status and the latest commit, the SDK version,
+and installed runtimes. Tool selection is automatic. Real tool results are sent
+to the configured model and the answer is displayed in a panel. Dotnet and Shell
+run processes with the script's permissions and environment, in the configured
+repository directory; this directory is not a sandbox.
+
+Commands return exit codes and captured output even on failure, allowing a
+diagnosis. The target calls `tools.ThrowIfFailed()` after displaying the answer,
+so a failed command still fails the target. Each command has a two-minute limit;
+this sample also gives the entire exchange a shared two-minute deadline.
+
+Other available tools include restore, build, test, pack, publish, Git diffs,
+staging, commits and tags. `Only(...)` selects exact tool names, and `Combine`
+also accepts custom MCP classes. See the [built-in tools guide](../../docs/llm.md#built-in-pipeline-tools)
+for the complete list, output limits, and failure semantics.
+
+## Release notes since the latest tag
+
+`ReleaseNotes` asks the model to identify the current branch and draft French
+release notes from the latest reachable tag to HEAD. It exposes three read-only
+tools, with automatic tool selection:
+
+```csharp
+var tools = LlmTools.Git(root).Only(
+    "git_changes_since_tag", "git_status", "git_diff");
+```
+
+`git_changes_since_tag` uses `Git.LatestTag`, returns the branch and commit IDs,
+and excludes commits already reachable from the tag. Tags on unrelated branches
+are ignored. Its file list compares the tag's tree with HEAD, so local staged,
+unstaged and untracked changes do not become release changes.
+
+The prompt asks for the branch, tag and short HEAD SHA, followed by features,
+fixes and other changes with supporting commit SHAs. Any local work appears in
+a separate **Travail local non commité** section, based on `git_status` and
+`git_diff`. Untracked files are listed by path; their contents are not read.
+The generated draft appears in a **Release notes · draft** console panel.
+The target does not create a tag, write a changelog, or publish a release.
+
+Without a tag, the tool uses all available history and compares HEAD with an
+empty tree. An empty repository or a tag at HEAD produces an empty commit list.
+Detached HEAD, shallow history and truncated results are reported explicitly.
+The tool returns at most 50 commits by default (configurable from 1 to 100) and
+100 changed paths; the prompt asks the model to label incomplete notes as partial.
+For complete CI history, fetch tags and use a full checkout, such as
+`fetch-depth: 0` with `actions/checkout`.
+
+```sh
+dotnet run --file samples/Llm/build.cs -- --target ReleaseNotes
+```
 
 ## Manual function calling
 

@@ -43,6 +43,30 @@ typed arguments, asynchronous results and cancellation. The caller owns the
 instance. Use `typeof(MyTools)` for a static class. Calls are sequential and
 limited to eight total invocations by default. Tool errors stop `Ask`.
 
+Built-in tools reuse Marmotte's Dotnet, Shell, Git and CI helpers:
+
+```csharp
+var tools = LlmTools.Combine(
+    LlmTools.Dotnet(root),
+    LlmTools.Shell(root),
+    LlmTools.Git(root).Only("git_status", "git_diff", "git_log"),
+    LlmTools.ContinuousIntegration());
+
+var answer = await llm.Ask("Inspect the pipeline and explain any failures.",
+    tools: tools, cancellationToken: timeout.Token);
+Console.WriteLine(answer);
+tools.ThrowIfFailed();
+```
+
+Each command has a configurable timeout and returns its exit code plus bounded
+output. Failed commands remain available to the model for diagnosis;
+`ThrowIfFailed()` preserves failure in the pipeline even after a successful
+answer or retry. `Only(...)` selects named tools; `Combine` also accepts custom
+MCP classes. Process tools use the script's permissions and environment. CI
+context includes selected run metadata and excludes credentials. See the
+[built-in tools guide](https://rflechner.github.io/Marmotte.Devops/docs/llm.html#built-in-pipeline-tools)
+and the sample's `InspectPipeline` target.
+
 Both methods also accept `IEnumerable<ChatMessage>` for an explicit conversation.
 `Complete` and `Ask` without `tools` never execute tools. They let a script
 inspect a tool call, dispatch it, append the matching `ToolChatMessage`, and

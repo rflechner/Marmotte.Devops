@@ -43,7 +43,7 @@ Marmotte.Devops is the repository and solution name. Build and Deploy have separ
 | `Git` | Read the branch, commits and tags of a repository, then stage, commit and tag, with LibGit2Sharp. | [Git](docs/git.md) |
 | `GitHubActions`, `AzureDevOps` | Read CI variables with IDE completion, and report to the CI. | [GitHub Actions](docs/github-actions.md), [Azure Pipelines](docs/azure-pipelines.md) |
 | `Ssh` | Test an SSH connection and upload files with OpenSSH. | [SSH deployment](docs/ssh-deploy.md) |
-| `Llm` | Connect to an LLM endpoint, select a model, and ask for text or a complete SDK response. | [LLM calls](docs/llm.md) |
+| `Llm`, `LlmTools` | Ask a model for text, invoke MCP tool classes, or compose built-in Dotnet, Shell, Git and CI tools. | [LLM calls](docs/llm.md) |
 
 Targets run one after another; there is no parallel execution or incremental build engine.
 
