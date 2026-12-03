@@ -6,7 +6,7 @@ namespace Marmotte.Devops.Ai;
 [McpServerToolType]
 internal sealed class ShellTools(ToolExecution execution)
 {
-    [McpServerTool(Name = "shell_execute", UseStructuredContent = true, Destructive = true)]
+    [McpServerTool(Name = LlmToolNames.Shell.Execute, UseStructuredContent = true, Destructive = true)]
     [Description("Run an executable in the configured working directory. Arguments are separate strings, not shell syntax. Returns exit code and captured output, including failures. Processes inherit the pipeline environment and permissions.")]
     public Task<CommandResult> Execute(
         [Description("Executable name or path, such as dotnet or git.")] string command,
@@ -14,7 +14,7 @@ internal sealed class ShellTools(ToolExecution execution)
         CancellationToken cancellationToken = default)
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(command);
-        return execution.RunAsync("shell_execute", token => Shell.Execute(command, arguments ?? [],
+        return execution.RunAsync(LlmToolNames.Shell.Execute, token => Shell.Execute(command, arguments ?? [],
             execution.WorkingDirectory, token), cancellationToken);
     }
 }

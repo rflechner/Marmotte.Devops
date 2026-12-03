@@ -7,7 +7,7 @@ namespace Marmotte.Devops.Ai;
 [McpServerToolType]
 internal sealed class ContinuousIntegrationTools
 {
-    [McpServerTool(Name = "ci_get_context", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = LlmToolNames.ContinuousIntegration.GetContext, ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Read selected metadata for the active GitHub Actions or Azure Pipelines run: provider, repository, branch, commit, job and pull-request branches. Returns provider=local outside these runners. Does not return tokens or arbitrary environment variables.")]
     public Dictionary<string, string?> GetContext()
     {

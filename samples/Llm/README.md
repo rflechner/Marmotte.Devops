@@ -80,9 +80,9 @@ such as sampling or elicitation. The caller retains ownership of the tool instan
 
 ```csharp
 var tools = LlmTools.Combine(
-    LlmTools.Dotnet(root).Only("dotnet_execute"),
+    LlmTools.Dotnet(root).Only(LlmToolNames.Dotnet.Execute),
     LlmTools.Shell(root),
-    LlmTools.Git(root).Only("git_status", "git_log"),
+    LlmTools.Git(root).Only(LlmToolNames.Git.Status, LlmToolNames.Git.Log),
     LlmTools.ContinuousIntegration());
 ```
 
@@ -104,13 +104,16 @@ for the complete list, output limits, and failure semantics.
 
 ## Release notes since the latest tag
 
-`ReleaseNotes` asks the model to identify the current branch and draft French
-release notes from the latest reachable tag to HEAD. It exposes three read-only
-tools, with automatic tool selection:
+`ReleaseNotes` asks the model to identify the current branch and write English
+Markdown release notes from the latest reachable tag to HEAD. Tool selection is
+automatic, using public constants:
 
 ```csharp
-var tools = LlmTools.Git(root).Only(
-    "git_changes_since_tag", "git_status", "git_diff");
+var tools = LlmTools.Combine(
+    LlmTools.Git(root).Only(
+        LlmToolNames.Git.ChangesSinceTag, LlmToolNames.Git.Status, LlmToolNames.Git.Diff),
+    LlmTools.Files(sampleDirectory, writablePaths: ["RELEASE_NOTES.md"])
+        .Only(LlmToolNames.Files.Write));
 ```
 
 `git_changes_since_tag` uses `Git.LatestTag`, returns the branch and commit IDs,
@@ -120,10 +123,17 @@ unstaged and untracked changes do not become release changes.
 
 The prompt asks for the branch, tag and short HEAD SHA, followed by features,
 fixes and other changes with supporting commit SHAs. Any local work appears in
-a separate **Travail local non commité** section, based on `git_status` and
+a separate **Uncommitted local work** section, based on `git_status` and
 `git_diff`. Untracked files are listed by path; their contents are not read.
-The generated draft appears in a **Release notes · draft** console panel.
-The target does not create a tag, write a changelog, or publish a release.
+The model saves the complete draft through `files_write` to
+`samples/Llm/RELEASE_NOTES.md`, next to `build.cs`, replacing an existing draft.
+The writer is restricted to that filename. The target checks that the output
+exists, is nonempty and has a new modification time, then displays the model's
+short French confirmation and the absolute path. It does not create a tag or
+publish a release. The generated file is ignored by Git.
+
+See the [website walkthrough](../../docs/sample-llm-release-notes.md) for the
+complete workflow, setup, tool selection and artifact checks.
 
 Without a tag, the tool uses all available history and compares HEAD with an
 empty tree. An empty repository or a tag at HEAD produces an empty commit list.

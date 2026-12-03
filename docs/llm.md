@@ -156,7 +156,7 @@ you need and pass the result directly to `Ask`:
 var tools = LlmTools.Combine(
     LlmTools.Dotnet(root, timeout: TimeSpan.FromMinutes(5)),
     LlmTools.Shell(root),
-    LlmTools.Git(root).Only("git_status", "git_diff", "git_log"),
+    LlmTools.Git(root).Only(LlmToolNames.Git.Status, LlmToolNames.Git.Diff, LlmToolNames.Git.Log),
     LlmTools.ContinuousIntegration(),
     new BuildTools());
 
@@ -174,6 +174,7 @@ tools.ThrowIfFailed();
 | --- | --- |
 | `LlmTools.Dotnet(root)` | `dotnet_execute`, `dotnet_restore`, `dotnet_build`, `dotnet_test`, `dotnet_pack`, `dotnet_publish` |
 | `LlmTools.Shell(root)` | `shell_execute` |
+| `LlmTools.Files(root)` | `files_read`, `files_less`, `files_tail`, `files_list`, `files_grep`, `files_write`, `files_replace`, `files_edit_lines`, `files_append`, `files_prepend`, `files_delete` |
 | `LlmTools.Git(root)` | `git_status`, `git_diff`, `git_log`, `git_changes_since_tag`, `git_stage`, `git_commit`, `git_create_tag` |
 | `LlmTools.ContinuousIntegration()` | `ci_get_context` |
 
@@ -181,6 +182,18 @@ tools.ThrowIfFailed();
 and duplicates across combined groups are rejected before contacting the model.
 `Combine` also accepts annotated instances, static tool types, and other sets.
 The model chooses which tools to call; no `ToolChoice` is required.
+
+Use the public `LlmToolNames` constants for completion and refactoring support:
+
+```csharp
+var tools = LlmTools.Files(root).Only(
+    LlmToolNames.Files.Read,
+    LlmToolNames.Files.Grep,
+    LlmToolNames.Files.Replace);
+```
+
+Constants are grouped under `Dotnet`, `Shell`, `Git`, `Files`, and
+`ContinuousIntegration`. The MCP attributes use these same constants.
 
 Dotnet tools call the existing typed helpers, with a generic `dotnet_execute`
 for other commands. `dotnet_test` uses Microsoft.Testing.Platform: supply either
@@ -240,14 +253,78 @@ combines all four helper families and displays its observations in a panel:
 dotnet run --file samples/Llm/build.cs -- --target InspectPipeline
 ```
 
-The sample's [ReleaseNotes target](../samples/Llm/README.md#release-notes-since-the-latest-tag)
-uses `git_changes_since_tag`, `git_status` and `git_diff` to draft French release
-notes in a panel. It identifies the current branch and baseline tag, summarizes
-committed changes with commit IDs, and separates uncommitted local work.
+The sample's [ReleaseNotes target](sample-llm-release-notes.md) combines Git tools
+with `files_write` to save an English Markdown draft alongside `build.cs`.
+It identifies the current branch and baseline tag, summarizes committed changes
+with commit IDs, and separates uncommitted local work.
 
 ```sh
 dotnet run --file samples/Llm/build.cs -- --target ReleaseNotes
 ```
+
+## Read, search and edit files
+
+`LlmTools.Files(root)` operates on UTF-8 text files under a fixed directory.
+Relative paths are resolved against that root; absolute paths must also be
+inside it. Symbolic links and reparse points below the root are rejected.
+These are application-level path checks, not an OS sandbox against concurrent
+filesystem changes.
+
+| Tool constant | Operation |
+| --- | --- |
+| `LlmToolNames.Files.Read` | Read a whole file, or a zero-based character range with `offset` and `length`. |
+| `LlmToolNames.Files.Less` | Read a page with one-based `startLine` and `lineCount`. |
+| `LlmToolNames.Files.Tail` | Read the last `lineCount` lines, without following future writes. |
+| `LlmToolNames.Files.List` | List a directory, optionally recursively, with a filename pattern. |
+| `LlmToolNames.Files.Grep` | Search literal text or a .NET regular expression, returning paths, lines and columns. |
+| `LlmToolNames.Files.Write` | Create a file, or replace it when `overwrite: true`; create missing parent directories. |
+| `LlmToolNames.Files.Replace` | Replace exact text; `expectedOccurrences` defaults to one. Empty replacement text removes it. |
+| `LlmToolNames.Files.EditLines` | Replace or delete a range of complete lines, or insert before a line with `deleteLineCount: 0`. |
+| `LlmToolNames.Files.Append` | Add text at the end, creating a missing file. |
+| `LlmToolNames.Files.Prepend` | Add text at the beginning, creating a missing file. |
+| `LlmToolNames.Files.Delete` | Delete one text file; directories are rejected. |
+
+Reads return `content`, `offset`, `nextOffset`, `totalCharacters`, `hasMore`,
+`truncated`, and the file's `sha256`. Character offsets count UTF-16 code units,
+excluding a UTF-8 BOM, and do not split surrogate pairs. Continue with
+`files_read` at `nextOffset` when a read or page is truncated. `Tail` keeps the
+end of its requested range; `truncated` means leading text was omitted.
+`Less` is a non-interactive page read, not a terminal pager.
+
+`maxOutputCharacters` defaults to 12000; `maxFileBytes` defaults to 4 MiB and
+applies even to partial reads, tail and edits. Files are loaded as bounded text
+snapshots; larger logs require a larger configured limit. Invalid UTF-8 and NUL
+characters are rejected by text operations. Existing BOMs and Unix permission
+bits are preserved on edits. Text is inserted verbatim: append, prepend and line
+edits do not add or normalize newlines. A final newline terminates the preceding
+line; it does not count as an extra empty line. Insert at `lineCount + 1` for EOF.
+
+Edits can include `expectedSha256`, using a hash returned by an earlier read.
+A stale hash, ambiguous replacement, invalid line range or oversized result
+fails without replacing the file. Writes use a temporary sibling file and rename
+it after validation; interruption before replacement leaves existing content
+intact. File errors stop `Ask` as MCP errors, independently of command failure
+tracking in `ThrowIfFailed()`.
+
+`Grep` accepts a file or directory, `filePattern` (filename `*`/`?` matching),
+`recursive`, `ignoreCase`, and `regex`. It returns one match per line with
+one-based line/column numbers. Regex matching has a 200 ms timeout per line.
+The defaults are 100 matches and 1000 scanned files; text output is also bounded.
+`filesSkipped` counts oversized, binary and invalid UTF-8 files. Match previews
+include `textStartColumn` and a truncation flag. Directory traversal for grep
+and listing skips links and `.git` directories; it does not apply `.gitignore`.
+
+Select operations with `Only(...)` and optionally restrict mutations to exact
+paths using `writablePaths`. Null permits any file under the root; an empty list
+permits no writes. The list is configured by the script, not by the model:
+
+```csharp
+var outputTools = LlmTools.Files(sampleDirectory,
+    writablePaths: ["RELEASE_NOTES.md"])
+    .Only(LlmToolNames.Files.Write);
+```
+
+This is the setup used by the [release notes walkthrough](sample-llm-release-notes.md).
 
 ## Function calling with explicit history
 

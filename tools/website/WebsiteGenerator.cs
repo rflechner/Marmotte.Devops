@@ -53,6 +53,7 @@ sealed class WebsiteGenerator(PathInfo root, PathInfo output)
         new("windows-remoting-poc.md", "windows-remoting.html", "Windows remoting (not ready)", "Deploy"),
         new("samples.md", "samples.html", "All samples", "Samples"),
         new("sample-aspnetcore-integration-tests.md", "sample-aspnetcore-integration-tests.html", "Two APIs and integration tests", "Samples"),
+        new("sample-llm-release-notes.md", "sample-llm-release-notes.html", "LLM release notes", "Samples"),
         new("contributing.md", "contributing.html", "Contributing and releases", "Project"),
     ];
 

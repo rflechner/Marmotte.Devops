@@ -52,6 +52,7 @@ Explore complete, runnable use cases that combine the toolkit's building blocks.
 | --- | --- |
 | [All samples](samples.md) | The catalog of standalone projects and build scripts. |
 | [Two APIs and integration tests](sample-aspnetcore-integration-tests.md) | Start two real HTTPS APIs, assign collision-free ports, run xUnit tests, and clean up automatically. |
+| [LLM release notes](sample-llm-release-notes.md) | Let a model inspect Git changes and write a Markdown draft through selected built-in tools. |
 
 ## Project
 

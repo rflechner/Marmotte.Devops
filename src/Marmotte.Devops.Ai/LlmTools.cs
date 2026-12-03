@@ -62,6 +62,16 @@ public static class LlmTools
     /// <returns>A context tool that excludes credentials and arbitrary environment variables.</returns>
     public static LlmToolSet ContinuousIntegration() => LlmToolSet.From(new ContinuousIntegrationTools());
 
+    /// <summary>Creates tools to read, page, search, create, edit, append, prepend and delete UTF-8 text files.</summary>
+    /// <param name="rootDirectory">The root for relative paths. Paths outside it and symbolic links below it are rejected.</param>
+    /// <param name="maxOutputCharacters">The maximum returned text per read or search, at least two; defaults to 12000.</param>
+    /// <param name="maxFileBytes">The maximum size of each text file read or written; defaults to 4 MiB.</param>
+    /// <param name="writablePaths">Optional exact file paths allowed for mutations, relative to rootDirectory or absolute inside it. Null permits all files under the root; an empty collection permits none.</param>
+    /// <returns>A file tool set. Use Only with LlmToolNames.Files constants to select operations.</returns>
+    public static LlmToolSet Files(PathInfo rootDirectory, int maxOutputCharacters = 12000, int maxFileBytes = 4 * 1024 * 1024,
+        IReadOnlyCollection<string>? writablePaths = null)
+        => LlmToolSet.From(new FileTools(rootDirectory, maxOutputCharacters, maxFileBytes, writablePaths));
+
     private static LlmToolSet WithExecution(object tools, ToolExecution execution)
         => new(new Dictionary<string, McpServerTool>(LlmToolSet.From(tools).Tools, StringComparer.Ordinal), [execution]);
 }

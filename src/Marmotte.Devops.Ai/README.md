@@ -43,13 +43,14 @@ typed arguments, asynchronous results and cancellation. The caller owns the
 instance. Use `typeof(MyTools)` for a static class. Calls are sequential and
 limited to eight total invocations by default. Tool errors stop `Ask`.
 
-Built-in tools reuse Marmotte's Dotnet, Shell, Git and CI helpers:
+Built-in tools reuse Marmotte's Dotnet, Shell, Git and CI helpers and add text file operations:
 
 ```csharp
 var tools = LlmTools.Combine(
     LlmTools.Dotnet(root),
     LlmTools.Shell(root),
-    LlmTools.Git(root).Only("git_status", "git_diff", "git_log"),
+    LlmTools.Files(root).Only(LlmToolNames.Files.Read, LlmToolNames.Files.Grep),
+    LlmTools.Git(root).Only(LlmToolNames.Git.Status, LlmToolNames.Git.Diff, LlmToolNames.Git.Log),
     LlmTools.ContinuousIntegration());
 
 var answer = await llm.Ask("Inspect the pipeline and explain any failures.",
@@ -66,6 +67,13 @@ MCP classes. Process tools use the script's permissions and environment. CI
 context includes selected run metadata and excludes credentials. See the
 [built-in tools guide](https://rflechner.github.io/Marmotte.Devops/docs/llm.html#built-in-pipeline-tools)
 and the sample's `InspectPipeline` target.
+
+`LlmToolNames` provides constants for every built-in tool, grouped by family.
+`Files` also supports whole-file writes, exact text replacement, line edits,
+append, prepend and deletion, plus paged reads (`Less`), `Tail` and directory
+listing. Paths stay under the configured root and links are rejected. Optional
+`writablePaths` restricts edits to named files. The sample's `ReleaseNotes`
+target combines Git inspection with a writer for `RELEASE_NOTES.md`.
 
 Both methods also accept `IEnumerable<ChatMessage>` for an explicit conversation.
 `Complete` and `Ask` without `tools` never execute tools. They let a script

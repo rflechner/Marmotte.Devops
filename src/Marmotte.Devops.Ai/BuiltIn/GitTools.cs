@@ -27,7 +27,7 @@ internal sealed class GitTools
         _identity = identity;
     }
 
-    [McpServerTool(Name = "git_status", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = LlmToolNames.Git.Status, ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Read the local repository branch, HEAD, dirty state and changed file paths, including untracked files. Returns at most 100 paths.")]
     public GitStatusResult Status()
     {
@@ -38,7 +38,7 @@ internal sealed class GitTools
             files.Take(100).Select(file => new GitFileChange(file.FilePath, file.State.ToString())).ToArray(), files.Length > 100);
     }
 
-    [McpServerTool(Name = "git_diff", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = LlmToolNames.Git.Diff, ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Read tracked-file changes. By default compare the working tree against the index; staged=true compares the index against HEAD. Untracked file contents are not included.")]
     public GitDiffResult Diff(bool staged = false)
     {
@@ -49,7 +49,7 @@ internal sealed class GitTools
         return new(ToolExecution.Tail(patch.Content, _maxOutputCharacters), patch.Content.Length > _maxOutputCharacters);
     }
 
-    [McpServerTool(Name = "git_log", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = LlmToolNames.Git.Log, ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Read recent commits reachable from HEAD. Count must be between 1 and 100. Commit subjects are limited to 500 characters.")]
     public GitLogEntry[] Log(int count = 10)
     {
@@ -61,7 +61,7 @@ internal sealed class GitTools
             commit.Author.Name, commit.Author.When)).ToArray();
     }
 
-    [McpServerTool(Name = "git_changes_since_tag", ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = LlmToolNames.Git.ChangesSinceTag, ReadOnly = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Read the current branch, HEAD, latest reachable tag, commits after that tag, and committed file changes from the tag to HEAD. Uses Git.LatestTag; tags on unrelated branches are excluded. Without a tag, returns available history and changes from an empty tree. Excludes uncommitted changes: use git_status and git_diff for those. Count is 1–100; file changes are limited to 100. Check truncation flags and isShallow before claiming completeness.")]
     public GitReleaseChanges ChangesSinceTag(int count = 50)
     {
@@ -90,7 +90,7 @@ internal sealed class GitTools
             files.Take(100).Select(file => new GitFileChange(file.Path, file.Status.ToString())).ToArray(), files.Length > 100);
     }
 
-    [McpServerTool(Name = "git_stage", Destructive = true, OpenWorld = false)]
+    [McpServerTool(Name = LlmToolNames.Git.Stage, Destructive = true, OpenWorld = false)]
     [Description("Stage specified paths or patterns for a local commit using Git.Stage. Paths are relative to the repository root. Does not commit or push.")]
     public string Stage([Description("Paths or patterns to stage; at least one is required.")] string[] paths)
     {
@@ -102,7 +102,7 @@ internal sealed class GitTools
         return "Paths staged.";
     }
 
-    [McpServerTool(Name = "git_commit", Destructive = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = LlmToolNames.Git.Commit, Destructive = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Commit already staged changes locally using Git.Commit and the configured identity. Does not stage files or push.")]
     public GitCommit Commit(string message)
     {
@@ -110,7 +110,7 @@ internal sealed class GitTools
         return git.Commit(message, _identity);
     }
 
-    [McpServerTool(Name = "git_create_tag", Destructive = true, OpenWorld = false, UseStructuredContent = true)]
+    [McpServerTool(Name = LlmToolNames.Git.CreateTag, Destructive = true, OpenWorld = false, UseStructuredContent = true)]
     [Description("Create a local tag on HEAD. Supply a message for an annotated tag. Existing tags are not replaced; tags are not pushed.")]
     public GitTag CreateTag(string name, string? message = null)
     {
