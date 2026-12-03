@@ -14,9 +14,10 @@ Marmotte.Devops is the repository and solution name. Build and Deploy have separ
 
 | Component | Responsibility | Entry point |
 | --- | --- | --- |
-| [Marmotte.Devops](src/Marmotte.Devops) | Shared APIs: paths, processes, .NET CLI commands, command-line arguments, Git, and CI variables. | Brought by the two packages below. |
+| [Marmotte.Devops](src/Marmotte.Devops) | Shared APIs: paths, processes, .NET CLI commands, command-line arguments, Git, and environment variables. | Brought by Build, Deploy, and Ai. |
 | [Marmotte.Devops.Build](src/Marmotte.Devops.Build) | Build orchestration with named targets, and version computation. | [Getting started](docs/getting-started.md) and the repository's own [build.cs](build.cs). |
 | [Marmotte.Devops.Deploy](src/Marmotte.Devops.Deploy) | Experimental remote sessions: SSH connection tests and file uploads with OpenSSH. | [deploy-ssh.cs](deploy-ssh.cs) and the [SSH deployment guide](docs/ssh-deploy.md). |
+| [Marmotte.Devops.Ai](src/Marmotte.Devops.Ai) | Optional LLM calls through the official OpenAI SDK, including compatible local servers. | [LLM guide](docs/llm.md) and [Unsloth sample](samples/Llm/README.md). |
 | [Marmotte.Devops.Mcp](src/Marmotte.Devops.Mcp) | MCP stdio server packaged as a .NET tool: search guides, inspect APIs and inherited options, and read method implementations. | [Installation and MCP client configuration](src/Marmotte.Devops.Mcp/README.md). |
 | [Marmotte.Deploy.Windows](src/Marmotte.Deploy.Windows) | ⚠️ **Not ready, not fully tested.** Windows deployment through PowerShell Remoting / WinRM, only tried on a local loopback session. Not packed. | [deploy-winrm.cs](deploy-winrm.cs) and the [Windows remoting guide](docs/windows-remoting-poc.md). |
 
@@ -38,9 +39,11 @@ Marmotte.Devops is the repository and solution name. Build and Deploy have separ
 | `AspNetCore` | Start ASP.NET Core apps with dynamic Kestrel ports, discover addresses, and manage their lifetime. | [ASP.NET Core](docs/aspnetcore.md) |
 | `PathInfo` | Compose paths, enumerate glob matches, and display Spectre.Console directory trees. | [Paths and globs](docs/paths-and-globs.md) |
 | `Args` | Read typed options from the script's command line. | [Command-line arguments](docs/command-line-arguments.md) |
+| `Env` | Read required environment variables with explicit errors when missing or blank. | [Environment variables](docs/command-line-arguments.md#environment-variables) |
 | `Git` | Read the branch, commits and tags of a repository, then stage, commit and tag, with LibGit2Sharp. | [Git](docs/git.md) |
 | `GitHubActions`, `AzureDevOps` | Read CI variables with IDE completion, and report to the CI. | [GitHub Actions](docs/github-actions.md), [Azure Pipelines](docs/azure-pipelines.md) |
 | `Ssh` | Test an SSH connection and upload files with OpenSSH. | [SSH deployment](docs/ssh-deploy.md) |
+| `Llm`, `LlmTools`, `LlmToolNames` | Ask a model for text, invoke MCP tool classes, or compose built-in Dotnet, Shell, Git, CI and file tools. | [LLM calls](docs/llm.md) |
 
 Targets run one after another; there is no parallel execution or incremental build engine.
 

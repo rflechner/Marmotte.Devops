@@ -31,6 +31,7 @@ PathInfo root = Runtime.GetScriptDirectory();
 var solution = root / "Marmotte.Devops.slnx";
 
 PathInfo[] publishedProjects = [
+    root / "src" / "Marmotte.Devops.Ai" / "Marmotte.Devops.Ai.csproj",
     root / "src" / "Marmotte.Devops" / "Marmotte.Devops.csproj",
     root / "src" / "Marmotte.Devops.Build" / "Marmotte.Devops.Build.csproj",
     root / "src" / "Marmotte.Devops.Deploy" / "Marmotte.Devops.Deploy.csproj",

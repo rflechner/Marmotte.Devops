@@ -15,6 +15,22 @@ var retries = options.GetInt("--retries", "-r");                      // 3
 
 `Args.CommandLineArgs` holds the options of the current process, parsed once, for code that does not have access to `args`.
 
+## Environment variables
+
+Use `Env.GetRequired` for configuration that must be exported to the script's
+process, such as a token supplied by a CI secret:
+
+```csharp
+using Marmotte.Devops;
+
+var token = Env.GetRequired("MARMOTTE_DEVOPS_IA_TOKEN");
+```
+
+It returns the value unchanged, or throws `InvalidOperationException` naming
+the variable when it is absent, empty or whitespace. Each call reads the current
+process environment. For optional variables, use `Environment.GetEnvironmentVariable`
+with a default value as needed.
+
 ## Syntax
 
 - An argument is an option name when it starts with `--`, or with a single `-` followed by a letter, such as `-p`. The next argument is its value, unless it is also an option name or there is none: the option is then a flag, and its value is the empty string.
