@@ -1,6 +1,6 @@
 # Paths and globs
 
-`PathInfo` composes paths with the `/` operator, checks files and directories, and enumerates glob matches.
+`PathInfo` composes paths with the `/` operator, checks files and directories, enumerates glob matches, and renders directory trees with Spectre.Console.
 
 ```csharp
 using Marmotte.Devops;
@@ -48,4 +48,41 @@ Filter the results with LINQ, for example to keep only files:
 PathInfo[] packages = (packagesDirectory / "*.nupkg").GetChildren()
     .Where(path => path.IsFile && !path.Name.EndsWith(".symbols.nupkg", StringComparison.OrdinalIgnoreCase))
     .ToArray();
+```
+
+## Display a directory tree
+
+`ToTree()` reads a path and returns a [Spectre.Console tree](https://spectreconsole.net/widgets/tree/). Write it to the console to inspect a publish folder or other build output:
+
+```csharp
+using Marmotte.Devops;
+using Spectre.Console;
+
+PathInfo artefacts = "artefacts";
+PathInfo publish = artefacts / "publish";
+
+AnsiConsole.Write(publish.ToTree(maxDepth: 3));
+```
+
+For a publish folder containing the files below, the terminal shows this tree (directories appear in aqua on a color terminal; path separators follow the platform):
+
+```text
+artefacts/publish
+├── wwwroot
+│   └── css
+│       └── site.css
+├── MyApp.dll
+└── appsettings.json
+```
+
+Omit `maxDepth` to include every level. `0` shows only the root and `1` includes its direct children. The root label keeps the path you supplied; descendants use their names. Directories appear before files, with each group sorted by name using ordinal comparison. Hidden entries are included. Directory links are displayed but never followed, even when the root is a link, and inaccessible directories are skipped. A file, an empty directory, or a missing path produces a root-only tree.
+
+Names are literal text, so brackets in file names are not interpreted as Spectre markup. `ToTree()` requires a literal path: glob patterns throw `InvalidOperationException`, and a negative depth throws `ArgumentOutOfRangeException`. Use `GetChildren()` to enumerate glob matches first.
+
+The returned `Tree` can be customized or used inside other Spectre.Console widgets:
+
+```csharp
+var tree = publish.ToTree(maxDepth: 2);
+tree.Style = Style.Parse("grey");
+AnsiConsole.Write(new Panel(tree).Header("Publish output"));
 ```

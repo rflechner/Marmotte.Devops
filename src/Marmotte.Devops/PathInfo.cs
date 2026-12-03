@@ -7,7 +7,7 @@
 /// As a result, <c>"src/"</c> and <c>"src"</c> are equal paths.
 /// A path can also be a glob pattern, see <see cref="GetChildren"/>.
 /// </summary>
-public record PathInfo(string Value)
+public partial record PathInfo(string Value)
 {
     private static readonly EnumerationOptions MatchOptions = new()
     {

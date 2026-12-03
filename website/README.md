@@ -33,6 +33,8 @@ Edit the landing page copy and links in `index.html`, and the guides in `docs/`.
 
 The hero code is an excerpt of target definitions; the terminal output beside it is illustrative, shaped like the output of `RunTarget`, and does not execute commands. CI snippets assume the repository has been checked out and the required SDK installed. Local execution does not replace validation of the runner environment.
 
+The directory tree section shows `PathInfo.ToTree(maxDepth: 3)` beside its output for an example publish folder. The preview uses Unix path separators and aqua directory labels, matching the helper's rendering on a color terminal. The [paths guide](../docs/paths-and-globs.md#display-a-directory-tree) covers depth limits and traversal behavior.
+
 The portability section shows GitHub Actions and Azure Pipelines invoking the same script. This illustrates separating core build rules from CI configuration, not automatic provider migration. Triggers, runners, secrets, provider-specific variables, and publishing integrations still require configuration or adaptation.
 
 ## Publishing

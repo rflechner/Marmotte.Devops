@@ -164,6 +164,8 @@ nav > a:hover, .site-footer a:hover { color: var(--teal); }
 .requirement { margin: 1.4rem 0 .4rem; color: #c2d1d2; font-size: .875rem; }
 .quickstart-code { min-width: 0; overflow: hidden; background: #101e24; border: 1px solid #38565d; border-radius: 9px; }
 .quickstart-code pre { padding: 1.5rem; font-size: .875rem; line-height: 1.9; }
+.path-tree-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 2rem; margin-top: 2rem; }
+.tree-directory { color: #00ffff; }
 .project-status { display: flex; align-items: center; gap: 1rem; padding: 1.4rem 0 2.5rem; color: var(--muted); font-size: .875rem; }
 .site-footer { border-top: 1px solid var(--line); background: var(--bg-deep); }
 .footer-inner { display: flex; align-items: center; gap: 2rem; min-height: 7.5rem; }
@@ -282,6 +284,7 @@ nav > a[aria-current] { color: var(--teal); }
   .ci-examples { border-left: 0; border-top: 1px solid #426267; padding: 1.25rem 0 0; }
   .toolkit-grid { gap: 2.5rem; }
   .quickstart-grid { grid-template-columns: 1fr; gap: 2rem; }
+  .path-tree-grid { grid-template-columns: 1fr; }
   .quickstart h2 br { display: none; }
   .footer-inner { flex-wrap: wrap; gap: 1.5rem; padding-block: 2rem; }
   .mountain-icon { display: none; }
