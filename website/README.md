@@ -16,20 +16,24 @@ Open [http://localhost:8080](http://localhost:8080) in your browser and stop the
 
 Without `--target Serve`, the script only generates the website into `artefacts/website`. See the [website build guide](../tools/website/README.md) for the targets and options.
 
-You can also open `website/index.html` directly in a browser to work on the landing page alone; its links to the documentation only work in the generated website.
+To work on just the landing pages, serve `website/` over HTTP (for example, `python3 -m http.server 8080 --directory website`). The interactive demo uses JavaScript modules, and links to the reference guides only work in the generated website.
 
 ## Files
 
 | File | Purpose |
 | --- | --- |
-| `index.html` | The landing page: semantic content, inline SVG icons, navigation, and code examples. |
+| `index.html` | The English landing page, at the existing root URL. |
+| `fr/index.html`, `fr/docs.html` | French landing page and documentation overview. The detailed guides keep their English URLs. |
+| `feedback/` | Shared feedback simulation, canvas projection, styles and localized scenarios. |
 | `styles.css` | Layout, theme, syntax highlighting, documentation pages, responsive breakpoints, and accessibility styles. |
 | `_layouts/doc.html` | The layout of the documentation pages: header, navigation, outline, and footer. Not published as is. |
 | `assets/marmotte-mascot.png` | Unmodified copy of the project's existing mascot from `docs/images/marmotte-mascot.png`. |
 
 ## Editing
 
-Edit the landing page copy and links in `index.html`, and the guides in `docs/`. Adjust colors, fonts, spacing, and breakpoints in `styles.css`; theme variables are defined in `:root`. The pages use system fonts and make no requests to font or script CDNs, and contain no JavaScript.
+Keep the copy, section anchors and feedback controls aligned between `index.html` and `fr/index.html`. Edit the guides in `docs/`, and use the French documentation overview to link to those English guides explicitly. The language switch uses ordinary links and both pages work without JavaScript. Theme variables are defined in `styles.css`. The site uses system fonts and has no script or font CDN dependencies.
+
+The feedback demo starts when it enters the viewport and pauses its timer offscreen. With reduced motion or JavaScript disabled, visitors can step through the demo manually or read the static comparison, respectively. Update the example outcomes in both `feedback/en.js` and `feedback/fr.js` when changing the scenario.
 
 The hero code is an excerpt of target definitions; the terminal output beside it is illustrative, shaped like the output of `RunTarget`, and does not execute commands. CI snippets assume the repository has been checked out and the required SDK installed. Local execution does not replace validation of the runner environment.
 

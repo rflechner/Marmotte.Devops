@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071f23">
+  <meta name="description" content="Premiers pas avec Marmotte.Devops et liens vers les guides techniques.">
+  <title>Documentation — Marmotte.Devops</title>
+  <link rel="icon" href="../assets/marmotte-mascot.png" type="image/png">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body class="doc-page">
+  <a class="skip-link" href="#main">Aller au contenu</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="Accueil Marmotte.Devops"><img src="../assets/marmotte-mascot.png" alt="" width="44" height="44"><span>Marmotte<span class="brand-accent">.Devops</span></span></a>
+      <span class="badge experimental-badge">Expérimental</span>
+      <nav aria-label="Navigation principale">
+        <a href="./#why-csharp">Pourquoi C#</a>
+        <a href="./#build">Build</a>
+        <a href="./#deploy">Deploy</a>
+        <a href="docs.html" aria-current="page">Documentation</a>
+      </nav>
+      <nav class="language-switch" aria-label="Langue de la page">
+        <a href="../docs/" lang="en" hreflang="en" aria-label="English">EN</a>
+        <a href="docs.html" lang="fr" hreflang="fr" aria-current="page">FR</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container section-space" id="main">
+    <div class="doc-content">
+      <p class="eyebrow">Marmotte.Devops</p>
+      <h1>Documentation</h1>
+      <p>Écrivez votre logique de build dans un script C#, exécutez-la sur votre machine, puis confiez le même script à votre CI. Marmotte.Devops reste expérimental et ses API peuvent évoluer.</p>
+      <h2 id="demarrer">Démarrer en local</h2>
+      <p>Installez le SDK .NET 11 et Git, puis essayez le script de build du dépôt. La première commande .NET affiche le plan sans l’exécuter. La seconde lance la cible <code>Build</code> et ses dépendances.</p>
+      <div class="doc-code"><div class="window-bar"><span class="terminal-title">Terminal</span></div><pre tabindex="0"><code>git clone https://github.com/rflechner/Marmotte.Devops.git
+cd Marmotte.Devops
+dotnet run --file build.cs -- --plan
+dotnet run --file build.cs -- --target Build</code></pre></div>
+      <h2 id="guides">Guides techniques</h2>
+      <p>Les guides de référence sont maintenus en anglais.</p>
+      <ul>
+        <li><a href="../docs/getting-started.html" hreflang="en">Écrire votre premier script de build (EN)</a></li>
+        <li><a href="../docs/targets.html" hreflang="en">Déclarer des cibles et leurs dépendances (EN)</a></li>
+        <li><a href="../docs/mcp.html" hreflang="en">Configurer le MCP pour un agent de code (EN)</a></li>
+        <li><a href="../docs/github-actions.html" hreflang="en">Exécuter le script avec GitHub Actions (EN)</a></li>
+        <li><a href="../docs/azure-pipelines.html" hreflang="en">Exécuter le script avec Azure Pipelines (EN)</a></li>
+        <li><a href="../docs/samples.html" hreflang="en">Parcourir les exemples (EN)</a></li>
+        <li><a href="../docs/" hreflang="en">Tous les guides (EN)</a></li>
+      </ul>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner"><a class="brand" href="./" aria-label="Accueil Marmotte.Devops"><img src="../assets/marmotte-mascot.png" alt="" width="36" height="36" loading="lazy"><span>Marmotte<span class="brand-accent">.Devops</span></span></a><p>Écrivez en C#. Itérez en local.</p><a href="https://github.com/rflechner/Marmotte.Devops">Retrouvez le projet sur GitHub</a></div>
+  </footer>
+</body>
+</html>
