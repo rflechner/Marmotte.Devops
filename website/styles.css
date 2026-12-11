@@ -359,3 +359,12 @@ nav > a[aria-current] { color: var(--teal); }
   html { scroll-behavior: auto; }
   *, *::before, *::after { transition: none !important; }
 }
+
+/* Locale links stay separate from the product navigation. */
+.site-header .language-switch { flex: 0 0 auto; gap: .1rem; margin-left: 0; padding: .18rem; border: 1px solid var(--line); border-radius: 6px; font-size: .79rem; }
+.language-switch a { padding: .14rem .44rem; border-radius: 4px; color: var(--muted); line-height: 1.65; }
+.language-switch a[aria-current] { color: var(--teal); background: var(--surface); }
+@media (max-width: 640px) {
+  .site-header nav:not(.language-switch) { order: 1; }
+  .site-header .language-switch { width: auto; margin-left: auto; }
+}
