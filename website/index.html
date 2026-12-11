@@ -7,7 +7,11 @@
   <meta name="description" content="Code your pipeline. Shorten the feedback loop. Marmotte.Devops keeps C# build logic with your project, for local iteration and less coupling to your CI provider.">
   <title>Marmotte.Devops — Code your pipeline.</title>
   <link rel="icon" href="assets/marmotte-mascot.png" type="image/png">
+  <link rel="alternate" hreflang="en" href="https://rflechner.github.io/Marmotte.Devops/">
+  <link rel="alternate" hreflang="fr" href="https://rflechner.github.io/Marmotte.Devops/fr/">
   <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="feedback/feedback.css">
+  <script type="module" src="feedback/demo.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -38,6 +42,10 @@
         <a href="docs/mcp.html">MCP</a>
         <a href="docs/samples.html">Samples</a>
         <a class="button button-small button-outline" href="https://github.com/rflechner/Marmotte.Devops"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>GitHub</a>
+      </nav>
+      <nav class="language-switch" aria-label="Page language">
+        <a href="./" lang="en" hreflang="en" aria-current="page">EN</a>
+        <a href="fr/" lang="fr" hreflang="fr" aria-label="Français">FR</a>
       </nav>
     </div>
   </header>
@@ -105,7 +113,52 @@
           <h2 id="feedback-title">Feedback before the commit.</h2>
           <p>Try the build logic locally, then let CI run the same script.</p>
         </div>
-        <div class="workflow-comparison">
+        <div class="feedback-demo" id="feedback-demo" hidden>
+          <figure class="scene" id="scene" aria-labelledby="scene-title" data-mode="local">
+            <figcaption class="scene-header">
+              <div class="scene-title" id="scene-title"><svg class="icon" aria-hidden="true"><use href="#icon-layers"/></svg><span>Feedback loop in 3D</span></div>
+              <div class="switch" role="group" aria-label="Workflow to visualize">
+                <button type="button" data-mode="remote" aria-pressed="false">CI only</button>
+                <button type="button" data-mode="local" aria-pressed="true">With Marmotte</button>
+              </div>
+            </figcaption>
+            <div class="scene-body" id="scene-body">
+              <canvas id="orbit" aria-hidden="true"></canvas>
+              <div class="scene-labels" id="scene-labels" aria-hidden="true"></div>
+              <div class="scene-center" aria-hidden="true"><span id="diagram-tag"></span><strong id="diagram-core"></strong></div>
+              <div class="scene-exit" id="scene-exit" aria-hidden="true">
+                <span class="exit-node" data-stage="ready"><svg class="icon" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></svg> All green</span>
+                <span class="exit-link"></span>
+                <span class="exit-node" data-stage="push"><svg class="icon" viewBox="0 0 24 24"><path d="M12 16V4m-5 5 5-5 5 5M5 17v3h14v-3"/></svg> Push</span>
+                <span class="exit-link"></span>
+                <span class="exit-node" data-stage="ci"><svg class="icon"><use href="#icon-terminal"/></svg> CI</span>
+              </div>
+              <div class="scene-edge"><span class="scene-cross" aria-hidden="true">+</span><span class="scene-hint" id="scene-hint">Drag to tilt</span><span class="scene-cross" aria-hidden="true">+</span></div>
+            </div>
+            <div class="scene-footer">
+              <span class="scene-status"><span class="key-dot" aria-hidden="true"></span><span id="scene-summary" aria-live="polite"></span></span>
+              <button type="button" class="scene-play" id="scene-play" aria-pressed="false">Animate the loop</button>
+            </div>
+          </figure>
+          <div class="simulator" id="feedback-controls">
+            <div class="sim-main">
+              <div class="sim-top"><div class="switch light-switch" role="group" aria-label="Simulated workflow"><button type="button" data-mode="remote" aria-pressed="false">CI only</button><button type="button" data-mode="local" aria-pressed="true">With Marmotte</button></div><span class="sample-label">Simulated example</span></div>
+              <ol class="steps" id="steps" aria-label="Simulation steps"></ol>
+              <div class="reading" id="feedback-reading" aria-live="polite" aria-atomic="true"><p class="eyebrow" id="step-kicker"></p><h3 id="step-title"></h3><p id="step-description"></p></div>
+              <div class="sim-controls" aria-label="Simulation controls">
+                <button class="button sim-primary" type="button" id="next">Next step</button>
+                <button class="button sim-text" type="button" id="play" aria-pressed="false">Auto play</button>
+                <button class="button sim-text" type="button" id="reset">Reset</button>
+              </div>
+            </div>
+            <figure class="quickstart-code terminal">
+              <figcaption class="window-bar"><span class="window-dots" aria-hidden="true"><i></i><i></i><i></i></span><span id="terminal-title"></span><span id="terminal-badge"></span></figcaption>
+              <pre id="terminal-output" tabindex="0" aria-label="Illustrative output for this step"></pre>
+              <div class="terminal-footer"><span id="terminal-status" data-status="neutral"></span><span id="terminal-place"></span></div>
+            </figure>
+          </div>
+        </div>
+        <div class="workflow-comparison feedback-fallback" id="feedback-fallback">
           <div class="workflow-row workflow-remote">
             <div class="workflow-label">A common CI edit loop<span>Feedback from the runner</span></div>
             <div class="workflow-path">
@@ -125,7 +178,7 @@
                 <li>Edit C#</li>
                 <li class="timed-step local-run-step"><svg class="icon stopwatch" viewBox="0 0 32 36" aria-hidden="true"><circle class="stopwatch-face" cx="16" cy="21" r="11"/><use href="#icon-stopwatch"/><path d="m17 16-5 6h4l-1 5 5-7h-4l1-4Z" fill="currentColor" stroke="none"/></svg><span>Run locally</span></li>
                 <li>Inspect &amp; refine</li>
-                <li class="commit-step">Commit when ready</li>
+                <li class="commit-step">Push when green, then CI</li>
               </ol>
               <div class="loop-line" aria-hidden="true"><span>Your local feedback loop</span></div>
             </div>
