@@ -8,6 +8,8 @@ Write your automation as C# files, compose paths with `/`, find files with globs
 
 📖 **[Documentation](docs/README.md)**, also published on the [project website](https://rflechner.github.io/Marmotte.Devops/).
 
+Use the [Marmotte Targets extension for VS Code](extensions/vscode/README.md) to run targets, follow dependencies, and validate the target graph while editing a script.
+
 ## Build and Deploy
 
 Marmotte.Devops is the repository and solution name. Build and Deploy have separate responsibilities: **Build** compiles, tests, and packages applications; **Deploy** handles remote execution and delivery to target machines.

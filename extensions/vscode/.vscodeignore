@@ -1,0 +1,6 @@
+test/**
+package-lock.json
+node_modules/@vscode/tree-sitter-wasm/cgmanifest.json
+node_modules/@vscode/tree-sitter-wasm/wasm/*.d.ts
+node_modules/@vscode/tree-sitter-wasm/wasm/tree-sitter-*.wasm
+!node_modules/@vscode/tree-sitter-wasm/wasm/tree-sitter-c-sharp.wasm

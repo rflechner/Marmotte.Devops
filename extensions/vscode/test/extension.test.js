@@ -1,0 +1,103 @@
+const assert = require('node:assert/strict');
+const path = require('node:path');
+const { after, before, test } = require('node:test');
+const { createAnalyzer } = require('../src/targets');
+const { registerFeatures } = require('../src/extension');
+
+let analyzer;
+before(async () => { analyzer = await createAnalyzer(); });
+after(() => analyzer?.dispose());
+
+function setup({ trusted = true, save = true } = {}) {
+  const source = 'using static Marmotte.Devops.Build.Targets;\nTarget("Clean", Work);\nTarget("Build & Test", ["clean", "Missing"]);';
+  const uri = { scheme: 'file', fsPath: path.resolve('test workspace', 'build.cs') };
+  const document = {
+    uri, version: 1, isDirty: true,
+    getText: () => source,
+    positionAt: offset => offset,
+    offsetAt: position => position,
+    async save() { this.isDirty = !save; return save; },
+  };
+  const folder = { name: 'test workspace' };
+  const warnings = [];
+  const executions = [];
+  const diagnostics = new Map();
+  const hooks = {};
+  const listen = key => callback => { hooks[key] = callback; };
+  const vscode = {
+    EventEmitter: class { fire() {} },
+    Range: class { constructor(start, end) { Object.assign(this, { start, end }); } },
+    CodeLens: class { constructor(range, command) { Object.assign(this, { range, command }); } },
+    Diagnostic: class { constructor(range, message, severity) { Object.assign(this, { range, message, severity }); } },
+    DiagnosticSeverity: { Error: 0 },
+    ProcessExecution: class { constructor(executable, args, options) { Object.assign(this, { executable, args, options }); } },
+    Task: class { constructor(definition, scope, name, source, execution) { Object.assign(this, { definition, scope, name, source, execution }); } },
+    commands: { registerCommand: (_id, fn) => { hooks.run = fn; } },
+    tasks: { executeTask: task => { executions.push(task); } },
+    window: {
+      showWarningMessage: message => warnings.push(message),
+      showErrorMessage: message => assert.fail(message),
+    },
+    languages: {
+      createDiagnosticCollection: () => diagnostics,
+      match: (_selector, doc) => Number(doc === document),
+      registerCodeLensProvider: (_selector, provider) => { hooks.lenses = provider; },
+      registerDefinitionProvider: (_selector, provider) => { hooks.definition = provider; },
+    },
+    workspace: {
+      isTrusted: trusted,
+      textDocuments: [document],
+      getWorkspaceFolder: target => target === uri ? folder : undefined,
+      openTextDocument: async () => document,
+      onDidOpenTextDocument: listen('open'),
+      onDidChangeTextDocument: listen('change'),
+      onDidCloseTextDocument: listen('close'),
+      onDidGrantWorkspaceTrust: listen('trust'),
+      onDidChangeWorkspaceFolders: listen('folders'),
+    },
+  };
+  registerFeatures(vscode, { subscriptions: [] }, analyzer);
+  return { hooks, document, uri, folder, warnings, executions, diagnostics, source };
+}
+
+test('publishes the three editor features and executes only after an explicit Run', async () => {
+  const { hooks, document, uri, folder, executions, diagnostics, source } = setup();
+  const lenses = hooks.lenses.provideCodeLenses(document);
+  assert.deepEqual(lenses.map(lens => lens.command.title), ['$(play) Run Clean', '$(play) Run Build & Test']);
+  const [link] = hooks.definition.provideDefinition(document, source.indexOf('"clean"') + 1);
+  assert.equal(link.targetUri, uri);
+  assert.equal(source.slice(link.targetSelectionRange.start, link.targetSelectionRange.end), '"Clean"');
+  assert.equal(diagnostics.get(uri)[0].code, 'unknown-dependency');
+  assert.equal(executions.length, 0);
+
+  await hooks.run(...lenses[1].command.arguments);
+  assert.equal(document.isDirty, false);
+  assert.equal(executions.length, 1);
+  assert.equal(executions[0].scope, folder);
+  assert.equal(executions[0].execution.executable, 'dotnet');
+  assert.deepEqual(executions[0].execution.args, ['run', '--file', uri.fsPath, '--', '--target', 'Build & Test']);
+  assert.equal(executions[0].execution.options.cwd, path.dirname(uri.fsPath));
+  hooks.close(document);
+  assert.equal(diagnostics.has(uri), false);
+});
+
+test('preserves analysis in Restricted Mode and refuses to execute a target there', async () => {
+  const { hooks, document, uri, warnings, executions, diagnostics } = setup({ trusted: false });
+  assert.deepEqual(hooks.lenses.provideCodeLenses(document), []);
+  assert.equal(diagnostics.get(uri).length, 1);
+  await hooks.run(uri, 'Clean');
+  assert.equal(executions.length, 0);
+  assert.match(warnings[0], /Trust this workspace/);
+});
+
+test('does not execute after a failed save or when a lens no longer matches the script', async () => {
+  const failed = setup({ save: false });
+  await failed.hooks.run(failed.uri, 'Clean');
+  assert.equal(failed.executions.length, 0);
+  assert.match(failed.warnings[0], /Save this script/);
+
+  const outdated = setup();
+  await outdated.hooks.run(outdated.uri, 'Removed');
+  assert.equal(outdated.executions.length, 0);
+  assert.match(outdated.warnings[0], /has changed/);
+});
