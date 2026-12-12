@@ -3,6 +3,7 @@
 // Usage: dotnet run --file build-website.cs [-- [--target Generate|Serve] [--port 8080] [--output DIR]]
 // See tools/website/README.md.
 #:sdk Microsoft.NET.Sdk.Web
+#:property TargetFramework=net11.0
 #:property PublishAot=false
 #:package Markdig
 #:project "src/Marmotte.Devops/Marmotte.Devops.csproj"

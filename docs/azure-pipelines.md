@@ -87,6 +87,7 @@ Type `AzureDevOps.Build.` in your IDE to browse build variables. The groups foll
 
 ```csharp
 #!/usr/bin/env dotnet
+#:property TargetFramework=net11.0
 #:package Marmotte.Devops.Build@*-*
 
 using Marmotte.Devops.ContinuousIntegration;

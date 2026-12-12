@@ -4,6 +4,7 @@
 
 ```csharp
 #!/usr/bin/env dotnet
+#:property TargetFramework=net11.0
 #:package Marmotte.Devops.Build@*-*
 
 using Marmotte.Devops;

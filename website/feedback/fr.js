@@ -13,6 +13,7 @@ export const workflows = {
         text: 'Le script C# orchestre la restauration, le build et les tests. Le YAML n’a plus à reproduire cette logique.',
         filename: 'build.cs', place: 'Machine locale', status: 'LOGIQUE DE BUILD', tone: 'neutral',
         lines: [
+          ['muted', '#:property TargetFramework=net11.0'],
           ['muted', '#:package Marmotte.Devops.Build@*-*'],
           ['', ''], ['muted', 'using Marmotte.Devops.DotnetCli;'],
           ['muted', 'using static Marmotte.Devops.Build.Targets;'],

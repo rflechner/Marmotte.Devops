@@ -1,4 +1,5 @@
 using System.Globalization;
+using System.Text.Json;
 using Spectre.Console;
 
 namespace Marmotte.Devops.Build;
@@ -8,6 +9,35 @@ internal enum TargetRunStatus { NotRun, Succeeded, Skipped, Failed, Canceled }
 // Render only between actions, leaving the terminal available for command output and nested live displays.
 internal sealed class TargetRunDisplay(IAnsiConsole console, IReadOnlyList<string> names)
 {
+    private readonly string? _progressFile = TakeProgressFile();
+
+    // Consume the opt-in once so child builds cannot report into their parent's plan.
+    private static string? TakeProgressFile()
+    {
+        const string key = "MARMOTTE_TARGET_PROGRESS";
+        var file = Environment.GetEnvironmentVariable(key);
+        if (file is not null)
+            Environment.SetEnvironmentVariable(key, null);
+        return file;
+    }
+
+    private void Report(int index, string status, TimeSpan? duration = null)
+    {
+        if (string.IsNullOrEmpty(_progressFile)) return;
+        try
+        {
+            // The editor owns the file. Do not recreate it if the session has ended.
+            using var stream = File.Open(_progressFile, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
+            stream.Seek(0, SeekOrigin.End);
+            using var writer = new StreamWriter(stream);
+            writer.WriteLine(JsonSerializer.Serialize(new { name = names[index], status, durationMs = duration?.TotalMilliseconds }));
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
+        {
+            // Progress reporting must never change the outcome of a build.
+        }
+    }
+
     private readonly TargetRunStatus[] _statuses = new TargetRunStatus[names.Count];
     private readonly TimeSpan?[] _durations = new TimeSpan?[names.Count];
     private string Separator => console.Profile.Capabilities.Unicode ? " · " : " | ";
@@ -23,6 +53,7 @@ internal sealed class TargetRunDisplay(IAnsiConsole console, IReadOnlyList<strin
 
     internal void Start(int index)
     {
+        Report(index, "Running");
         console.WriteLine();
         WriteRule($"[grey]{index + 1}/{names.Count}[/]{Separator}[bold cyan1]{Markup.Escape(names[index])}[/]");
         console.WriteLine();
@@ -31,6 +62,7 @@ internal sealed class TargetRunDisplay(IAnsiConsole console, IReadOnlyList<strin
 
     internal void Complete(int index, TargetRunStatus status, TimeSpan? duration = null)
     {
+        Report(index, status.ToString(), duration);
         _statuses[index] = status;
         _durations[index] = duration;
         var detail = status == TargetRunStatus.Skipped ? "condition not met" : FormatDuration(duration);

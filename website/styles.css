@@ -126,6 +126,17 @@ nav > a:hover, .site-footer a:hover { color: var(--teal); }
 .workflow-local .loop-line > span { color: var(--teal); }
 .workflow-footnote { margin-top: 2.5rem; color: #a7bcbf; font-size: .875rem; }
 
+/* VS Code extension */
+.extension-copy h2 ~ p { margin-top: 1.2rem; color: var(--muted); font-size: 1.0625rem; }
+.extension-copy strong { color: var(--text); }
+.extension-copy code { color: var(--gold); font-size: .94em; }
+.extension-copy .button { margin-top: 1.7rem; }
+.extension-copy small { display: block; margin-top: .75rem; color: var(--muted); }
+.extension-preview { display: block; min-width: 0; width: min(100%, 42rem); margin-inline: auto; overflow: hidden; border: 1px solid #477174; border-radius: 12px; box-shadow: 0 18px 48px #03141780; }
+.extension-preview img { display: block; width: 100%; height: auto; }
+.extension-preview > span { display: block; padding: .6rem 1rem; text-align: right; color: var(--teal); background: var(--surface); font-size: .875rem; font-weight: 650; }
+.extension-preview:hover { border-color: var(--teal); }
+
 /* Developer benefits */
 .benefits { color-scheme: light; background: var(--cream); color: var(--ink); }
 .benefits .eyebrow { color: #08766d; }

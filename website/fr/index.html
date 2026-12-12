@@ -36,6 +36,7 @@
       <span class="badge experimental-badge">Expérimental</span>
       <nav aria-label="Navigation principale">
         <a href="#why-csharp">Pourquoi C#</a>
+        <a href="#vscode">VS Code</a>
         <a href="#build">Build</a>
         <a href="#deploy">Deploy</a>
         <a href="docs.html">Documentation</a>
@@ -185,6 +186,24 @@
           </div>
         </div>
         <p class="workflow-footnote">La CI valide toujours son propre environnement. Les essais locaux vous donnent un retour plus tôt sur la logique du build.</p>
+      </div>
+    </section>
+
+    <section class="quickstart section-space" id="vscode" aria-labelledby="vscode-title">
+      <div class="container quickstart-grid">
+        <div class="extension-copy">
+          <p class="eyebrow">Marmotte Targets · Extension gratuite pour VS Code</p>
+          <h2 id="vscode-title">Relancez les tests en un clic.</h2>
+          <p>Le build est déjà prêt ? Dans <code>build.cs</code>, cliquez sur <strong>Show plan</strong> au-dessus de <code>Test</code>. L’arbre affiche ses dépendances et les numéros indiquent l’ordre d’exécution.</p>
+          <p>Sur la tuile <code>Test</code>, choisissez <strong>Run only</strong> pour relancer les tests seuls ou <strong>Run</strong> pour reconstruire le projet avant de les lancer.</p>
+          <p>Suivez l’exécution directement dans l’arbre. La marmotte marche sur la tuile active et chaque étape terminée affiche son résultat et sa durée.</p>
+          <a class="button button-primary" hreflang="en" href="https://github.com/rflechner/Marmotte.Devops/tree/main/extensions/vscode#try-the-extension-locally">Installer l’extension</a>
+          <small>Installation locale via un fichier VSIX. Guide en anglais.</small>
+        </div>
+        <a class="extension-preview" href="../assets/marmotte-targets.png">
+          <img src="../assets/marmotte-targets.png" alt="Plan de Test dans Marmotte Targets. Clean et Restore affichent leurs durées, GenerateDocumentation est en cours et les étapes hors du plan sont grisées." width="980" height="1160" loading="lazy">
+          <span>Agrandir l’aperçu <span aria-hidden="true">↗</span></span>
+        </a>
       </div>
     </section>
 
