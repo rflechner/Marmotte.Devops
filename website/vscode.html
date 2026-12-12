@@ -69,7 +69,7 @@
     <article class="doc-content ide-steps">
       <h2 id="install"><span>01</span> Install the VSIX</h2>
       <ol>
-        <li>Download the VSIX using the button above or choose <code>marmotte-targets-&lt;version&gt;.vsix</code> under <strong>Assets</strong> on <a href="https://github.com/rflechner/Marmotte.Devops/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</li>
+        <li>Download the VSIX using the button above or choose <code>marmotte-devops-vscode-v&lt;version&gt;.vsix</code> under <strong>Assets</strong> on <a href="https://github.com/rflechner/Marmotte.Devops/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</li>
         <li>In VS Code, open the <strong>Extensions</strong> view. Click <strong>…</strong>, then <strong>Install from VSIX…</strong> and select the downloaded file.</li>
         <li>Reload the window if prompted. Search for <code>@installed marmotte</code> in Extensions and check that the extension is enabled.</li>
       </ol>
@@ -78,7 +78,7 @@
         <p>From the repository root, use Node.js 24 to create a VSIX in <code>extensions/vscode</code>. Install it from the Extensions view as described above.</p>
         <pre tabindex="0"><code>cd extensions/vscode
 npm ci
-npx --yes @vscode/vsce@4.1.1 package</code></pre>
+npm run package</code></pre>
       </details>
 
       <h2 id="plan"><span>02</span> Open your first plan</h2>

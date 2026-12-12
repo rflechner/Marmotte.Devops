@@ -43,4 +43,8 @@ tasks.named('processResources') {
     }
 }
 
+tasks.named('buildPlugin') {
+    archiveFileName.set("marmotte-devops-rider-v${project.version}.zip")
+}
+
 test { useJUnitPlatform() }

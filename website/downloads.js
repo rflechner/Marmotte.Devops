@@ -1,7 +1,7 @@
 // Each extension has its own version and may first appear in a different release.
 const filenames = {
-  vscode: /^marmotte-targets-\d[\w.+-]*\.vsix$/,
-  rider: /^marmotte-targets-rider-\d[\w.+-]*\.zip$/,
+  vscode: /^marmotte-(?:devops-vscode-v|targets-)\d[\w.+-]*\.vsix$/,
+  rider: /^marmotte-(?:devops-rider-v|targets-rider-)\d[\w.+-]*\.zip$/,
 };
 
 export function latestDownload(releases, extension) {
