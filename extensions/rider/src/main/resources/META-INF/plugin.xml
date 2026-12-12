@@ -9,7 +9,8 @@
         <editorFactoryListener implementation="dev.marmotte.rider.TargetGutters"/>
         <externalAnnotator language="C#" implementationClass="dev.marmotte.rider.TargetAnnotator"/>
         <gotoDeclarationHandler implementation="dev.marmotte.rider.DependencyNavigation" order="first"/>
-        <toolWindow id="Marmotte Targets" anchor="right" factoryClass="dev.marmotte.rider.PlanWindow"/>
+        <toolWindow id="Marmotte Targets" anchor="right" icon="/icons/marmotte.svg"
+                    factoryClass="dev.marmotte.rider.PlanWindow"/>
         <notificationGroup id="Marmotte Targets" displayType="BALLOON"/>
     </extensions>
 </idea-plugin>
