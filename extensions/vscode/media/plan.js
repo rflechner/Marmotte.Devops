@@ -4,6 +4,7 @@ const list = document.querySelector('ol');
 const select = name => vscode.postMessage({ type: 'select', name });
 selector.onchange = () => select(selector.value);
 
+// Names come from workspace files. Always render them as plain text.
 function element(tag, text, className) {
   const node = document.createElement(tag);
   node.textContent = text;
@@ -18,20 +19,35 @@ function tile({ name, dependencies }, step, selected) {
     item.classList.add('outside');
     item.setAttribute('aria-label', `${name} (outside this plan)`);
   }
+
   const top = element('div', '', 'top');
   if (step) top.append(element('span', String(step).padStart(2, '0'), 'number'));
+
   const focus = element('button', name, 'name');
   focus.title = `Show plan for ${name}`;
   focus.onclick = () => select(name);
   top.append(focus);
+
+  item.append(top, dependencyLinks(dependencies), element('div', '', 'result'), runActions(name));
+  return item;
+}
+
+function dependencyLinks(dependencies) {
   const links = element('div', dependencies.length ? 'Depends on' : 'No dependencies', 'links');
+
   for (const dependency of dependencies) {
     const link = element('button', dependency);
     link.title = `Show plan for ${dependency}`;
     link.onclick = () => select(dependency);
     links.append(link);
   }
+
+  return links;
+}
+
+function runActions(name) {
   const actions = element('div', '', 'actions');
+
   for (const noDeps of [false, true]) {
     const button = element('button', noDeps ? 'Run only' : 'Run', noDeps ? 'solo' : 'run');
     button.title = noDeps ? `Run ${name} --no-deps` : `Run ${name} with dependencies`;
@@ -39,62 +55,100 @@ function tile({ name, dependencies }, step, selected) {
     button.onclick = () => vscode.postMessage({ type: 'run', name, noDeps });
     actions.append(button);
   }
-  item.append(top, links, element('div', '', 'result'), actions);
-  return item;
+
+  return actions;
 }
 
 const labels = {
-  Running: 'Running', Succeeded: '✓ Succeeded', Failed: '✗ Failed',
-  Skipped: '– Skipped', Canceled: 'Canceled', Unknown: 'Result unavailable',
+  Running: 'Running',
+  Succeeded: '✓ Succeeded',
+  Failed: '✗ Failed',
+  Skipped: '– Skipped',
+  Canceled: 'Canceled',
+  Unknown: 'Result unavailable',
 };
 
 function formatDuration(ms) {
   if (ms < 1000) return `${Math.round(ms)} ms`;
   if (ms < 60000) return `${(ms / 1000).toFixed(1)} s`;
+
   const total = Math.floor(ms / 1000);
   const hours = Math.floor(total / 3600);
   return `${hours ? hours + ' h ' : ''}${Math.floor(total / 60) % 60} min ${total % 60} s`;
 }
 
+// Update existing cards in place so task events preserve focus and scroll position.
 let timer;
+
 function updateProgress(progress) {
   clearInterval(timer);
+
   const banner = document.querySelector('#run-status');
   banner.hidden = !progress;
   if (!progress) return;
-  const { active, name, results, outcome } = progress;
-  const current = Object.keys(results).find(key => results[key] === 'Running');
-  banner.textContent = active ? (current ? `Running ${current}` : `Task in progress · ${name}`)
-    : `Task for ${name} · ${labels[outcome]}`;
-  if (!active && !Object.keys(results).length) banner.textContent += ' · No step details received. Check the task terminal.';
+
+  banner.textContent = progressSummary(progress);
   for (const card of list.querySelectorAll('article')) {
-    const target = card.dataset.name;
-    const status = Object.hasOwn(results, target) ? results[target] : undefined;
-    for (const button of card.querySelectorAll('.actions button')) button.disabled = active;
-    if (card.dataset.status === status && status !== 'Running') continue;
-    card.dataset.status = status || '';
-    const result = card.querySelector('.result');
-    result.textContent = labels[status] || '';
-    if (status === 'Running') {
-      result.prepend(document.querySelector('#hiker').content.cloneNode(true));
-      const clock = element('span', '', 'duration');
-      result.append(clock);
-      const tick = () => {
-        clock.textContent = formatDuration(Math.max(0, Date.now() - progress.startedAt));
-      };
-      tick();
-      timer = setInterval(tick, 100);
-    } else if (Object.hasOwn(progress.durations, target)) {
-      result.append(element('span', formatDuration(progress.durations[target]), 'duration'));
-    }
+    updateCard(card, progress);
   }
 }
 
+function progressSummary({ active, name, results, outcome }) {
+  const targets = Object.keys(results);
+  if (active) {
+    const current = targets.find(key => results[key] === 'Running');
+    return current ? `Running ${current}` : `Task in progress · ${name}`;
+  }
+
+  const summary = `Task for ${name} · ${labels[outcome]}`;
+  if (targets.length) return summary;
+
+  // Older runners report only the exit code through VS Code.
+  return summary + ' · No step details received. Check the task terminal.';
+}
+
+function updateCard(card, { active, results, startedAt, durations }) {
+  const target = card.dataset.name;
+  const status = Object.hasOwn(results, target) ? results[target] : undefined;
+
+  for (const button of card.querySelectorAll('.actions button')) {
+    button.disabled = active;
+  }
+
+  if (card.dataset.status === status && status !== 'Running') return;
+
+  card.dataset.status = status || '';
+  const result = card.querySelector('.result');
+  result.textContent = labels[status] || '';
+
+  if (status === 'Running') {
+    showRunningTarget(result, startedAt);
+  } else if (Object.hasOwn(durations, target)) {
+    result.append(element('span', formatDuration(durations[target]), 'duration'));
+  }
+}
+
+// Reuse the host timestamp when rebuilding the view during a run.
+function showRunningTarget(result, startedAt) {
+  const clock = element('span', '', 'duration');
+  result.prepend(document.querySelector('#hiker').content.cloneNode(true));
+  result.append(clock);
+
+  function tick() {
+    clock.textContent = formatDuration(Math.max(0, Date.now() - startedAt));
+  }
+
+  tick();
+  timer = setInterval(tick, 100);
+}
+
+// Only view preferences are persisted. The host sends a fresh plan on ready.
 let model;
 const saved = vscode.getState() ?? {};
 let tree = saved.tree ?? true;
 let zoom = saved.zoom ?? 100;
 let depth = saved.depth ?? true;
+
 const viewport = list.parentElement;
 const smaller = document.querySelector('#zoom-out');
 const larger = document.querySelector('#zoom-in');
@@ -135,9 +189,13 @@ function render(asTree) {
   treeButton.setAttribute('aria-pressed', String(tree));
   gridButton.setAttribute('aria-pressed', String(!tree));
   if (!model) return;
+
   const { tiles, forest, selected, order } = model;
   const steps = new Map(order.map((name, i) => [name, i + 1]));
   const cards = tiles.map(target => tile(target, steps.get(target.name), selected));
+
+  // A repeated dependency links to its first card. Appending the same DOM
+  // node twice would move it away from its original parent.
   function branch({ index, children, reference }) {
     const node = element('li', '');
     if (reference) {
@@ -156,17 +214,27 @@ function render(asTree) {
     }
     return node;
   }
-  const count = tiles.length;
-  const hint = model.noDeps ? 'Run only skips dependencies.' : 'Numbers show execution order.';
-  document.querySelector('#summary').textContent = selected
-    ? `${order.length} of ${count} targets in this plan · ${hint}`
-    : count ? `${count} target${count === 1 ? '' : 's'} · Select a target to highlight its plan.`
-      : 'No runnable targets found in this script.';
+
+  const roots = tree ? forest : tiles.map((_, index) => ({ index }));
+  document.querySelector('#summary').textContent = planSummary(model);
   list.className = tree ? 'tree' : 'grid';
-  list.replaceChildren(...(tree ? forest : tiles.map((_, index) => ({ index }))).map(branch));
+  list.replaceChildren(...roots.map(branch));
+
   updateProgress(model.progress);
   applyView();
   centerSelection();
+}
+
+function planSummary({ tiles, selected, order, noDeps }) {
+  const count = tiles.length;
+  if (!count) return 'No runnable targets found in this script.';
+
+  if (!selected) {
+    return `${count} target${count === 1 ? '' : 's'} · Select a target to highlight its plan.`;
+  }
+
+  const hint = noDeps ? 'Run only skips dependencies.' : 'Numbers show execution order.';
+  return `${order.length} of ${count} targets in this plan · ${hint}`;
 }
 
 function centerSelection() {
@@ -184,12 +252,17 @@ window.addEventListener('message', ({ data }) => {
     updateProgress(data.progress);
     return;
   }
+
   model = data;
   const { names, selected, issues } = data;
-  selector.replaceChildren(new Option('All targets', ''), ...names.map(name => new Option(name, name)));
+  selector.replaceChildren(
+    new Option('All targets', ''),
+    ...names.map(name => new Option(name, name)),
+  );
   selector.value = selected || '';
   document.querySelector('h1').textContent = selected ? 'Execution plan' : 'All targets';
   document.querySelector('#issues').hidden = !issues;
   render(tree);
 });
+
 vscode.postMessage({ type: 'ready' });

@@ -6,51 +6,95 @@ const { createAnalyzer } = require('../src/targets');
 const { registerFeatures } = require('../src/extension');
 
 let analyzer;
-before(async () => { analyzer = await createAnalyzer(); });
+before(async () => {
+  analyzer = await createAnalyzer();
+});
 after(() => analyzer?.dispose());
 
 function setup({ trusted = true, save = true } = {}) {
-  const source = 'using static Marmotte.Devops.Build.Targets;\nTarget("Clean", Work);\nTarget("Build & Test", ["clean", "Missing"]);';
+  const source =
+    'using static Marmotte.Devops.Build.Targets;\nTarget("Clean", Work);\nTarget("Build & Test", ["clean", "Missing"]);';
   const uri = { scheme: 'file', fsPath: path.resolve('test workspace', 'build.cs') };
   const document = {
-    uri, version: 1, isDirty: true,
+    uri,
+    version: 1,
+    isDirty: true,
     getText: () => source,
     positionAt: offset => offset,
     offsetAt: position => position,
-    async save() { this.isDirty = !save; return save; },
+    async save() {
+      this.isDirty = !save;
+      return save;
+    },
   };
   const folder = { name: 'test workspace' };
   const warnings = [];
   const executions = [];
   const diagnostics = new Map();
   const hooks = {};
-  const listen = key => callback => { hooks[key] = callback; };
+  const listen = key => callback => {
+    hooks[key] = callback;
+  };
   const vscode = {
     Uri: { joinPath: (...parts) => parts.join('/') },
     ViewColumn: { Active: 1 },
-    EventEmitter: class { fire() {} },
-    Range: class { constructor(start, end) { Object.assign(this, { start, end }); } },
-    CodeLens: class { constructor(range, command) { Object.assign(this, { range, command }); } },
-    Diagnostic: class { constructor(range, message, severity) { Object.assign(this, { range, message, severity }); } },
+    EventEmitter: class {
+      fire() {}
+    },
+    Range: class {
+      constructor(start, end) {
+        Object.assign(this, { start, end });
+      }
+    },
+    CodeLens: class {
+      constructor(range, command) {
+        Object.assign(this, { range, command });
+      }
+    },
+    Diagnostic: class {
+      constructor(range, message, severity) {
+        Object.assign(this, { range, message, severity });
+      }
+    },
     DiagnosticSeverity: { Error: 0 },
-    ProcessExecution: class { constructor(executable, args, options) { Object.assign(this, { executable, args, options }); } },
-    Task: class { constructor(definition, scope, name, source, execution) { Object.assign(this, { definition, scope, name, source, execution }); } },
-    commands: { registerCommand: (id, fn) => { hooks[id.split('.').at(-1)] = fn; } },
+    ProcessExecution: class {
+      constructor(executable, args, options) {
+        Object.assign(this, { executable, args, options });
+      }
+    },
+    Task: class {
+      constructor(definition, scope, name, source, execution) {
+        Object.assign(this, { definition, scope, name, source, execution });
+      }
+    },
+    commands: {
+      registerCommand: (id, fn) => {
+        hooks[id.split('.').at(-1)] = fn;
+      },
+    },
     tasks: {
       executeTask(task) {
         executions.push(task);
         hooks.execution = { task };
         return hooks.execution;
       },
-      onDidEndTaskProcess(fn) { hooks.end = fn; return { dispose() {} }; },
-      onDidEndTask(fn) { hooks.stop = fn; return { dispose() {} }; },
+      onDidEndTaskProcess(fn) {
+        hooks.end = fn;
+        return { dispose() {} };
+      },
+      onDidEndTask(fn) {
+        hooks.stop = fn;
+        return { dispose() {} };
+      },
     },
     window: {
       createWebviewPanel: () => ({
         onDidDispose() {},
         webview: {
           asWebviewUri: file => file,
-          onDidReceiveMessage: fn => { hooks.receive = fn; },
+          onDidReceiveMessage: fn => {
+            hooks.receive = fn;
+          },
           postMessage(model) {
             if (model.type === 'progress') hooks.progress = model.progress;
             else hooks.model = model;
@@ -63,13 +107,17 @@ function setup({ trusted = true, save = true } = {}) {
     languages: {
       createDiagnosticCollection: () => diagnostics,
       match: (_selector, doc) => Number(doc === document),
-      registerCodeLensProvider: (_selector, provider) => { hooks.lenses = provider; },
-      registerDefinitionProvider: (_selector, provider) => { hooks.definition = provider; },
+      registerCodeLensProvider: (_selector, provider) => {
+        hooks.lenses = provider;
+      },
+      registerDefinitionProvider: (_selector, provider) => {
+        hooks.definition = provider;
+      },
     },
     workspace: {
       isTrusted: trusted,
       textDocuments: [document],
-      getWorkspaceFolder: target => target === uri ? folder : undefined,
+      getWorkspaceFolder: target => (target === uri ? folder : undefined),
       openTextDocument: async () => document,
       onDidOpenTextDocument: listen('open'),
       onDidChangeTextDocument: listen('change'),
@@ -85,13 +133,23 @@ function setup({ trusted = true, save = true } = {}) {
 test('publishes the three editor features and executes only after an explicit Run', async () => {
   const { hooks, document, uri, folder, executions, diagnostics, source } = setup();
   const lenses = hooks.lenses.provideCodeLenses(document);
-  assert.deepEqual(lenses.map(lens => lens.command.title), [
-    '$(play) Run Clean', '$(play) Run Clean --no-deps', '$(list-ordered) Show plan',
-    '$(play) Run Build & Test', '$(play) Run Build & Test --no-deps', '$(list-ordered) Show plan',
-  ]);
+  assert.deepEqual(
+    lenses.map(lens => lens.command.title),
+    [
+      '$(play) Run Clean',
+      '$(play) Run Clean --no-deps',
+      '$(list-ordered) Show plan',
+      '$(play) Run Build & Test',
+      '$(play) Run Build & Test --no-deps',
+      '$(list-ordered) Show plan',
+    ],
+  );
   const [link] = hooks.definition.provideDefinition(document, source.indexOf('"clean"') + 1);
   assert.equal(link.targetUri, uri);
-  assert.equal(source.slice(link.targetSelectionRange.start, link.targetSelectionRange.end), '"Clean"');
+  assert.equal(
+    source.slice(link.targetSelectionRange.start, link.targetSelectionRange.end),
+    '"Clean"',
+  );
   assert.equal(diagnostics.get(uri)[0].code, 'unknown-dependency');
   assert.equal(executions.length, 0);
 
@@ -100,7 +158,14 @@ test('publishes the three editor features and executes only after an explicit Ru
   assert.equal(executions.length, 1);
   assert.equal(executions[0].scope, folder);
   assert.equal(executions[0].execution.executable, 'dotnet');
-  assert.deepEqual(executions[0].execution.args, ['run', '--file', uri.fsPath, '--', '--target', 'Build & Test']);
+  assert.deepEqual(executions[0].execution.args, [
+    'run',
+    '--file',
+    uri.fsPath,
+    '--',
+    '--target',
+    'Build & Test',
+  ]);
   assert.equal(executions[0].execution.options.cwd, path.dirname(uri.fsPath));
   hooks.close(document);
   assert.equal(diagnostics.has(uri), false);
@@ -115,7 +180,15 @@ test('runs the selected target alone from the --no-deps lens', async () => {
   assert.equal(executions.length, 1);
   assert.equal(executions[0].name, 'Build & Test --no-deps');
   assert.equal(executions[0].definition.noDeps, true);
-  assert.deepEqual(executions[0].execution.args, ['run', '--file', uri.fsPath, '--', '--target', 'Build & Test', '--no-deps']);
+  assert.deepEqual(executions[0].execution.args, [
+    'run',
+    '--file',
+    uri.fsPath,
+    '--',
+    '--target',
+    'Build & Test',
+    '--no-deps',
+  ]);
 });
 
 test('preserves analysis in Restricted Mode and refuses to execute a target there', async () => {
@@ -186,7 +259,10 @@ test('streams plan results, ignores unrelated tasks and resets for Run only', as
   assert.equal(hooks.progress.active, true);
   await hooks.receive({ type: 'run', name, noDeps: true });
   assert.equal(executions.length, 1);
-  fs.appendFileSync(file, '"status":"Succeeded","durationMs":0}\n{"name":"Build & Test","status":"Failed","durationMs":1234.5}\n');
+  fs.appendFileSync(
+    file,
+    '"status":"Succeeded","durationMs":0}\n{"name":"Build & Test","status":"Failed","durationMs":1234.5}\n',
+  );
   hooks.end({ execution: hooks.execution, exitCode: 1 });
   assert.deepEqual(hooks.progress.results, { Clean: 'Succeeded', [name]: 'Failed' });
   assert.deepEqual(hooks.progress.durations, { Clean: 0, [name]: 1234.5 });

@@ -4,14 +4,22 @@ const { Language, Parser } = require('@vscode/tree-sitter-wasm');
 const namespace = 'Marmotte.Devops.Build';
 const targetType = `${namespace}.Targets`;
 
+/**
+ * Reuse the WASM parser across edits. Each analysis owns a short-lived syntax
+ * tree, so only plain values and source offsets may escape readTargets.
+ */
 async function createAnalyzer() {
   const wasmDir = path.dirname(require.resolve('@vscode/tree-sitter-wasm'));
   await Parser.init({ locateFile: filename => path.join(wasmDir, filename) });
+
   const parser = new Parser();
   parser.setLanguage(await Language.load(path.join(wasmDir, 'tree-sitter-c-sharp.wasm')));
+
   return {
     analyze(source) {
-      if (!source.includes('Marmotte') || !source.includes('Target')) return indexTargets([], false);
+      if (!source.includes('Marmotte') || !source.includes('Target'))
+        return indexTargets([], false);
+
       const tree = parser.parse(maskFileDirectives(source));
       try {
         return readTargets(tree.rootNode);
@@ -38,12 +46,19 @@ function maskFileDirectives(source) {
   return prefix.join('') + source.slice(end);
 }
 
-function readTargets(root) {
+// Resolve the supported C# import forms once per file. A local Target function
+// shadows calls through a static import but leaves qualified calls available.
+function createTargetMatcher(root) {
   const globals = root.namedChildren.filter(node => node.type === 'global_statement');
-  const shadowed = globals.some(node => node.firstNamedChild?.type === 'local_function_statement'
-    && ['Target', '@Target'].includes(node.firstNamedChild.childForFieldName('name')?.text));
+  const shadowed = globals.some(
+    node =>
+      node.firstNamedChild?.type === 'local_function_statement' &&
+      ['Target', '@Target'].includes(node.firstNamedChild.childForFieldName('name')?.text),
+  );
+
   let staticImport = false;
   const receivers = new Set([targetType]);
+
   for (const directive of root.namedChildren.filter(node => node.type === 'using_directive')) {
     const imported = qualifiedName(directive.namedChildren.filter(notComment).at(-1)?.text ?? '');
     const alias = directive.childForFieldName('name');
@@ -55,32 +70,52 @@ function readTargets(root) {
     }
   }
 
-  function isMarmotteTarget(node) {
+  return function isMarmotteTarget(node) {
     const fn = node.childForFieldName('function');
-    if (fn?.type === 'identifier') return staticImport && !shadowed && qualifiedName(fn.text) === 'Target';
-    return fn?.type === 'member_access_expression'
-      && qualifiedName(fn.childForFieldName('name')?.text ?? '') === 'Target'
-      && receivers.has(qualifiedName(fn.childForFieldName('expression')?.text ?? ''));
-  }
+    if (fn?.type === 'identifier') {
+      return staticImport && !shadowed && qualifiedName(fn.text) === 'Target';
+    }
 
+    return (
+      fn?.type === 'member_access_expression' &&
+      qualifiedName(fn.childForFieldName('name')?.text ?? '') === 'Target' &&
+      receivers.has(qualifiedName(fn.childForFieldName('expression')?.text ?? ''))
+    );
+  };
+}
+
+function readTargets(root) {
+  const isMarmotteTarget = createTargetMatcher(root);
   const declarations = [];
   let possiblyIncomplete = false;
+
   for (const call of root.descendantsOfType('invocation_expression')) {
     if (!isMarmotteTarget(call)) continue;
+
     // Do not assume a declaration within a function, branch or preprocessor block is registered.
-    if (call.parent?.type !== 'expression_statement' || call.parent.parent?.type !== 'global_statement') {
+    if (
+      call.parent?.type !== 'expression_statement' ||
+      call.parent.parent?.type !== 'global_statement'
+    ) {
       possiblyIncomplete = true;
       continue;
     }
-    const args = call.childForFieldName('arguments')?.namedChildren.filter(node => node.type === 'argument') ?? [];
+
+    const args =
+      call.childForFieldName('arguments')?.namedChildren.filter(node => node.type === 'argument') ??
+      [];
     const name = readLiteral(argumentValue(args, 'name', 0));
     if (!name) {
       possiblyIncomplete = true;
       continue;
     }
-    const dependencies = dependencyElements(argumentValue(args, 'dependsOn', 1)).map(readLiteral).filter(Boolean);
+
+    const dependencies = dependencyElements(argumentValue(args, 'dependsOn', 1))
+      .map(readLiteral)
+      .filter(Boolean);
     declarations.push({ name, dependencies, call: span(call.childForFieldName('function')) });
   }
+
   return indexTargets(declarations, possiblyIncomplete);
 }
 
@@ -92,9 +127,12 @@ function notComment(node) {
   return node.type !== 'comment';
 }
 
+// Prefer the declared parameter name. A named argument in the positional
+// slot may belong to a different parameter when callers reorder arguments.
 function argumentValue(args, name, index) {
   const getName = arg => arg?.childForFieldName('name')?.text.replace(/^@/, '');
-  const arg = args.find(arg => getName(arg) === name) ?? (getName(args[index]) ? undefined : args[index]);
+  const arg =
+    args.find(arg => getName(arg) === name) ?? (getName(args[index]) ? undefined : args[index]);
   return arg?.namedChildren.filter(notComment).at(-1);
 }
 
@@ -111,16 +149,35 @@ function dependencyElements(node) {
       });
     case 'implicit_array_creation_expression':
     case 'array_creation_expression':
-      return node.namedChildren.find(child => child.type === 'initializer_expression')?.namedChildren.filter(notComment) ?? [];
+      return (
+        node.namedChildren
+          .find(child => child.type === 'initializer_expression')
+          ?.namedChildren.filter(notComment) ?? []
+      );
     default:
       return [];
   }
 }
 
-const escapes = { '0': '\0', a: '\x07', b: '\b', e: '\x1b', f: '\f', n: '\n', r: '\r', t: '\t', v: '\v', "'": "'", '"': '"', '\\': '\\' };
+const escapes = {
+  0: '\0',
+  a: '\x07',
+  b: '\b',
+  e: '\x1b',
+  f: '\f',
+  n: '\n',
+  r: '\r',
+  t: '\t',
+  v: '\v',
+  "'": "'",
+  '"': '"',
+  '\\': '\\',
+};
 
+/** Decode only constant string forms we can resolve without evaluating C# code. */
 function readLiteral(node) {
   if (!node || node.hasError || node.isMissing) return undefined;
+
   let value;
   if (node.type === 'string_literal' && node.text.endsWith('"')) {
     value = '';
@@ -156,11 +213,19 @@ function targetKey(name) {
   }).join('');
 }
 
+/**
+ * Resolve dependencies after collecting all declarations, including forward
+ * references. Edges retain the original literal for navigation and diagnostics.
+ * Dynamic registrations can satisfy missing names at runtime.
+ */
 function indexTargets(declarations, possiblyIncomplete) {
   const byName = new Map();
   const diagnostics = [];
   const definitions = [];
-  function report(code, message, range) { diagnostics.push({ code, message, range }); }
+
+  function report(code, message, range) {
+    diagnostics.push({ code, message, range });
+  }
 
   for (const target of declarations) {
     if (!target.name.value.trim()) continue;
@@ -168,10 +233,15 @@ function indexTargets(declarations, possiblyIncomplete) {
     if (!byName.has(key)) byName.set(key, []);
     byName.get(key).push(target);
   }
+
   for (const group of byName.values()) {
     if (group.length > 1) {
       for (const target of group) {
-        report('duplicate-target', `Target "${target.name.value}" is declared more than once.`, target.name);
+        report(
+          'duplicate-target',
+          `Target "${target.name.value}" is declared more than once.`,
+          target.name,
+        );
       }
     }
   }
@@ -180,25 +250,43 @@ function indexTargets(declarations, possiblyIncomplete) {
   for (const target of declarations) {
     const edges = [];
     graph.set(target, edges);
+
     for (const dependency of target.dependencies) {
       const matches = byName.get(targetKey(dependency.value));
       if (matches?.length === 1) {
         edges.push({ dependency, target: matches[0] });
         definitions.push({ from: dependency, to: matches[0].name });
       } else if (!matches && !possiblyIncomplete) {
-        report('unknown-dependency', `Target "${target.name.value}" depends on unknown target "${dependency.value}".`, dependency);
+        report(
+          'unknown-dependency',
+          `Target "${target.name.value}" depends on unknown target "${dependency.value}".`,
+          dependency,
+        );
       }
     }
   }
 
+  const runnable = declarations.filter(
+    target => byName.get(targetKey(target.name.value))?.length === 1,
+  );
+  reportCycles(runnable, graph, report);
+
+  return { runnable, definitions, diagnostics, graph };
+}
+
+// Only edges back to the current path form cycles. A previously visited
+// target on another branch is a shared dependency.
+function reportCycles(runnable, graph, report) {
   const visited = new Set();
   const stack = [];
   const active = new Map();
+
   function visit(target) {
     if (visited.has(target)) return;
     visited.add(target);
     active.set(target, stack.length);
     stack.push(target);
+
     for (const edge of graph.get(target)) {
       const start = active.get(edge.target);
       if (start !== undefined) {
@@ -206,14 +294,12 @@ function indexTargets(declarations, possiblyIncomplete) {
         report('dependency-cycle', `Dependency cycle: ${cycle}.`, edge.dependency);
       } else visit(edge.target);
     }
+
     stack.pop();
     active.delete(target);
   }
-  for (const [target] of graph) {
-    if (byName.get(targetKey(target.name.value))?.length === 1) visit(target);
-  }
-  const runnable = declarations.filter(target => byName.get(targetKey(target.name.value))?.length === 1);
-  return { runnable, definitions, diagnostics, graph };
+
+  for (const target of runnable) visit(target);
 }
 
 module.exports = { createAnalyzer };
