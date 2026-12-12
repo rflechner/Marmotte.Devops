@@ -1,6 +1,9 @@
 const path = require('node:path');
 const { createAnalyzer } = require('./targets');
 
+const { createPlanView } = require('./plan');
+
+const planCommand = 'marmotteTargets.plan';
 const runCommand = 'marmotteTargets.run';
 
 async function activate(context) {
@@ -28,8 +31,11 @@ function registerFeatures(vscode, context, analyzer) {
   const range = (document, span) => new vscode.Range(document.positionAt(span.start), document.positionAt(span.end));
   const workspaceFor = uri => uri?.scheme === 'file' && vscode.workspace.getWorkspaceFolder(uri);
 
+  const plan = createPlanView(vscode, context, analyze, runTarget);
+
   function updateDiagnostics(document) {
     if (!matches(document)) return;
+    plan.update(document);
     diagnostics.set(document.uri, analyze(document).diagnostics.map(issue => {
       const diagnostic = new vscode.Diagnostic(range(document, issue.range), issue.message, vscode.DiagnosticSeverity.Error);
       diagnostic.source = 'Marmotte Targets';
@@ -52,12 +58,30 @@ function registerFeatures(vscode, context, analyzer) {
       onDidChangeCodeLenses: lensChanges.event,
       provideCodeLenses(document) {
         if (!vscode.workspace.isTrusted || !workspaceFor(document.uri)) return [];
-        return analyze(document).runnable.map(target => new vscode.CodeLens(range(document, target.call), {
-          title: `$(play) Run ${target.name.value}`,
-          tooltip: 'Run this target and its dependencies with the .NET CLI',
-          command: runCommand,
-          arguments: [document.uri, target.name.value],
-        }));
+        return analyze(document).runnable.flatMap(target => {
+          const location = range(document, target.call);
+          const name = target.name.value;
+          return [
+            new vscode.CodeLens(location, {
+              title: `$(play) Run ${name}`,
+              tooltip: 'Run this target and its dependencies with the .NET CLI',
+              command: runCommand,
+              arguments: [document.uri, name],
+            }),
+            new vscode.CodeLens(location, {
+              title: `$(play) Run ${name} --no-deps`,
+              tooltip: 'Run only this target, skipping its dependencies',
+              command: runCommand,
+              arguments: [document.uri, name, true],
+            }),
+            new vscode.CodeLens(location, {
+              title: '$(list-ordered) Show plan',
+              tooltip: 'Preview the execution order and run individual targets',
+              command: planCommand,
+              arguments: [document.uri, name],
+            }),
+          ];
+        });
       },
     }),
     vscode.languages.registerDefinitionProvider(selector, {
@@ -74,37 +98,48 @@ function registerFeatures(vscode, context, analyzer) {
         }];
       },
     }),
-    vscode.commands.registerCommand(runCommand, async (uri, name) => {
-      if (!vscode.workspace.isTrusted) {
-        await vscode.window.showWarningMessage('Trust this workspace before running Marmotte targets.');
-        return;
-      }
-      const folder = workspaceFor(uri);
-      if (!folder || typeof name !== 'string') return;
-      try {
-        const document = await vscode.workspace.openTextDocument(uri);
-        if (!matches(document)) return;
-        if (document.isDirty && (!await document.save() || document.isDirty)) {
-          await vscode.window.showWarningMessage('Save this script before running a Marmotte target.');
-          return;
-        }
-        if (!analyze(document).runnable.some(target => target.name.value === name)) {
-          await vscode.window.showWarningMessage('This Marmotte target has changed. Use the updated Run button.');
-          return;
-        }
-
-        const file = document.uri.fsPath;
-        const execution = new vscode.ProcessExecution('dotnet', ['run', '--file', file, '--', '--target', name], {
-          cwd: path.dirname(file),
-        });
-        const task = new vscode.Task({ type: 'marmotteTargets', script: file, target: name }, folder, name, 'Marmotte', execution);
-        await vscode.tasks.executeTask(task);
-      } catch (error) {
-        await vscode.window.showErrorMessage(`Could not start the Marmotte target: ${error.message}`);
-      }
+    vscode.commands.registerCommand(planCommand, async (uri, name) => {
+      if (!vscode.workspace.isTrusted || !workspaceFor(uri)) return;
+      const document = await vscode.workspace.openTextDocument(uri);
+      if (matches(document)) plan.show(document, name);
     }),
+    vscode.commands.registerCommand(runCommand, runTarget),
   );
   for (const document of vscode.workspace.textDocuments) updateDiagnostics(document);
+
+  async function runTarget(uri, name, noDeps = false) {
+    if (!vscode.workspace.isTrusted) {
+      await vscode.window.showWarningMessage('Trust this workspace before running Marmotte targets.');
+      return;
+    }
+    const folder = workspaceFor(uri);
+    if (!folder || typeof name !== 'string') return;
+    try {
+      const document = await vscode.workspace.openTextDocument(uri);
+      if (!matches(document)) return;
+      if (document.isDirty && (!await document.save() || document.isDirty)) {
+        await vscode.window.showWarningMessage('Save this script before running a Marmotte target.');
+        return;
+      }
+      if (!analyze(document).runnable.some(target => target.name.value === name)) {
+        await vscode.window.showWarningMessage('This Marmotte target has changed. Use the updated Run button.');
+        return;
+      }
+      const file = document.uri.fsPath;
+      const args = ['run', '--file', file, '--', '--target', name];
+      const definition = { type: 'marmotteTargets', script: file, target: name };
+      if (noDeps === true) {
+        args.push('--no-deps');
+        definition.noDeps = true;
+      }
+      const execution = new vscode.ProcessExecution('dotnet', args, { cwd: path.dirname(file) });
+      const taskName = definition.noDeps ? `${name} --no-deps` : name;
+      const task = new vscode.Task(definition, folder, taskName, 'Marmotte', execution);
+      await vscode.tasks.executeTask(task);
+    } catch (error) {
+      await vscode.window.showErrorMessage(`Could not start the Marmotte target: ${error.message}`);
+    }
+  }
 }
 
 module.exports = { activate, registerFeatures };

@@ -62,6 +62,7 @@ Type `GitHubActions.` to browse workflow variables, or `GitHubActions.Runner.` f
 
 ```csharp
 #!/usr/bin/env dotnet
+#:property TargetFramework=net11.0
 #:package Marmotte.Devops.Build@*-*
 
 using Marmotte.Devops.ContinuousIntegration;

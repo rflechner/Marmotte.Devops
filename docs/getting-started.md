@@ -13,8 +13,11 @@ This guide adds a `build.cs` script to your own .NET repository: it cleans, rest
 A file-based app references packages with the `#:package` directive. Build scripts use `Marmotte.Devops.Build`, published on [nuget.org](https://www.nuget.org/packages/Marmotte.Devops.Build); it brings the shared `Marmotte.Devops` package with it.
 
 ```csharp
+#:property TargetFramework=net11.0
 #:package Marmotte.Devops.Build@*-*
 ```
+
+The `TargetFramework` directive sets the framework for `build.cs` even when `Directory.Build.props` defaults to `net10.0` or earlier. Application projects keep their own target frameworks. Run the script with the .NET 11 SDK. If `global.json` pins an older SDK, check `dotnet --version` in the directory where you run the script and adjust SDK selection there.
 
 The project only has preview versions so far: `@*-*` selects the latest version, previews included, while `@*` only selects stable versions. Pin a version, such as `@0.1.3-beta`, for reproducible builds.
 
@@ -32,6 +35,7 @@ Create a file named `build.cs` at the root of your repository. The example below
 
 ```csharp
 #!/usr/bin/env dotnet
+#:property TargetFramework=net11.0
 #:property PublishAot=false
 #:package Marmotte.Devops.Build@*-*
 

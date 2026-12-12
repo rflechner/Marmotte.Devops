@@ -8,6 +8,7 @@ Unsloth Desktop. It is an optional package; Build and Deploy do not depend on it
 
 ```csharp
 #!/usr/bin/env dotnet
+#:property TargetFramework=net11.0
 #:package Marmotte.Devops.Ai@*-*
 
 using Marmotte.Devops;

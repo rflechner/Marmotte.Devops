@@ -36,6 +36,7 @@
       <span class="badge experimental-badge">Experimental</span>
       <nav aria-label="Main navigation">
         <a href="#why-csharp">Why C#</a>
+        <a href="#vscode">VS Code</a>
         <a href="#build">Build</a>
         <a href="#deploy">Deploy</a>
         <a href="docs/">Docs</a>
@@ -185,6 +186,23 @@
           </div>
         </div>
         <p class="workflow-footnote">CI still validates the real runner environment. Local iteration brings feedback on your build logic earlier.</p>
+      </div>
+    </section>
+
+    <section class="quickstart section-space" id="vscode" aria-labelledby="vscode-title">
+      <div class="container quickstart-grid">
+        <div class="extension-copy">
+          <p class="eyebrow">Marmotte Targets · Free VS Code extension</p>
+          <h2 id="vscode-title">Run your tests again in one click.</h2>
+          <p>Already built the project? In <code>build.cs</code>, click <strong>Show plan</strong> above <code>Test</code>. The tree shows its dependencies, numbered in execution order.</p>
+          <p>On the <code>Test</code> tile, choose <strong>Run only</strong> to rerun just the tests or <strong>Run</strong> to rebuild the project first.</p>
+          <a class="button button-primary" hreflang="en" href="https://github.com/rflechner/Marmotte.Devops/tree/main/extensions/vscode#try-the-extension-locally">Install the extension</a>
+          <small>Local VSIX installation. Follow the guide on GitHub.</small>
+        </div>
+        <a class="extension-preview" href="assets/marmotte-targets.png">
+          <img src="assets/marmotte-targets.png" alt="Test dependency tree with Build, Clean, GenerateDocumentation and Restore. Each tile offers Run and Run only." width="930" height="840" loading="lazy">
+          <span>Enlarge preview <span aria-hidden="true">↗</span></span>
+        </a>
       </div>
     </section>
 

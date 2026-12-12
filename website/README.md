@@ -27,6 +27,7 @@ To work on just the landing pages, serve `website/` over HTTP (for example, `pyt
 | `feedback/` | Shared feedback simulation, canvas projection, styles and localized scenarios. |
 | `styles.css` | Layout, theme, syntax highlighting, documentation pages, responsive breakpoints, and accessibility styles. |
 | `_layouts/doc.html` | The layout of the documentation pages: header, navigation, outline, and footer. Not published as is. |
+| `assets/marmotte-targets.png` | Preview of the VS Code extension showing the execution tree for `Test` in the repository’s `build.cs`. |
 | `assets/marmotte-mascot.png` | Unmodified copy of the project's existing mascot from `docs/images/marmotte-mascot.png`. |
 
 ## Editing

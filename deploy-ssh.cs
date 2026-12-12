@@ -1,4 +1,5 @@
 #!/usr/bin/env dotnet
+#:property TargetFramework=net11.0
 #:property PublishAot=false
 #:project "src/Marmotte.Devops/Marmotte.Devops.csproj"
 #:project "src/Marmotte.Devops.Build/Marmotte.Devops.Build.csproj"

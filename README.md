@@ -53,6 +53,7 @@ Targets run one after another; there is no parallel execution or incremental bui
 
 ```csharp
 #!/usr/bin/env dotnet
+#:property TargetFramework=net11.0
 #:package Marmotte.Devops.Build@*-*
 
 using Marmotte.Devops.DotnetCli;

@@ -213,7 +213,7 @@ function indexTargets(declarations, possiblyIncomplete) {
     if (byName.get(targetKey(target.name.value))?.length === 1) visit(target);
   }
   const runnable = declarations.filter(target => byName.get(targetKey(target.name.value))?.length === 1);
-  return { runnable, definitions, diagnostics };
+  return { runnable, definitions, diagnostics, graph };
 }
 
 module.exports = { createAnalyzer };

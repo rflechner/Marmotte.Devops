@@ -110,3 +110,39 @@ Target("Restore", Restore);
   assert.equal(result.definitions.length, 4);
   assert.deepEqual(codes(result), []);
 });
+
+test('orders plan tiles by dependency and includes shared targets once', () => {
+  const { buildPlan } = require('../src/plan');
+  const result = analyzer.analyze(preamble + `
+    Target("Test", ["Build", "Lint"]);
+    Target("Lint", ["restore"]);
+    Target("Build", ["Restore"]);
+    Target("Restore", Work);
+    Target("Other", Work);`);
+  assert.deepEqual(buildPlan(result, 'Test').tiles.map(tile => tile.name), ['Restore', 'Build', 'Lint', 'Test']);
+});
+
+test('links repeated dependencies to the first tile and keeps independent roots', () => {
+  const { buildPlan } = require('../src/plan');
+  const result = analyzer.analyze(preamble + `
+    Target("Build", ["Restore"]);
+    Target("Lint", ["Restore"]);
+    Target("Restore", Work);
+    Target("Other", Work);`);
+  assert.deepEqual(buildPlan(result).forest, [
+    { index: 0, children: [{ index: 2, children: [] }] },
+    { index: 1, children: [{ index: 2, reference: true }] },
+    { index: 3, children: [] },
+  ]);
+  assert.deepEqual(buildPlan(result, 'Lint').forest, [
+    { index: 1, children: [{ index: 0, children: [] }] },
+  ]);
+});
+
+test('keeps cyclic components visible without expanding them forever', () => {
+  const { buildPlan } = require('../src/plan');
+  const result = analyzer.analyze(preamble + 'Target("A", ["B"]); Target("B", ["A"]);');
+  const plan = buildPlan(result);
+  assert.equal(plan.issues, 1);
+  assert.deepEqual(plan.forest[0].children[0].children, [{ index: 0, reference: true }]);
+});

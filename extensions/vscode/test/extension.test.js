@@ -25,6 +25,8 @@ function setup({ trusted = true, save = true } = {}) {
   const hooks = {};
   const listen = key => callback => { hooks[key] = callback; };
   const vscode = {
+    Uri: { joinPath: (...parts) => parts.join('/') },
+    ViewColumn: { Active: 1 },
     EventEmitter: class { fire() {} },
     Range: class { constructor(start, end) { Object.assign(this, { start, end }); } },
     CodeLens: class { constructor(range, command) { Object.assign(this, { range, command }); } },
@@ -32,9 +34,17 @@ function setup({ trusted = true, save = true } = {}) {
     DiagnosticSeverity: { Error: 0 },
     ProcessExecution: class { constructor(executable, args, options) { Object.assign(this, { executable, args, options }); } },
     Task: class { constructor(definition, scope, name, source, execution) { Object.assign(this, { definition, scope, name, source, execution }); } },
-    commands: { registerCommand: (_id, fn) => { hooks.run = fn; } },
+    commands: { registerCommand: (id, fn) => { hooks[id.split('.').at(-1)] = fn; } },
     tasks: { executeTask: task => { executions.push(task); } },
     window: {
+      createWebviewPanel: () => ({
+        onDidDispose() {},
+        webview: {
+          asWebviewUri: file => file,
+          onDidReceiveMessage: fn => { hooks.receive = fn; },
+          postMessage: model => { hooks.model = model; },
+        },
+      }),
       showWarningMessage: message => warnings.push(message),
       showErrorMessage: message => assert.fail(message),
     },
@@ -63,14 +73,17 @@ function setup({ trusted = true, save = true } = {}) {
 test('publishes the three editor features and executes only after an explicit Run', async () => {
   const { hooks, document, uri, folder, executions, diagnostics, source } = setup();
   const lenses = hooks.lenses.provideCodeLenses(document);
-  assert.deepEqual(lenses.map(lens => lens.command.title), ['$(play) Run Clean', '$(play) Run Build & Test']);
+  assert.deepEqual(lenses.map(lens => lens.command.title), [
+    '$(play) Run Clean', '$(play) Run Clean --no-deps', '$(list-ordered) Show plan',
+    '$(play) Run Build & Test', '$(play) Run Build & Test --no-deps', '$(list-ordered) Show plan',
+  ]);
   const [link] = hooks.definition.provideDefinition(document, source.indexOf('"clean"') + 1);
   assert.equal(link.targetUri, uri);
   assert.equal(source.slice(link.targetSelectionRange.start, link.targetSelectionRange.end), '"Clean"');
   assert.equal(diagnostics.get(uri)[0].code, 'unknown-dependency');
   assert.equal(executions.length, 0);
 
-  await hooks.run(...lenses[1].command.arguments);
+  await hooks.run(...lenses[3].command.arguments);
   assert.equal(document.isDirty, false);
   assert.equal(executions.length, 1);
   assert.equal(executions[0].scope, folder);
@@ -79,6 +92,18 @@ test('publishes the three editor features and executes only after an explicit Ru
   assert.equal(executions[0].execution.options.cwd, path.dirname(uri.fsPath));
   hooks.close(document);
   assert.equal(diagnostics.has(uri), false);
+});
+
+test('runs the selected target alone from the --no-deps lens', async () => {
+  const { hooks, document, uri, executions } = setup();
+  const lenses = hooks.lenses.provideCodeLenses(document);
+  assert.deepEqual(lenses[4].range, lenses[3].range);
+  await hooks.run(...lenses[4].command.arguments);
+  assert.equal(document.isDirty, false);
+  assert.equal(executions.length, 1);
+  assert.equal(executions[0].name, 'Build & Test --no-deps');
+  assert.equal(executions[0].definition.noDeps, true);
+  assert.deepEqual(executions[0].execution.args, ['run', '--file', uri.fsPath, '--', '--target', 'Build & Test', '--no-deps']);
 });
 
 test('preserves analysis in Restricted Mode and refuses to execute a target there', async () => {
@@ -100,4 +125,34 @@ test('does not execute after a failed save or when a lens no longer matches the 
   await outdated.hooks.run(outdated.uri, 'Removed');
   assert.equal(outdated.executions.length, 0);
   assert.match(outdated.warnings[0], /has changed/);
+});
+
+test('previews dependencies, switches plans and runs only displayed targets', async () => {
+  const { hooks, document, executions } = setup();
+  const { command } = hooks.lenses.provideCodeLenses(document)[5];
+  assert.equal(command.command, 'marmotteTargets.plan');
+  await hooks.plan(...command.arguments);
+  await hooks.receive({ type: 'ready' });
+  assert.deepEqual(hooks.model.tiles, [
+    { name: 'Clean', dependencies: [] },
+    { name: 'Build & Test', dependencies: ['Clean'] },
+  ]);
+  assert.equal(hooks.model.issues, 1);
+  assert.equal(document.isDirty, true);
+  await hooks.receive({ type: 'select', name: 'Clean' });
+  assert.equal(hooks.model.tiles.length, 1);
+  await hooks.receive({ type: 'run', name: 'Build & Test', noDeps: false });
+  assert.equal(executions.length, 0);
+  await hooks.receive({ type: 'select', name: '' });
+  assert.equal(hooks.model.tiles.length, 2);
+  for (const noDeps of [false, true]) {
+    await hooks.receive({ type: 'run', name: 'Build & Test', noDeps });
+  }
+  assert.equal(executions.length, 2);
+  assert.equal(executions[0].execution.args.at(-1), 'Build & Test');
+  assert.equal(executions[1].execution.args.at(-1), '--no-deps');
+  document.getText = () => '';
+  document.version++;
+  hooks.change({ document, contentChanges: [{}] });
+  assert.deepEqual(hooks.model.tiles, []);
 });
