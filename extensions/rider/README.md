@@ -18,7 +18,7 @@ Per-target results require a runner that understands `MARMOTTE_TARGET_PROGRESS`.
 
 ## Install from disk
 
-Download `marmotte-targets-rider-<version>.zip` from the assets of a [GitHub release](https://github.com/rflechner/Marmotte.Devops/releases). In Rider **Settings → Plugins**, open the gear menu, choose **Install Plugin from Disk…**, and select the downloaded ZIP without extracting it. Restart Rider if prompted. This first version targets Rider 2025.3 and later and is not published to JetBrains Marketplace.
+Download `marmotte-devops-rider-v<version>.zip` from the assets of a [GitHub release](https://github.com/rflechner/Marmotte.Devops/releases). In Rider **Settings → Plugins**, open the gear menu, choose **Install Plugin from Disk…**, and select the downloaded ZIP without extracting it. Restart Rider if prompted. This first version targets Rider 2025.3 and later and is not published to JetBrains Marketplace.
 
 To build it locally, use JDK 21 from `extensions/rider`:
 

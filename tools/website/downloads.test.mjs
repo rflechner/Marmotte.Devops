@@ -3,8 +3,8 @@ import test from 'node:test';
 import { latestDownload } from '../../website/downloads.js';
 
 const base = 'https://github.com/rflechner/Marmotte.Devops/releases/download/';
-const vsix = 'marmotte-targets-0.3.4.vsix';
-const zip = 'marmotte-targets-rider-0.1.0.zip';
+const vsix = 'marmotte-devops-vscode-v0.3.5.vsix';
+const zip = 'marmotte-devops-rider-v0.1.0.zip';
 
 function release(tag, date, files) {
   return {
@@ -31,4 +31,14 @@ test('keeps the releases link until a matching upload is published', () => {
   partial.assets[0].state = 'starter';
   assert.equal(latestDownload([draft, partial], 'rider'), undefined);
   assert.equal(latestDownload([], 'vscode'), undefined);
+});
+
+test('supports older releases and independent upgrades to the new filenames', () => {
+  const versions = [
+    release('v1', '2026-01-01', ['marmotte-targets-0.3.4.vsix', 'marmotte-targets-rider-0.1.0.zip']),
+    release('v2', '2026-02-01', [vsix, 'marmotte-devops-vscode-v0.3.5.zip']),
+  ];
+  assert.equal(latestDownload(versions.slice(0, 1), 'vscode').url, base + 'v1/marmotte-targets-0.3.4.vsix');
+  assert.equal(latestDownload(versions, 'rider').url, base + 'v1/marmotte-targets-rider-0.1.0.zip');
+  assert.equal(latestDownload(versions, 'vscode').url, base + 'v2/' + vsix);
 });
