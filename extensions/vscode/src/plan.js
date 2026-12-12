@@ -133,9 +133,19 @@ function planHtml(asset, source) {
     </section>
     <div class="toolbar">
       <div id="summary" role="status"></div>
-      <div class="switch" role="group" aria-label="Layout">
-        <button id="tree" aria-pressed="true">Tree</button>
-        <button id="grid" aria-pressed="false">Grid</button>
+      <div class="controls">
+        <div class="switch" role="group" aria-label="Layout">
+          <button id="tree" aria-pressed="true">Tree</button>
+          <button id="grid" aria-pressed="false">Grid</button>
+        </div>
+        <div class="switch">
+          <button id="depth" aria-pressed="true" title="Toggle tile depth">3D</button>
+        </div>
+        <div class="switch zoom" role="group" aria-label="Plan zoom">
+          <button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+          <button id="zoom-reset" title="Reset zoom to 100%">100%</button>
+          <button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
       </div>
     </div>
     <div id="issues" hidden>Check Problems for dependency errors. The preview may be incomplete.</div>

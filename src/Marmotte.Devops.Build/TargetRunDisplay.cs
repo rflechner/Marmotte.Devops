@@ -21,7 +21,7 @@ internal sealed class TargetRunDisplay(IAnsiConsole console, IReadOnlyList<strin
         return file;
     }
 
-    private void Report(int index, string status)
+    private void Report(int index, string status, TimeSpan? duration = null)
     {
         if (string.IsNullOrEmpty(_progressFile)) return;
         try
@@ -30,7 +30,7 @@ internal sealed class TargetRunDisplay(IAnsiConsole console, IReadOnlyList<strin
             using var stream = File.Open(_progressFile, FileMode.Open, FileAccess.Write, FileShare.ReadWrite | FileShare.Delete);
             stream.Seek(0, SeekOrigin.End);
             using var writer = new StreamWriter(stream);
-            writer.WriteLine(JsonSerializer.Serialize(new { name = names[index], status }));
+            writer.WriteLine(JsonSerializer.Serialize(new { name = names[index], status, durationMs = duration?.TotalMilliseconds }));
         }
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException or ArgumentException or NotSupportedException)
         {
@@ -62,7 +62,7 @@ internal sealed class TargetRunDisplay(IAnsiConsole console, IReadOnlyList<strin
 
     internal void Complete(int index, TargetRunStatus status, TimeSpan? duration = null)
     {
-        Report(index, status.ToString());
+        Report(index, status.ToString(), duration);
         _statuses[index] = status;
         _durations[index] = duration;
         var detail = status == TargetRunStatus.Skipped ? "condition not met" : FormatDuration(duration);

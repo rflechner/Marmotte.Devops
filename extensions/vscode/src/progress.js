@@ -11,11 +11,17 @@ function trackRun(vscode, name, notify) {
   const file = path.join(os.tmpdir(), `marmotte-${randomUUID()}.jsonl`);
   fs.writeFileSync(file, '', { flag: 'wx', mode: 0o600 });
   const results = new Map();
+  const durations = new Map();
+  let startedAt;
   let offset = 0;
   let closed = false;
   let subscriptions = [];
   function publish(active, outcome) {
-    notify({ name, active, outcome, results: Object.fromEntries(results) });
+    notify({
+      name, active, outcome, startedAt,
+      results: Object.fromEntries(results),
+      durations: Object.fromEntries(durations),
+    });
   }
   function read() {
     let text;
@@ -27,7 +33,11 @@ function trackRun(vscode, name, notify) {
     for (const line of text.slice(offset, end).trimEnd().split('\n')) {
       try {
         const event = JSON.parse(line);
-        if (typeof event.name === 'string' && statuses.has(event.status)) results.set(event.name, event.status);
+        if (typeof event.name !== 'string' || !statuses.has(event.status)) continue;
+        results.set(event.name, event.status);
+        startedAt = event.status === 'Running' ? Date.now() : undefined;
+        if (Number.isFinite(event.durationMs) && event.durationMs >= 0)
+          durations.set(event.name, event.durationMs);
       } catch { /* Ignore incomplete or unsupported records. */ }
     }
     offset = end;

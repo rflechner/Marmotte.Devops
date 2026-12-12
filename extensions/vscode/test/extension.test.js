@@ -181,16 +181,19 @@ test('streams plan results, ignores unrelated tasks and resets for Run only', as
   for (let i = 0; i < 50 && !hooks.progress.results.Clean; i++)
     await new Promise(resolve => setTimeout(resolve, 30));
   assert.equal(hooks.progress.results.Clean, 'Running');
+  assert.ok(Number.isFinite(hooks.progress.startedAt));
   hooks.end({ execution: {}, exitCode: 1 });
   assert.equal(hooks.progress.active, true);
   await hooks.receive({ type: 'run', name, noDeps: true });
   assert.equal(executions.length, 1);
-  fs.appendFileSync(file, '"status":"Succeeded"}\n{"name":"Build & Test","status":"Failed"}\n');
+  fs.appendFileSync(file, '"status":"Succeeded","durationMs":0}\n{"name":"Build & Test","status":"Failed","durationMs":1234.5}\n');
   hooks.end({ execution: hooks.execution, exitCode: 1 });
   assert.deepEqual(hooks.progress.results, { Clean: 'Succeeded', [name]: 'Failed' });
+  assert.deepEqual(hooks.progress.durations, { Clean: 0, [name]: 1234.5 });
   assert.equal(hooks.progress.active, false);
   await hooks.receive({ type: 'run', name, noDeps: true });
   assert.deepEqual(hooks.progress.results, {});
+  assert.deepEqual(hooks.progress.durations, {});
   const second = executions[1].execution.options.env.MARMOTTE_TARGET_PROGRESS;
   fs.appendFileSync(second, '{"name":"Build & Test","status":"Running"}\n');
   hooks.stop({ execution: hooks.execution });

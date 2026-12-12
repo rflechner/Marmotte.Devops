@@ -380,7 +380,13 @@ public sealed class TargetsTests : IDisposable
             {
                 using var json = System.Text.Json.JsonDocument.Parse(line);
                 var value = json.RootElement;
-                return (value.GetProperty("name").GetString(), value.GetProperty("status").GetString());
+                var status = value.GetProperty("status").GetString();
+                var duration = value.GetProperty("durationMs");
+                if (status is "Running" or "Skipped")
+                    Assert.Equal(System.Text.Json.JsonValueKind.Null, duration.ValueKind);
+                else
+                    Assert.True(duration.GetDouble() >= 0);
+                return (value.GetProperty("name").GetString(), status);
             });
             Assert.Equal([
                 ("Restore", "Running"), ("Restore", "Succeeded"),

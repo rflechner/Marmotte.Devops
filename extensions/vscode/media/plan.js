@@ -48,7 +48,17 @@ const labels = {
   Skipped: '– Skipped', Canceled: 'Canceled', Unknown: 'Result unavailable',
 };
 
+function formatDuration(ms) {
+  if (ms < 1000) return `${Math.round(ms)} ms`;
+  if (ms < 60000) return `${(ms / 1000).toFixed(1)} s`;
+  const total = Math.floor(ms / 1000);
+  const hours = Math.floor(total / 3600);
+  return `${hours ? hours + ' h ' : ''}${Math.floor(total / 60) % 60} min ${total % 60} s`;
+}
+
+let timer;
 function updateProgress(progress) {
+  clearInterval(timer);
   const banner = document.querySelector('#run-status');
   banner.hidden = !progress;
   if (!progress) return;
@@ -61,16 +71,60 @@ function updateProgress(progress) {
     const target = card.dataset.name;
     const status = Object.hasOwn(results, target) ? results[target] : undefined;
     for (const button of card.querySelectorAll('.actions button')) button.disabled = active;
-    if (card.dataset.status === status) continue;
+    if (card.dataset.status === status && status !== 'Running') continue;
     card.dataset.status = status || '';
     const result = card.querySelector('.result');
     result.textContent = labels[status] || '';
-    if (status === 'Running') result.prepend(document.querySelector('#hiker').content.cloneNode(true));
+    if (status === 'Running') {
+      result.prepend(document.querySelector('#hiker').content.cloneNode(true));
+      const clock = element('span', '', 'duration');
+      result.append(clock);
+      const tick = () => {
+        clock.textContent = formatDuration(Math.max(0, Date.now() - progress.startedAt));
+      };
+      tick();
+      timer = setInterval(tick, 100);
+    } else if (Object.hasOwn(progress.durations, target)) {
+      result.append(element('span', formatDuration(progress.durations[target]), 'duration'));
+    }
   }
 }
 
 let model;
-let tree = true;
+const saved = vscode.getState() ?? {};
+let tree = saved.tree ?? true;
+let zoom = saved.zoom ?? 100;
+let depth = saved.depth ?? true;
+const viewport = list.parentElement;
+const smaller = document.querySelector('#zoom-out');
+const larger = document.querySelector('#zoom-in');
+const reset = document.querySelector('#zoom-reset');
+const depthButton = document.querySelector('#depth');
+
+function applyView() {
+  list.style.zoom = String(zoom / 100);
+  smaller.disabled = zoom <= 50;
+  larger.disabled = zoom >= 180;
+  reset.textContent = `${zoom}%`;
+  viewport.classList.toggle('depth', depth);
+  depthButton.setAttribute('aria-pressed', String(depth));
+  vscode.setState({ tree, zoom, depth });
+}
+
+function setZoom(value) {
+  zoom = Math.max(50, Math.min(180, value));
+  applyView();
+  centerSelection();
+}
+
+smaller.onclick = () => setZoom(zoom - 10);
+larger.onclick = () => setZoom(zoom + 10);
+reset.onclick = () => setZoom(100);
+depthButton.onclick = () => {
+  depth = !depth;
+  applyView();
+};
+
 const treeButton = document.querySelector('#tree');
 const gridButton = document.querySelector('#grid');
 treeButton.onclick = () => render(true);
@@ -111,7 +165,11 @@ function render(asTree) {
   list.className = tree ? 'tree' : 'grid';
   list.replaceChildren(...(tree ? forest : tiles.map((_, index) => ({ index }))).map(branch));
   updateProgress(model.progress);
-  const viewport = list.parentElement;
+  applyView();
+  centerSelection();
+}
+
+function centerSelection() {
   const focus = list.querySelector('.selected');
   if (focus && tree) {
     const bounds = viewport.getBoundingClientRect();
