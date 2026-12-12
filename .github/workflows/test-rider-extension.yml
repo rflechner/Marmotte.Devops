@@ -11,6 +11,7 @@ on:
       - 'samples/Llm/build.cs'
       - '.github/workflows/test-rider-extension.yml'
   workflow_dispatch:
+  workflow_call:
 
 permissions:
   contents: read

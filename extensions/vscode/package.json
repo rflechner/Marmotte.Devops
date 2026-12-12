@@ -1,6 +1,6 @@
 {
   "name": "marmotte-targets",
-  "displayName": "Marmotte Targets",
+  "displayName": "Marmotte.Devops",
   "description": "Run, navigate, and validate Marmotte.Devops targets in C# scripts.",
   "version": "0.3.4",
   "publisher": "marmotte-devops",

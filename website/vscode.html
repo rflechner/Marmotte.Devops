@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071f23">
+  <meta name="description" content="Install Marmotte.Devops in VS Code, open a C# build script and run your first target.">
+  <title>Marmotte.Devops for VS Code — Installation guide</title>
+  <link rel="icon" href="assets/marmotte-mascot.png" type="image/png">
+  <link rel="alternate" hreflang="en" href="https://rflechner.github.io/Marmotte.Devops/vscode.html">
+  <link rel="alternate" hreflang="fr" href="https://rflechner.github.io/Marmotte.Devops/fr/vscode.html">
+  <link rel="stylesheet" href="styles.css">
+  <script type="module" src="downloads.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.12-1.25-5.12-5.57 0-1.23.44-2.23 1.15-3.02-.12-.28-.5-1.43.11-2.98 0 0 .94-.3 3.08 1.15a10.73 10.73 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.11 2.98.72.79 1.15 1.79 1.15 3.02 0 4.33-2.63 5.28-5.14 5.56.4.35.76 1.03.76 2.08v3.11c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></symbol>
+    <symbol id="icon-mountain" viewBox="0 0 80 28"><path d="m1 27 23-17 10 5L47 2l32 25M24 10l-3 11 9-6m17-13-3 14 7-5 9 7"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="Marmotte.Devops home">
+        <img src="assets/marmotte-mascot.png" alt="" width="44" height="44">
+        <span>Marmotte<span class="brand-accent">.Devops</span></span>
+      </a>
+      <span class="badge experimental-badge">Experimental</span>
+      <nav aria-label="Main navigation">
+        <a href="./#why-csharp">Why C#</a>
+        <details class="ide-menu">
+          <summary>IDE</summary>
+          <div>
+            <a href="vscode.html" aria-current="page">VS Code</a>
+            <a href="rider.html">JetBrains Rider</a>
+          </div>
+        </details>
+        <a href="./#build">Build</a>
+        <a href="./#deploy">Deploy</a>
+        <a href="docs/">Docs</a>
+        <a href="docs/mcp.html">MCP</a>
+        <a href="docs/samples.html">Samples</a>
+        <a class="button button-small button-outline" href="https://github.com/rflechner/Marmotte.Devops" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>GitHub</a>
+      </nav>
+      <nav class="language-switch" aria-label="Page language">
+        <a href="vscode.html" lang="en" hreflang="en" aria-current="page">EN</a>
+        <a href="fr/vscode.html" lang="fr" hreflang="fr" aria-label="Français">FR</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container ide-guide" id="main">
+    <div class="ide-intro">
+      <p class="eyebrow">Installation guide · VS Code 1.96+</p>
+      <h1>Marmotte<span class="brand-accent">.Devops</span><br>for VS Code</h1>
+      <p>Inspect the dependency tree from your C# script, then follow a test run without leaving the editor.</p>
+      <a class="button button-primary" data-extension="vscode" data-stable="Download VSIX" data-preview="Download VSIX (preview)" href="https://github.com/rflechner/Marmotte.Devops/releases" target="_blank" rel="noopener noreferrer">Find the VSIX on GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+
+    <figure class="ide-figure">
+      <a class="extension-preview" href="assets/marmotte-targets.png">
+        <img src="assets/marmotte-targets.png" alt="Test in VS Code. Clean and Restore have finished. GenerateDocumentation is running." width="980" height="1160">
+        <span>Enlarge screenshot <span aria-hidden="true">↗</span></span>
+      </a>
+      <figcaption>Test in VS Code. Clean and Restore have finished. GenerateDocumentation is running.</figcaption>
+    </figure>
+
+    <article class="doc-content ide-steps">
+      <h2 id="install"><span>01</span> Install the VSIX</h2>
+      <ol>
+        <li>Download the VSIX using the button above or choose <code>marmotte-targets-&lt;version&gt;.vsix</code> under <strong>Assets</strong> on <a href="https://github.com/rflechner/Marmotte.Devops/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>.</li>
+        <li>In VS Code, open the <strong>Extensions</strong> view. Click <strong>…</strong>, then <strong>Install from VSIX…</strong> and select the downloaded file.</li>
+        <li>Reload the window if prompted. Search for <code>@installed marmotte</code> in Extensions and check that the extension is enabled.</li>
+      </ol>
+      <details>
+        <summary>Build the extension from source</summary>
+        <p>From the repository root, use Node.js 24 to create a VSIX in <code>extensions/vscode</code>. Install it from the Extensions view as described above.</p>
+        <pre tabindex="0"><code>cd extensions/vscode
+npm ci
+npx --yes @vscode/vsce@4.1.1 package</code></pre>
+      </details>
+
+      <h2 id="plan"><span>02</span> Open your first plan</h2>
+      <p>For this example, clone the repository with Git. Opening the plan does not run the script.</p>
+      <pre tabindex="0"><code>git clone https://github.com/rflechner/Marmotte.Devops.git
+cd Marmotte.Devops</code></pre>
+      <p>Open the repository folder in VS Code and select <code>build.cs</code>. Click <strong>Show plan</strong> above <code>Target("Test", …)</code>. The numbered tiles show the execution order. Press <strong>F12</strong> on <code>"Build"</code> in the script to jump to its declaration.</p>
+
+      <h2 id="run"><span>03</span> Run a target</h2>
+      <p>The repository scripts require the .NET 11 SDK. Check that <code>dotnet --list-sdks</code> lists an 11.x version. Only run code from a project you trust.</p>
+      <p>On the <strong>Test</strong> tile, choose <strong>Run</strong> to build the project and run the tests. The marmot marks the active step. Each completed tile shows its result and duration. Once the project is built, choose <strong>Run only</strong> to repeat just the tests.</p>
+      <h2 id="help">No actions above a target?</h2>
+      <p>Check that the file uses C# language mode and that <strong>Editor: Code Lens</strong> is enabled. Try a top-level declaration with a literal name, such as <code>Target("Test", …)</code>. In Restricted Mode you can inspect the plan, but running a target requires a trusted workspace.</p>
+      <a class="text-link" href="rider.html">Read the installation guide for JetBrains Rider <span aria-hidden="true">→</span></a>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner"><a class="brand" href="./" aria-label="Marmotte.Devops home"><img src="assets/marmotte-mascot.png" alt="" width="36" height="36" loading="lazy"><span>Marmotte<span class="brand-accent">.Devops</span></span></a><p>Build in C#. Iterate locally.</p><svg class="icon mountain-icon" aria-hidden="true"><use href="#icon-mountain"/></svg><a href="https://github.com/rflechner/Marmotte.Devops" target="_blank" rel="noopener noreferrer">Find us on GitHub</a></div>
+  </footer>
+</body>
+</html>

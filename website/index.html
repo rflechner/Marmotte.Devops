@@ -36,13 +36,19 @@
       <span class="badge experimental-badge">Experimental</span>
       <nav aria-label="Main navigation">
         <a href="#why-csharp">Why C#</a>
-        <a href="#vscode">VS Code</a>
+        <details class="ide-menu">
+          <summary>IDE</summary>
+          <div>
+            <a href="vscode.html">VS Code</a>
+            <a href="rider.html">JetBrains Rider</a>
+          </div>
+        </details>
         <a href="#build">Build</a>
         <a href="#deploy">Deploy</a>
         <a href="docs/">Docs</a>
         <a href="docs/mcp.html">MCP</a>
         <a href="docs/samples.html">Samples</a>
-        <a class="button button-small button-outline" href="https://github.com/rflechner/Marmotte.Devops"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>GitHub</a>
+        <a class="button button-small button-outline" href="https://github.com/rflechner/Marmotte.Devops" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>GitHub</a>
       </nav>
       <nav class="language-switch" aria-label="Page language">
         <a href="./" lang="en" hreflang="en" aria-current="page">EN</a>
@@ -61,7 +67,7 @@
           <p class="hero-description">Write build logic in C#. Run it locally.<br class="desktop-break"> Bring the same script to CI.</p>
           <div class="hero-actions">
             <a class="button button-primary" href="#quickstart">Explore the quickstart</a>
-            <a class="button button-outline" href="https://github.com/rflechner/Marmotte.Devops"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>View on GitHub</a>
+            <a class="button button-outline" href="https://github.com/rflechner/Marmotte.Devops" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>View on GitHub</a>
           </div>
           <p class="hero-note">Your language. Your IDE. Your choice of CI.</p>
         </div>
@@ -189,21 +195,22 @@
       </div>
     </section>
 
-    <section class="quickstart section-space" id="vscode" aria-labelledby="vscode-title">
-      <div class="container quickstart-grid">
-        <div class="extension-copy">
-          <p class="eyebrow">Marmotte Targets · Free VS Code extension</p>
-          <h2 id="vscode-title">Run your tests again in one click.</h2>
-          <p>Already built the project? In <code>build.cs</code>, click <strong>Show plan</strong> above <code>Test</code>. The tree shows its dependencies, numbered in execution order.</p>
-          <p>On the <code>Test</code> tile, choose <strong>Run only</strong> to rerun just the tests or <strong>Run</strong> to rebuild the project first.</p>
-          <p>Follow the run in the tree. A hiking marmot marks the active tile, and each completed step shows its result and duration.</p>
-          <a class="button button-primary" hreflang="en" href="https://github.com/rflechner/Marmotte.Devops/tree/main/extensions/vscode#try-the-extension-locally">Install the extension</a>
-          <small>Local VSIX installation. Follow the guide on GitHub.</small>
+    <section class="quickstart section-space" id="ide" aria-labelledby="ide-title">
+      <div class="container">
+        <p class="eyebrow">Marmotte.Devops · IDE</p>
+        <h2 id="ide-title">Run your build from your IDE.</h2>
+        <div class="ide-options">
+          <div class="ide-option" id="vscode">
+            <h3>VS Code <span>1.96+</span></h3>
+            <p>Open a plan above a target and follow the test run in an editor tab.</p>
+            <a class="text-link" href="vscode.html">Install in VS Code <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="ide-option" id="rider">
+            <h3>JetBrains Rider <span>2025.3+</span></h3>
+            <p>Switch between scripts and follow the active build in the tool window.</p>
+            <a class="text-link" href="rider.html">Install in JetBrains Rider <span aria-hidden="true">→</span></a>
+          </div>
         </div>
-        <a class="extension-preview" href="assets/marmotte-targets.png">
-          <img src="assets/marmotte-targets.png" alt="Test plan in Marmotte Targets. Clean and Restore show their durations, GenerateDocumentation is running, and targets outside the plan are gray." width="980" height="1160" loading="lazy">
-          <span>Enlarge preview <span aria-hidden="true">↗</span></span>
-        </a>
       </div>
     </section>
 
@@ -342,7 +349,7 @@ dotnet run --file build.cs -- --target Test --no-deps</code></pre>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner"><a class="brand" href="#" aria-label="Marmotte.Devops home"><img src="assets/marmotte-mascot.png" alt="" width="36" height="36" loading="lazy"><span>Marmotte<span class="brand-accent">.Devops</span></span></a><p>Build in C#. Iterate locally.</p><svg class="icon mountain-icon" aria-hidden="true"><use href="#icon-mountain"/></svg><a href="https://github.com/rflechner/Marmotte.Devops">Find us on GitHub</a></div>
+    <div class="container footer-inner"><a class="brand" href="#" aria-label="Marmotte.Devops home"><img src="assets/marmotte-mascot.png" alt="" width="36" height="36" loading="lazy"><span>Marmotte<span class="brand-accent">.Devops</span></span></a><p>Build in C#. Iterate locally.</p><svg class="icon mountain-icon" aria-hidden="true"><use href="#icon-mountain"/></svg><a href="https://github.com/rflechner/Marmotte.Devops" target="_blank" rel="noopener noreferrer">Find us on GitHub</a></div>
   </footer>
 </body>
 </html>

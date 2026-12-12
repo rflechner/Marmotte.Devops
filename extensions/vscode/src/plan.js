@@ -140,7 +140,7 @@ function createPlanView(vscode, context, analyze, runTarget) {
     if (panel && uri.toString() !== document.uri.toString()) panel.dispose();
     uri = document.uri;
     model = buildPlan(analyze(document), name);
-    const title = `Marmotte · ${path.basename(uri.fsPath)}`;
+    const title = `Marmotte.Devops · ${path.basename(uri.fsPath)}`;
 
     if (panel) {
       panel.title = title;

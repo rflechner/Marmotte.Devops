@@ -6,14 +6,20 @@ on:
       - '**'
 
 jobs:
-  extension:
+  vscode:
     if: github.event.created && !github.event.deleted
     permissions:
       contents: read
     uses: ./.github/workflows/test-vscode-extension.yml
 
+  rider:
+    if: github.event.created && !github.event.deleted
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-rider-extension.yml
+
   publish:
-    needs: extension
+    needs: [vscode, rider]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -64,10 +70,16 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Download the tested extension
+      - name: Download the tested VS Code extension
         uses: actions/download-artifact@v8
         with:
           name: marmotte-targets-vsix
+          path: release-assets
+
+      - name: Download the tested Rider plugin
+        uses: actions/download-artifact@v8
+        with:
+          name: marmotte-targets-rider
           path: release-assets
 
       - name: Download the published packages
@@ -98,4 +110,5 @@ jobs:
             options+=(--generate-notes)
           fi
 
-          gh release create "$tag" "${options[@]}" release-assets/*.vsix release-assets/*.nupkg
+          gh release create "$tag" "${options[@]}" \
+            release-assets/*.vsix release-assets/marmotte-targets-rider-*.zip release-assets/*.nupkg

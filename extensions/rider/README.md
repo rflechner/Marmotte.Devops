@@ -1,8 +1,8 @@
-# Marmotte Targets for JetBrains Rider
+# Marmotte.Devops for JetBrains Rider
 
 Run, inspect, and navigate [Marmotte.Devops](https://github.com/rflechner/Marmotte.Devops) build targets without leaving Rider.
 
-Open **Marmotte Targets** to follow the active editor. The panel shows the script path and loads its plan when the file calls Marmotte's `RunTarget(...)`. A file that only registers targets is treated as a helper. For other files, Rider looks for a valid `build.cs` at the project root, then in subfolders by increasing depth and alphabetical order. If no build is found, the panel says so.
+Open **Marmotte.Devops** to follow the active editor. The panel shows the script path and loads its plan when the file calls Marmotte's `RunTarget(...)`. A file that only registers targets is treated as a helper. For other files, Rider looks for a valid `build.cs` at the project root, then in subfolders by increasing depth and alphabetical order. If no build is found, the panel says so.
 
 - Click the green **Run** icon next to a `Target(...)` declaration. Choose **Run** to include dependencies, **Run … --no-deps** to skip them, or **Show plan** to open the plan tool window.
 - Ctrl+click a literal dependency such as `"Build"` in `Target("Test", ["Build"], RunTests)` to jump to its declaration. Use Cmd+click on macOS, or Rider's **Go to Declaration** action.
@@ -18,7 +18,7 @@ Per-target results require a runner that understands `MARMOTTE_TARGET_PROGRESS`.
 
 ## Install from disk
 
-The **Test Rider extension** workflow produces the `marmotte-targets-rider` artifact. Extract the artifact's outer ZIP to obtain the plugin ZIP. In Rider **Settings → Plugins**, open the gear menu, choose **Install Plugin from Disk**, and select the inner ZIP. This first version targets Rider 2025.3 and later and is not published to JetBrains Marketplace.
+Download `marmotte-targets-rider-<version>.zip` from the assets of a [GitHub release](https://github.com/rflechner/Marmotte.Devops/releases). In Rider **Settings → Plugins**, open the gear menu, choose **Install Plugin from Disk…**, and select the downloaded ZIP without extracting it. Restart Rider if prompted. This first version targets Rider 2025.3 and later and is not published to JetBrains Marketplace.
 
 To build it locally, use JDK 21 from `extensions/rider`:
 

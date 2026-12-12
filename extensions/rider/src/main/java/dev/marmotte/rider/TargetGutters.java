@@ -116,7 +116,7 @@ public final class TargetGutters implements EditorFactoryListener, DumbAware {
         }
 
         @Override public @NotNull Icon getIcon() { return AllIcons.RunConfigurations.TestState.Run; }
-        @Override public String getTooltipText() { return "Marmotte Targets — " + key.name; }
+        @Override public String getTooltipText() { return "Marmotte.Devops — " + key.name; }
         @Override public boolean isNavigateAction() { return true; }
         @Override public ActionGroup getPopupMenuActions() { return actions; }
         @Override public boolean equals(Object other) { return other instanceof TargetGutter gutter && key.equals(gutter.key); }

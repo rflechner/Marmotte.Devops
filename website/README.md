@@ -24,6 +24,9 @@ To work on just the landing pages, serve `website/` over HTTP (for example, `pyt
 | --- | --- |
 | `index.html` | The English landing page, at the existing root URL. |
 | `fr/index.html`, `fr/docs.html` | French landing page and documentation overview. The detailed guides keep their English URLs. |
+| `vscode.html`, `rider.html` | Installation and first-run tutorials with French counterparts in `fr/`. Keep the IDE menu and language links aligned across pages. |
+| `downloads.js` | Resolves the latest downloadable VSIX and Rider ZIP from GitHub Releases when an installation guide opens. |
+| `assets/rider-plan.png` | Screenshot of the Rider plugin’s HTML plan for `Generate` in `build-website.cs`, rendered from the packaged plugin in Chromium. |
 | `feedback/` | Shared feedback simulation, canvas projection, styles and localized scenarios. |
 | `styles.css` | Layout, theme, syntax highlighting, documentation pages, responsive breakpoints, and accessibility styles. |
 | `_layouts/doc.html` | The layout of the documentation pages: header, navigation, outline, and footer. Not published as is. |
@@ -41,6 +44,10 @@ The hero code is an excerpt of target definitions; the terminal output beside it
 The directory tree section shows `PathInfo.ToTree(maxDepth: 3)` beside its output for an example publish folder. The preview uses Unix path separators and aqua directory labels, matching the helper's rendering on a color terminal. The [paths guide](../docs/paths-and-globs.md#display-a-directory-tree) covers depth limits and traversal behavior.
 
 The portability section shows GitHub Actions and Azure Pipelines invoking the same script. This illustrates separating core build rules from CI configuration, not automatic provider migration. Triggers, runners, secrets, provider-specific variables, and publishing integrations still require configuration or adaptation.
+
+## Extension downloads
+
+Each guide checks the 100 most recent GitHub releases for the newest published asset for its IDE. Pre-releases are included and labeled. The download link uses the uploaded file URL, so extension versions can differ from the release tag. The original GitHub Releases link stays available if JavaScript is disabled, the API is unavailable or no matching asset exists. Run `node --test tools/website/downloads.test.mjs` from the repository root with Node.js 24 to check selection.
 
 ## Publishing
 

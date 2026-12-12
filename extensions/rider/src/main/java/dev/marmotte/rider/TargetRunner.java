@@ -35,7 +35,7 @@ import java.util.concurrent.TimeUnit;
 import java.util.function.Consumer;
 
 final class TargetRunner {
-    private static final String GROUP = "Marmotte Targets";
+    private static final String GROUP = "Marmotte.Devops";
 
     static boolean canRun(Project project, VirtualFile file) {
         return !project.isDisposed() && TrustedProjects.isProjectTrusted(project) && inProject(project, file);
@@ -174,7 +174,7 @@ final class TargetRunner {
                 var controls = new JPanel(new java.awt.FlowLayout(java.awt.FlowLayout.LEADING));
                 controls.add(stop);
                 panel.add(controls, BorderLayout.NORTH);
-                var title = "Marmotte · " + name + (noDeps ? " --no-deps" : "");
+                var title = "Marmotte.Devops · " + name + (noDeps ? " --no-deps" : "");
                 var descriptor = new RunContentDescriptor(console, process, panel, title);
                 var executor = DefaultRunExecutor.getRunExecutorInstance();
                 var content = RunContentManager.getInstance(project);

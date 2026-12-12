@@ -52,7 +52,7 @@ import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 public final class PlanWindow implements ToolWindowFactory, DumbAware {
-    private static final String ID = "Marmotte Targets";
+    private static final String ID = "Marmotte.Devops";
     private static final Key<View> VIEW = Key.create("marmotte.targets.plan");
 
     static void show(Project project, VirtualFile file, String name) {
