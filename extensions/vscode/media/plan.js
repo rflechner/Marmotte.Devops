@@ -165,6 +165,8 @@ function showRunningTarget(result, startedAt) {
 let model;
 const saved = host.getState() ?? {};
 let tree = saved.tree ?? true;
+// Older Rider sessions saved 100 even when the user never touched the zoom.
+let fixedZoom = saved.fixedZoom ?? (saved.zoom != null && saved.zoom !== 100);
 let zoom = saved.zoom ?? 100;
 let depth = saved.depth ?? true;
 
@@ -174,21 +176,35 @@ const larger = document.querySelector('#zoom-in');
 const reset = document.querySelector('#zoom-reset');
 const depthButton = document.querySelector('#depth');
 
-function applyView() {
+function applyLayout() {
+  if (host.compactPanel && !fixedZoom) zoom = window.innerWidth <= 900 ? 80 : 100;
   list.style.zoom = String(zoom / 100);
+  const breakpoint = host.compactPanel ? 650 * zoom / 100 : 650;
+  viewport.classList.toggle('stacked', window.innerWidth <= breakpoint);
   smaller.disabled = zoom <= 50;
   larger.disabled = zoom >= 180;
   reset.textContent = `${zoom}%`;
+}
+
+function applyView() {
+  applyLayout();
   viewport.classList.toggle('depth', depth);
   depthButton.setAttribute('aria-pressed', String(depth));
-  host.setState({ tree, zoom, depth });
+  host.setState(host.compactPanel ? { tree, zoom, depth, fixedZoom } : { tree, zoom, depth });
 }
 
 function setZoom(value) {
+  fixedZoom = true;
   zoom = Math.max(50, Math.min(180, value));
   applyView();
   centerSelection();
 }
+
+window.addEventListener('resize', () => {
+  if (!model) return;
+  applyLayout();
+  if (host.compactPanel) centerSelection();
+});
 
 smaller.onclick = () => setZoom(zoom - 10);
 larger.onclick = () => setZoom(zoom + 10);

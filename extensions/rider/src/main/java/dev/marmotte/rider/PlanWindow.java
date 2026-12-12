@@ -99,13 +99,7 @@ public final class PlanWindow implements ToolWindowFactory, DumbAware {
                 }
             }, this);
             var saved = preferences(PropertiesComponent.getInstance(project).getValue(STATE_KEY, "{}"));
-            var bridge = """
-                window.marmottePlanHost = {
-                    postMessage: message => { %s },
-                    getState: () => %s,
-                    setState: state => window.marmottePlanHost.postMessage({type: 'preferences', state}),
-                };
-                """.formatted(query.inject("JSON.stringify(message)"), JSON.toJson(saved));
+            var bridge = planBridge(query.inject("JSON.stringify(message)"), saved);
             browser.loadHTML(html(bridge));
         }
 
@@ -205,6 +199,17 @@ public final class PlanWindow implements ToolWindowFactory, DumbAware {
         @Override public void dispose() { disposed = true; }
     }
 
+    static String planBridge(String postMessage, JsonObject saved) {
+        return """
+            window.marmottePlanHost = {
+                compactPanel: true,
+                postMessage: message => { %s },
+                getState: () => (%s),
+                setState: state => window.marmottePlanHost.postMessage({type: 'preferences', state}),
+            };
+            """.formatted(postMessage, saved);
+    }
+
     private static String string(JsonElement value) {
         return value != null && value.isJsonPrimitive() && value.getAsJsonPrimitive().isString() ? value.getAsString() : "";
     }
@@ -221,7 +226,7 @@ public final class PlanWindow implements ToolWindowFactory, DumbAware {
         var result = new JsonObject();
         if (!value.isJsonObject()) return result;
         var source = value.getAsJsonObject();
-        for (String key : new String[] {"tree", "depth"}) {
+        for (String key : new String[] {"tree", "depth", "fixedZoom"}) {
             var field = source.get(key);
             if (field != null && field.isJsonPrimitive() && field.getAsJsonPrimitive().isBoolean())
                 result.addProperty(key, field.getAsBoolean());

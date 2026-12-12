@@ -15,7 +15,7 @@ dependencies {
     intellijPlatform {
         def localRider = providers.gradleProperty('localRider').orNull
         if (localRider) local(localRider)
-        else rider('2025.3.3')
+        else rider('2025.3.3') { useInstaller = false }
     }
     implementation 'io.github.bonede:tree-sitter-c-sharp:0.23.1'
     implementation 'io.github.bonede:tree-sitter:0.26.6'
