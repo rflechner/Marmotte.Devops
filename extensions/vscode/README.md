@@ -36,7 +36,7 @@ From `extensions/vscode`, using Node.js 24:
 npm ci
 npm test
 npx --yes @vscode/vsce@4.1.1 package
-code --install-extension marmotte-targets-0.3.4.vsix
+code --install-extension marmotte-targets-0.3.5.vsix
 ```
 
 Open the Marmotte.Devops workspace and try **Run Test** in `build.cs`. For a quicker syntax-only smoke test, open `build-website.cs` and use **Go to Definition** on `"Clean"` in the `Generate` dependencies. Change that dependency to an unknown name to see a diagnostic, then undo the edit.
