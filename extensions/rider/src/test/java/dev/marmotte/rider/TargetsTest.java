@@ -22,8 +22,22 @@ class TargetsTest {
 
     private static void assertScript(String file, List<String> expected) throws IOException {
         var result = Targets.analyze(Files.readString(Path.of("../..").resolve(file)));
+        assertTrue(result.isBuild(), file);
         assertEquals(expected, result.runnable().stream().map(t -> t.name().value()).toList(), file);
         assertEquals(List.of(), result.diagnostics(), file);
+    }
+
+    @Test
+    void locatesWebsiteGutterActionsAndServeDependencies() throws IOException {
+        var source = Files.readString(Path.of("../../build-website.cs"));
+        var analysis = Targets.analyze(source);
+        for (var target : analysis.runnable()) {
+            var call = target.call();
+            assertEquals("Target", source.substring(call.start(), call.end()));
+            assertTrue(source.startsWith("Target(\"" + target.name().value() + "\"", call.start()));
+        }
+        assertEquals(List.of("Clean", "Generate", "Serve"),
+            PlanModel.build(analysis, "Serve", false, null).order());
     }
 
     @Test

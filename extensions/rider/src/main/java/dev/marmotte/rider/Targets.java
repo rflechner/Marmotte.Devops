@@ -38,13 +38,13 @@ final class Targets {
     record Diagnostic(String code, String message, Span span) {}
     record Edge(Literal dependency, Target target) {}
     record Analysis(List<Target> runnable, List<Definition> definitions, List<Diagnostic> diagnostics,
-                    Map<Target, List<Edge>> graph) {
+                    Map<Target, List<Edge>> graph, boolean isBuild) {
         Target find(String name) {
             return runnable.stream().filter(target -> target.name.value.equals(name)).findFirst().orElse(null);
         }
     }
 
-    static final Analysis EMPTY = new Analysis(List.of(), List.of(), List.of(), Map.of());
+    static final Analysis EMPTY = new Analysis(List.of(), List.of(), List.of(), Map.of(), false);
 
     static Analysis analyze(String source) {
         if (!source.contains("Marmotte") || !source.contains("Target")) return EMPTY;
@@ -77,7 +77,7 @@ final class Targets {
 
     private static Analysis read(TSNode root, String source) {
         boolean staticImport = false;
-        boolean shadowed = false;
+        var shadowed = new HashSet<String>();
         Set<String> receivers = new HashSet<>(Set.of(TARGETS));
         for (TSNode child : named(root)) {
             if (is(child, "using_directive")) {
@@ -93,13 +93,14 @@ final class Targets {
                 }
             } else if (is(child, "global_statement")) {
                 for (TSNode declaration : named(child))
-                    if (is(declaration, "local_function_statement") &&
-                        qualified(text(source, declaration.getChildByFieldName("name"))).equals("Target")) shadowed = true;
+                    if (is(declaration, "local_function_statement"))
+                        shadowed.add(qualified(text(source, declaration.getChildByFieldName("name"))));
             }
         }
 
         var declarations = new ArrayList<Target>();
         boolean incomplete = false;
+        boolean isBuild = false;
         var pending = new ArrayDeque<TSNode>();
         pending.push(root);
         while (!pending.isEmpty()) {
@@ -107,12 +108,20 @@ final class Targets {
             for (int i = call.getNamedChildCount() - 1; i >= 0; i--) pending.push(call.getNamedChild(i));
             if (!is(call, "invocation_expression")) continue;
             var fn = call.getChildByFieldName("function");
-            boolean matches = is(fn, "identifier")
-                ? staticImport && !shadowed && qualified(text(source, fn)).equals("Target")
-                : is(fn, "member_access_expression")
-                    && qualified(text(source, fn.getChildByFieldName("name"))).equals("Target")
-                    && receivers.contains(qualified(text(source, fn.getChildByFieldName("expression"))));
-            if (!matches) continue;
+            String method;
+            if (is(fn, "identifier") && staticImport) {
+                method = qualified(text(source, fn));
+                if (shadowed.contains(method)) continue;
+            } else if (is(fn, "member_access_expression")) {
+                method = qualified(text(source, fn.getChildByFieldName("name")));
+                if (!method.equals("Target") && !method.equals("RunTarget")) continue;
+                if (!receivers.contains(qualified(text(source, fn.getChildByFieldName("expression"))))) continue;
+            } else continue;
+            if (method.equals("RunTarget")) {
+                isBuild = true;
+                continue;
+            }
+            if (!method.equals("Target")) continue;
             if (!is(call.getParent(), "expression_statement") || !is(call.getParent().getParent(), "global_statement")) {
                 incomplete = true;
                 continue;
@@ -130,7 +139,7 @@ final class Targets {
             }
             declarations.add(new Target(name, List.copyOf(deps), span(fn)));
         }
-        return index(declarations, incomplete);
+        return index(declarations, incomplete, isBuild);
     }
 
     private static TSNode argument(String source, List<TSNode> args, String name, int slot) {
@@ -185,7 +194,7 @@ final class Targets {
         return new Literal(value, span(node));
     }
 
-    private static Analysis index(List<Target> declarations, boolean incomplete) {
+    private static Analysis index(List<Target> declarations, boolean incomplete, boolean isBuild) {
         Map<String, List<Target>> byName = new LinkedHashMap<>();
         var definitions = new ArrayList<Definition>();
         var diagnostics = new ArrayList<Diagnostic>();
@@ -218,7 +227,7 @@ final class Targets {
         }
         var runnable = declarations.stream().filter(t -> byName.getOrDefault(key(t.name.value), List.of()).size() == 1).toList();
         reportCycles(runnable, graph, diagnostics);
-        return new Analysis(runnable, List.copyOf(definitions), List.copyOf(diagnostics), Map.copyOf(graph));
+        return new Analysis(runnable, List.copyOf(definitions), List.copyOf(diagnostics), Map.copyOf(graph), isBuild);
     }
 
     private static void reportCycles(List<Target> runnable, Map<Target, List<Edge>> graph, List<Diagnostic> diagnostics) {

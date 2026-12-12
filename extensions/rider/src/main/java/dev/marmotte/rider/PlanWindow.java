@@ -15,11 +15,17 @@ import com.intellij.openapi.editor.EditorFactory;
 import com.intellij.openapi.editor.event.DocumentEvent;
 import com.intellij.openapi.editor.event.DocumentListener;
 import com.intellij.openapi.fileEditor.FileDocumentManager;
+import com.intellij.openapi.fileEditor.FileEditorManager;
+import com.intellij.openapi.fileEditor.FileEditorManagerEvent;
+import com.intellij.openapi.fileEditor.FileEditorManagerListener;
 import com.intellij.openapi.project.DumbAware;
 import com.intellij.openapi.project.Project;
 import com.intellij.openapi.util.Disposer;
 import com.intellij.openapi.util.Key;
 import com.intellij.openapi.vfs.VirtualFile;
+import com.intellij.openapi.vfs.VirtualFileManager;
+import com.intellij.openapi.vfs.newvfs.BulkFileListener;
+import com.intellij.openapi.vfs.newvfs.events.VFileEvent;
 import com.intellij.openapi.wm.ToolWindow;
 import com.intellij.openapi.wm.ToolWindowFactory;
 import com.intellij.openapi.wm.ToolWindowManager;
@@ -37,7 +43,10 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Base64;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
@@ -78,15 +87,21 @@ public final class PlanWindow implements ToolWindowFactory, DumbAware {
         private final JBCefJSQuery query = JBCefJSQuery.create((JBCefBrowserBase) browser);
         private boolean ready;
         private boolean disposed;
+        private VirtualFile active;
         private VirtualFile file;
+        private String requested;
+        private boolean resolving;
+        private final BuildScripts scripts;
         private Document document;
         private String selected = "";
         private boolean noDeps;
         private Targets.Analysis analysis = Targets.EMPTY;
+        private final Map<VirtualFile, TargetRunner.Session> sessions = new HashMap<>();
         private TargetRunner.Session session;
 
         private View(Project project) {
             this.project = project;
+            scripts = new BuildScripts(project);
             Disposer.register(this, browser);
             Disposer.register(browser, query);
             query.addHandler(raw -> {
@@ -95,36 +110,66 @@ public final class PlanWindow implements ToolWindowFactory, DumbAware {
             });
             EditorFactory.getInstance().getEventMulticaster().addDocumentListener(new DocumentListener() {
                 @Override public void documentChanged(@NotNull DocumentEvent event) {
-                    if (event.getDocument() == document) refresh();
+                    var changed = FileDocumentManager.getInstance().getFile(event.getDocument());
+                    if (!TargetDocuments.supports(changed)) return;
+                    boolean candidate = changed.getName().equalsIgnoreCase("build.cs");
+                    if (candidate) scripts.invalidate();
+                    if (candidate || event.getDocument() == document || changed.equals(active)) refresh();
                 }
             }, this);
+            var connection = project.getMessageBus().connect(this);
+            connection.subscribe(VirtualFileManager.VFS_CHANGES, new BulkFileListener() {
+                @Override public void after(@NotNull List<? extends VFileEvent> events) {
+                    for (var event : events) {
+                        if (event.getPath().endsWith("/build.cs") || (file != null && !file.isValid())) {
+                            scripts.invalidate();
+                            refresh();
+                            return;
+                        }
+                    }
+                }
+            });
+            connection.subscribe(FileEditorManagerListener.FILE_EDITOR_MANAGER,
+                new FileEditorManagerListener() {
+                    @Override public void selectionChanged(@NotNull FileEditorManagerEvent event) {
+                        show(event.getNewFile(), null);
+                    }
+                });
+            var editor = FileEditorManager.getInstance(project).getSelectedEditor();
+            show(editor == null ? null : editor.getFile(), null);
             var saved = preferences(PropertiesComponent.getInstance(project).getValue(STATE_KEY, "{}"));
             var bridge = planBridge(query.inject("JSON.stringify(message)"), saved);
             browser.loadHTML(html(bridge));
         }
 
         private void show(VirtualFile next, String name) {
-            if (!TargetDocuments.supports(next)) return;
-            if (!next.equals(file)) {
-                file = next;
-                document = FileDocumentManager.getInstance().getDocument(next);
-                session = null;
-                analysis = Targets.EMPTY;
-            }
-            selected = name;
-            noDeps = false;
+            active = next;
+            requested = name;
             refresh();
         }
 
         private void refresh() {
-            if (document == null) return;
-            var current = document;
-            var snapshot = TargetDocuments.snapshot(current);
-            ReadAction.nonBlocking(() -> TargetDocuments.analyze(current, snapshot))
+            var current = active;
+            resolving = true;
+            ReadAction.nonBlocking(() -> scripts.resolve(current))
                 .coalesceBy(this).expireWith(this)
-                .finishOnUiThread(ModalityState.nonModal(), result -> {
-                    if (current != document || current.getModificationStamp() != snapshot.stamp()) return;
-                    analysis = result;
+                .finishOnUiThread(ModalityState.nonModal(), script -> {
+                    if (!Objects.equals(active, current)) return;
+                    resolving = false;
+                    var next = script == null ? null : script.file();
+                    if (!Objects.equals(file, next)) {
+                        file = next;
+                        session = sessions.get(file);
+                        selected = session == null ? "" : session.state().name();
+                        noDeps = false;
+                    }
+                    document = script == null ? null : script.document();
+                    analysis = script == null ? Targets.EMPTY : script.analysis();
+                    if (requested != null && Objects.equals(file, current)) {
+                        selected = requested;
+                        noDeps = false;
+                    }
+                    requested = null;
                     sendPlan();
                 }).submit(AppExecutorUtil.getAppExecutorService());
         }
@@ -153,6 +198,7 @@ public final class PlanWindow implements ToolWindowFactory, DumbAware {
                     }
                 }
                 case "run" -> {
+                    if (file == null || !scriptPath().equals(string(data.get("script")))) return;
                     var name = string(data.get("name"));
                     var solo = data.get("noDeps");
                     if (solo != null && solo.isJsonPrimitive() && solo.getAsJsonPrimitive().isBoolean())
@@ -171,11 +217,12 @@ public final class PlanWindow implements ToolWindowFactory, DumbAware {
         }
 
         private void run(String name, boolean withoutDependencies) {
-            if (file == null || analysis.find(name) == null || (session != null && session.state().active())) return;
+            if (resolving || file == null || analysis.find(name) == null || (session != null && session.state().active())) return;
             var next = TargetRunner.start(project, file, name, withoutDependencies, true, changed -> {
                 if (!disposed && session == changed) send(Map.of("type", "progress", "progress", changed.state()));
             });
             if (next != null) {
+                sessions.put(file, next);
                 session = next;
                 selected = name;
                 noDeps = withoutDependencies;
@@ -184,8 +231,21 @@ public final class PlanWindow implements ToolWindowFactory, DumbAware {
         }
 
         private void sendPlan() {
-            if (ready && !disposed)
-                send(PlanModel.build(analysis, selected, noDeps, session == null ? null : session.state()));
+            if (!ready || disposed || resolving) return;
+            if (file == null) {
+                send(Map.of("type", "noBuild"));
+                return;
+            }
+            var plan = PlanModel.build(analysis, selected, noDeps, session == null ? null : session.state());
+            var data = JSON.toJsonTree(plan).getAsJsonObject();
+            data.addProperty("script", scriptPath());
+            send(data);
+        }
+
+        private String scriptPath() {
+            var base = project.getBasePath();
+            var path = file.getPath();
+            return base != null && path.startsWith(base + "/") ? path.substring(base.length() + 1) : path;
         }
 
         private void send(Object data) {

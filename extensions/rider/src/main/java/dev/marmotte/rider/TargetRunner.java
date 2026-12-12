@@ -43,10 +43,10 @@ final class TargetRunner {
 
     private static boolean inProject(Project project, VirtualFile file) {
         if (!TargetDocuments.supports(file)) return false;
-        if (ProjectFileIndex.getInstance(project).isInContent(file)) return true;
         // File-based apps may sit alongside the solution without belonging to a .csproj.
         var base = project.getBasePath();
-        return base != null && FileUtil.isAncestor(base, file.getPath(), true);
+        return (base != null && FileUtil.isAncestor(base, file.getPath(), true))
+            || ProjectFileIndex.getInstance(project).isInContent(file);
     }
 
     static Session start(Project project, VirtualFile file, String name, boolean noDeps, boolean tracked,
@@ -73,7 +73,8 @@ final class TargetRunner {
         var snapshot = TargetDocuments.snapshot(document);
         AppExecutorUtil.getAppExecutorService().execute(() -> {
             try {
-                if (TargetDocuments.analyze(document, snapshot).find(name) == null) {
+                var analysis = TargetDocuments.analyze(document, snapshot);
+                if (!analysis.isBuild() || analysis.find(name) == null) {
                     session.fail("This Marmotte target has changed. Use the updated Run action.");
                     return;
                 }

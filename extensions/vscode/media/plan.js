@@ -52,7 +52,9 @@ function runActions(name) {
     const button = element('button', noDeps ? 'Run only' : 'Run', noDeps ? 'solo' : 'run');
     button.title = noDeps ? `Run ${name} --no-deps` : `Run ${name} with dependencies`;
     button.setAttribute('aria-label', button.title);
-    button.onclick = () => host.postMessage({ type: 'run', name, noDeps });
+    const message = { type: 'run', name, noDeps };
+    if (model.script) message.script = model.script;
+    button.onclick = () => host.postMessage(message);
     actions.append(button);
   }
 
@@ -281,13 +283,30 @@ function centerSelection() {
   } else viewport.scrollLeft = 0;
 }
 
+const main = document.querySelector('main');
+const empty = element('div', 'No Marmotte build found. Open a script that calls RunTarget or add a build.cs with a RunTarget call to this project.');
+empty.hidden = true;
+empty.setAttribute('role', 'status');
+main.before(empty);
+
 window.addEventListener('message', ({ data }) => {
+  if (data.type === 'noBuild') {
+    model = undefined;
+    clearInterval(timer);
+    list.replaceChildren();
+    main.hidden = true;
+    empty.hidden = false;
+    return;
+  }
   if (data.type === 'progress') {
     if (model) model.progress = data.progress;
     updateProgress(data.progress);
     return;
   }
 
+  main.hidden = false;
+  empty.hidden = true;
+  if (data.script) document.querySelector('section p').textContent = data.script;
   model = data;
   const { names, selected, issues } = data;
   selector.replaceChildren(
