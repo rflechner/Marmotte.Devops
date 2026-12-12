@@ -41,5 +41,5 @@ jobs:
         uses: actions/upload-artifact@v6
         with:
           name: marmotte-targets-rider
-          path: extensions/rider/build/distributions/*.zip
+          path: extensions/rider/build/distributions/marmotte-devops-rider-v*.zip
           if-no-files-found: error

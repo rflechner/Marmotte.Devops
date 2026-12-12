@@ -111,4 +111,6 @@ jobs:
           fi
 
           gh release create "$tag" "${options[@]}" \
-            release-assets/*.vsix release-assets/marmotte-targets-rider-*.zip release-assets/*.nupkg
+            release-assets/marmotte-devops-vscode-v*.vsix \
+            release-assets/marmotte-devops-rider-v*.zip \
+            release-assets/*.nupkg
