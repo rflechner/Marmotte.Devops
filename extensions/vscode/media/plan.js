@@ -1,7 +1,7 @@
-const vscode = acquireVsCodeApi();
+const host = window.marmottePlanHost ?? acquireVsCodeApi();
 const selector = document.querySelector('select');
 const list = document.querySelector('ol');
-const select = name => vscode.postMessage({ type: 'select', name });
+const select = name => host.postMessage({ type: 'select', name });
 selector.onchange = () => select(selector.value);
 
 // Names come from workspace files. Always render them as plain text.
@@ -52,7 +52,7 @@ function runActions(name) {
     const button = element('button', noDeps ? 'Run only' : 'Run', noDeps ? 'solo' : 'run');
     button.title = noDeps ? `Run ${name} --no-deps` : `Run ${name} with dependencies`;
     button.setAttribute('aria-label', button.title);
-    button.onclick = () => vscode.postMessage({ type: 'run', name, noDeps });
+    button.onclick = () => host.postMessage({ type: 'run', name, noDeps });
     actions.append(button);
   }
 
@@ -112,7 +112,7 @@ function progressSummary({ active, stopping, name, results, outcome }, current) 
   const summary = `Task for ${name} · ${labels[outcome]}`;
   if (Object.keys(results).length) return summary;
 
-  // Older runners report only the exit code through VS Code.
+  // Older runners report only the exit code through the IDE.
   return summary + ' · No step details received. Check the task terminal.';
 }
 
@@ -127,7 +127,7 @@ function updateActions(card, { active, stopping, runId }, stopTarget) {
   stop.hidden = !showStop;
   stop.disabled = stopping;
   stop.textContent = stopping ? 'Stopping…' : 'Stop';
-  stop.onclick = showStop ? () => vscode.postMessage({ type: 'stop', runId }) : null;
+  stop.onclick = showStop ? () => host.postMessage({ type: 'stop', runId }) : null;
 }
 
 function updateCard(card, { results, startedAt, durations }) {
@@ -163,7 +163,7 @@ function showRunningTarget(result, startedAt) {
 
 // Only view preferences are persisted. The host sends a fresh plan on ready.
 let model;
-const saved = vscode.getState() ?? {};
+const saved = host.getState() ?? {};
 let tree = saved.tree ?? true;
 let zoom = saved.zoom ?? 100;
 let depth = saved.depth ?? true;
@@ -181,7 +181,7 @@ function applyView() {
   reset.textContent = `${zoom}%`;
   viewport.classList.toggle('depth', depth);
   depthButton.setAttribute('aria-pressed', String(depth));
-  vscode.setState({ tree, zoom, depth });
+  host.setState({ tree, zoom, depth });
 }
 
 function setZoom(value) {
@@ -284,4 +284,4 @@ window.addEventListener('message', ({ data }) => {
   render(tree);
 });
 
-vscode.postMessage({ type: 'ready' });
+host.postMessage({ type: 'ready' });

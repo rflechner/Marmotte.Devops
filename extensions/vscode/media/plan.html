@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src {{assetSource}}; style-src {{assetSource}} 'nonce-{{nonce}}'; script-src 'nonce-{{nonce}}'">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  {{stylesheet}}
+  <title>Marmotte Targets</title>
+</head>
+<body>
+  <header><img src="{{mascot}}" alt=""><strong>Marmotte<span>.Devops</span></strong></header>
+  <main>
+    <section>
+      <div><p>Build targets</p><h1>Execution plan</h1></div>
+      <label>Target<select aria-label="Target"></select></label>
+    </section>
+    <div class="toolbar">
+      <div id="summary" role="status"></div>
+      <div class="controls">
+        <div class="switch" role="group" aria-label="Layout">
+          <button id="tree" aria-pressed="true">Tree</button>
+          <button id="grid" aria-pressed="false">Grid</button>
+        </div>
+        <div class="switch">
+          <button id="depth" aria-pressed="true" title="Toggle tile depth">3D</button>
+        </div>
+        <div class="switch zoom" role="group" aria-label="Plan zoom">
+          <button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
+          <button id="zoom-reset" title="Reset zoom to 100%">100%</button>
+          <button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
+        </div>
+      </div>
+    </div>
+    <div id="issues" hidden>Check the editor for dependency errors. The preview may be incomplete.</div>
+    <div id="run-status" role="status" hidden></div>
+    <template id="hiker"><img src="{{hiker}}" alt="" width="90" height="48"></template>
+    <div class="viewport"><ol></ol></div>
+    <footer>Preview from C# declarations. Dynamic dependencies and runtime conditions are evaluated by Marmotte when you run a target.</footer>
+  </main>
+  {{script}}
+</body>
+</html>
