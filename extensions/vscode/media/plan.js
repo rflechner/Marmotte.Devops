@@ -1,7 +1,7 @@
-const vscode = acquireVsCodeApi();
+const host = window.marmottePlanHost ?? acquireVsCodeApi();
 const selector = document.querySelector('select');
 const list = document.querySelector('ol');
-const select = name => vscode.postMessage({ type: 'select', name });
+const select = name => host.postMessage({ type: 'select', name });
 selector.onchange = () => select(selector.value);
 
 // Names come from workspace files. Always render them as plain text.
@@ -52,7 +52,9 @@ function runActions(name) {
     const button = element('button', noDeps ? 'Run only' : 'Run', noDeps ? 'solo' : 'run');
     button.title = noDeps ? `Run ${name} --no-deps` : `Run ${name} with dependencies`;
     button.setAttribute('aria-label', button.title);
-    button.onclick = () => vscode.postMessage({ type: 'run', name, noDeps });
+    const message = { type: 'run', name, noDeps };
+    if (model.script) message.script = model.script;
+    button.onclick = () => host.postMessage(message);
     actions.append(button);
   }
 
@@ -112,7 +114,7 @@ function progressSummary({ active, stopping, name, results, outcome }, current) 
   const summary = `Task for ${name} · ${labels[outcome]}`;
   if (Object.keys(results).length) return summary;
 
-  // Older runners report only the exit code through VS Code.
+  // Older runners report only the exit code through the IDE.
   return summary + ' · No step details received. Check the task terminal.';
 }
 
@@ -127,7 +129,7 @@ function updateActions(card, { active, stopping, runId }, stopTarget) {
   stop.hidden = !showStop;
   stop.disabled = stopping;
   stop.textContent = stopping ? 'Stopping…' : 'Stop';
-  stop.onclick = showStop ? () => vscode.postMessage({ type: 'stop', runId }) : null;
+  stop.onclick = showStop ? () => host.postMessage({ type: 'stop', runId }) : null;
 }
 
 function updateCard(card, { results, startedAt, durations }) {
@@ -163,8 +165,10 @@ function showRunningTarget(result, startedAt) {
 
 // Only view preferences are persisted. The host sends a fresh plan on ready.
 let model;
-const saved = vscode.getState() ?? {};
+const saved = host.getState() ?? {};
 let tree = saved.tree ?? true;
+// Older Rider sessions saved 100 even when the user never touched the zoom.
+let fixedZoom = saved.fixedZoom ?? (saved.zoom != null && saved.zoom !== 100);
 let zoom = saved.zoom ?? 100;
 let depth = saved.depth ?? true;
 
@@ -174,21 +178,35 @@ const larger = document.querySelector('#zoom-in');
 const reset = document.querySelector('#zoom-reset');
 const depthButton = document.querySelector('#depth');
 
-function applyView() {
+function applyLayout() {
+  if (host.compactPanel && !fixedZoom) zoom = window.innerWidth <= 900 ? 80 : 100;
   list.style.zoom = String(zoom / 100);
+  const breakpoint = host.compactPanel ? 650 * zoom / 100 : 650;
+  viewport.classList.toggle('stacked', window.innerWidth <= breakpoint);
   smaller.disabled = zoom <= 50;
   larger.disabled = zoom >= 180;
   reset.textContent = `${zoom}%`;
+}
+
+function applyView() {
+  applyLayout();
   viewport.classList.toggle('depth', depth);
   depthButton.setAttribute('aria-pressed', String(depth));
-  vscode.setState({ tree, zoom, depth });
+  host.setState(host.compactPanel ? { tree, zoom, depth, fixedZoom } : { tree, zoom, depth });
 }
 
 function setZoom(value) {
+  fixedZoom = true;
   zoom = Math.max(50, Math.min(180, value));
   applyView();
   centerSelection();
 }
+
+window.addEventListener('resize', () => {
+  if (!model) return;
+  applyLayout();
+  if (host.compactPanel) centerSelection();
+});
 
 smaller.onclick = () => setZoom(zoom - 10);
 larger.onclick = () => setZoom(zoom + 10);
@@ -265,13 +283,30 @@ function centerSelection() {
   } else viewport.scrollLeft = 0;
 }
 
+const main = document.querySelector('main');
+const empty = element('div', 'No Marmotte build found. Open a script that calls RunTarget or add a build.cs with a RunTarget call to this project.');
+empty.hidden = true;
+empty.setAttribute('role', 'status');
+main.before(empty);
+
 window.addEventListener('message', ({ data }) => {
+  if (data.type === 'noBuild') {
+    model = undefined;
+    clearInterval(timer);
+    list.replaceChildren();
+    main.hidden = true;
+    empty.hidden = false;
+    return;
+  }
   if (data.type === 'progress') {
     if (model) model.progress = data.progress;
     updateProgress(data.progress);
     return;
   }
 
+  main.hidden = false;
+  empty.hidden = true;
+  if (data.script) document.querySelector('section p').textContent = data.script;
   model = data;
   const { names, selected, issues } = data;
   selector.replaceChildren(
@@ -284,4 +319,4 @@ window.addEventListener('message', ({ data }) => {
   render(tree);
 });
 
-vscode.postMessage({ type: 'ready' });
+host.postMessage({ type: 'ready' });

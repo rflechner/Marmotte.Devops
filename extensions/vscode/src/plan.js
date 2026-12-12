@@ -1,6 +1,9 @@
+const fs = require('node:fs');
 const path = require('node:path');
 const { randomBytes } = require('node:crypto');
 const { trackRun } = require('./progress');
+
+const planTemplate = fs.readFileSync(path.join(__dirname, '../media/plan.html'), 'utf8');
 
 /**
  * @typedef {{name: string, dependencies: string[]}} Tile
@@ -137,7 +140,7 @@ function createPlanView(vscode, context, analyze, runTarget) {
     if (panel && uri.toString() !== document.uri.toString()) panel.dispose();
     uri = document.uri;
     model = buildPlan(analyze(document), name);
-    const title = `Marmotte · ${path.basename(uri.fsPath)}`;
+    const title = `Marmotte.Devops · ${path.basename(uri.fsPath)}`;
 
     if (panel) {
       panel.title = title;
@@ -174,48 +177,15 @@ function createPlanView(vscode, context, analyze, runTarget) {
 
 function planHtml(asset, source) {
   const nonce = randomBytes(16).toString('hex');
-  return `<!doctype html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src ${source}; style-src ${source}; script-src 'nonce-${nonce}'">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="${asset('plan.css')}">
-  <title>Marmotte Targets</title>
-</head>
-<body>
-  <header><img src="${asset('mascot.png')}" alt=""><strong>Marmotte<span>.Devops</span></strong></header>
-  <main>
-    <section>
-      <div><p>Build targets</p><h1>Execution plan</h1></div>
-      <label>Target<select aria-label="Target"></select></label>
-    </section>
-    <div class="toolbar">
-      <div id="summary" role="status"></div>
-      <div class="controls">
-        <div class="switch" role="group" aria-label="Layout">
-          <button id="tree" aria-pressed="true">Tree</button>
-          <button id="grid" aria-pressed="false">Grid</button>
-        </div>
-        <div class="switch">
-          <button id="depth" aria-pressed="true" title="Toggle tile depth">3D</button>
-        </div>
-        <div class="switch zoom" role="group" aria-label="Plan zoom">
-          <button id="zoom-out" aria-label="Zoom out" title="Zoom out">−</button>
-          <button id="zoom-reset" title="Reset zoom to 100%">100%</button>
-          <button id="zoom-in" aria-label="Zoom in" title="Zoom in">+</button>
-        </div>
-      </div>
-    </div>
-    <div id="issues" hidden>Check Problems for dependency errors. The preview may be incomplete.</div>
-    <div id="run-status" role="status" hidden></div>
-    <template id="hiker"><img src="${asset('hiker.gif')}" alt="" width="90" height="48"></template>
-    <div class="viewport"><ol></ol></div>
-    <footer>Preview from C# declarations. Dynamic dependencies and runtime conditions are evaluated by Marmotte when you run a target.</footer>
-  </main>
-  <script nonce="${nonce}" src="${asset('plan.js')}"></script>
-</body>
-</html>`;
+  const values = {
+    assetSource: source,
+    nonce,
+    stylesheet: `<link rel="stylesheet" href="${asset('plan.css')}">`,
+    script: `<script nonce="${nonce}" src="${asset('plan.js')}"></script>`,
+    mascot: asset('mascot.png'),
+    hiker: asset('hiker.gif'),
+  };
+  return planTemplate.replace(/\{\{(\w+)\}\}/gu, (_, key) => values[key]);
 }
 
 module.exports = { createPlanView, buildPlan, planHtml };

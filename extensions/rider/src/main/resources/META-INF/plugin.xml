@@ -1,0 +1,16 @@
+<idea-plugin>
+    <id>dev.marmotte.targets</id>
+    <name>Marmotte.Devops</name>
+    <vendor url="https://github.com/rflechner/Marmotte.Devops">Marmotte.Devops</vendor>
+    <description>Run, navigate, and preview Marmotte.Devops targets in C# build scripts.</description>
+    <depends>com.intellij.modules.platform</depends>
+    <depends>com.intellij.modules.rider</depends>
+    <extensions defaultExtensionNs="com.intellij">
+        <editorFactoryListener implementation="dev.marmotte.rider.TargetGutters"/>
+        <externalAnnotator language="C#" implementationClass="dev.marmotte.rider.TargetAnnotator"/>
+        <gotoDeclarationHandler implementation="dev.marmotte.rider.DependencyNavigation" order="first"/>
+        <toolWindow id="Marmotte.Devops" anchor="right" icon="/icons/marmotte.svg"
+                    factoryClass="dev.marmotte.rider.PlanWindow"/>
+        <notificationGroup id="Marmotte.Devops" displayType="BALLOON"/>
+    </extensions>
+</idea-plugin>

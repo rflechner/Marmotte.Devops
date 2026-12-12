@@ -48,7 +48,7 @@ function registerFeatures(vscode, context, analyzer) {
           issue.message,
           vscode.DiagnosticSeverity.Error,
         );
-        diagnostic.source = 'Marmotte Targets';
+        diagnostic.source = 'Marmotte.Devops';
         diagnostic.code = issue.code;
         return diagnostic;
       }),
@@ -190,7 +190,7 @@ function createTask(vscode, folder, file, name, noDeps, progress) {
 
   const execution = new vscode.ProcessExecution('dotnet', args, options);
   const taskName = definition.noDeps ? `${name} --no-deps` : name;
-  return new vscode.Task(definition, folder, taskName, 'Marmotte', execution);
+  return new vscode.Task(definition, folder, taskName, 'Marmotte.Devops', execution);
 }
 
 module.exports = { activate, registerFeatures };

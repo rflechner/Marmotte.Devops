@@ -1,0 +1,102 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071f23">
+  <meta name="description" content="Installez Marmotte.Devops dans JetBrains Rider, ouvrez un script de build C# et lancez votre première cible.">
+  <title>Marmotte.Devops pour JetBrains Rider — Guide d’installation</title>
+  <link rel="icon" href="../assets/marmotte-mascot.png" type="image/png">
+  <link rel="alternate" hreflang="en" href="https://rflechner.github.io/Marmotte.Devops/rider.html">
+  <link rel="alternate" hreflang="fr" href="https://rflechner.github.io/Marmotte.Devops/fr/rider.html">
+  <link rel="stylesheet" href="../styles.css">
+  <script type="module" src="../downloads.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.12-1.25-5.12-5.57 0-1.23.44-2.23 1.15-3.02-.12-.28-.5-1.43.11-2.98 0 0 .94-.3 3.08 1.15a10.73 10.73 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.11 2.98.72.79 1.15 1.79 1.15 3.02 0 4.33-2.63 5.28-5.14 5.56.4.35.76 1.03.76 2.08v3.11c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></symbol>
+    <symbol id="icon-mountain" viewBox="0 0 80 28"><path d="m1 27 23-17 10 5L47 2l32 25M24 10l-3 11 9-6m17-13-3 14 7-5 9 7"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="Accueil Marmotte.Devops">
+        <img src="../assets/marmotte-mascot.png" alt="" width="44" height="44">
+        <span>Marmotte<span class="brand-accent">.Devops</span></span>
+      </a>
+      <span class="badge experimental-badge">Expérimental</span>
+      <nav aria-label="Navigation principale">
+        <a href="./#why-csharp">Pourquoi C#</a>
+        <details class="ide-menu">
+          <summary>IDE</summary>
+          <div>
+            <a href="vscode.html">VS Code</a>
+            <a href="rider.html" aria-current="page">JetBrains Rider</a>
+          </div>
+        </details>
+        <a href="./#build">Build</a>
+        <a href="./#deploy">Deploy</a>
+        <a href="docs.html">Documentation</a>
+        <a href="../docs/mcp.html" hreflang="en">MCP (EN)</a>
+        <a href="../docs/samples.html" hreflang="en">Exemples (EN)</a>
+        <a class="button button-small button-outline" href="https://github.com/rflechner/Marmotte.Devops" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>GitHub</a>
+      </nav>
+      <nav class="language-switch" aria-label="Langue de la page">
+        <a href="../rider.html" lang="en" hreflang="en" aria-label="English">EN</a>
+        <a href="rider.html" lang="fr" hreflang="fr" aria-current="page">FR</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container ide-guide" id="main">
+    <div class="ide-intro">
+      <p class="eyebrow">Guide d’installation · JetBrains Rider 2025.3+</p>
+      <h1>Marmotte<span class="brand-accent">.Devops</span><br>pour JetBrains Rider</h1>
+      <p>Ouvrez un script de build pour afficher son plan à côté du code. Essayez avec le script qui génère ce site.</p>
+      <a class="button button-primary" data-extension="rider" data-stable="Télécharger le ZIP" data-preview="Télécharger le ZIP (préversion)" href="https://github.com/rflechner/Marmotte.Devops/releases" target="_blank" rel="noopener noreferrer">Trouver le plugin sur GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+
+    <figure class="ide-figure">
+      <a class="extension-preview" href="../assets/rider-plan.png">
+        <img src="../assets/rider-plan.png" alt="Plan de Generate dans Rider. Clean passe en premier et Serve reste hors du plan." width="1320" height="1440">
+        <span>Agrandir la capture <span aria-hidden="true">↗</span></span>
+      </a>
+      <figcaption>Plan de Generate dans Rider. Clean passe en premier et Serve reste hors du plan.</figcaption>
+    </figure>
+
+    <article class="doc-content ide-steps">
+      <h2 id="install"><span>01</span> Installer le ZIP</h2>
+      <ol>
+        <li>Téléchargez le ZIP avec le bouton ci-dessus ou choisissez <code>marmotte-targets-rider-&lt;version&gt;.zip</code> sous <strong>Assets</strong> dans <a href="https://github.com/rflechner/Marmotte.Devops/releases" target="_blank" rel="noopener noreferrer">GitHub Releases</a>. Gardez le ZIP compressé.</li>
+        <li>Dans Rider, ouvrez <strong>Settings → Plugins</strong>. Cliquez sur la roue dentée et choisissez <strong>Install Plugin from Disk…</strong>.</li>
+        <li>Sélectionnez le ZIP téléchargé et redémarrez Rider si nécessaire. Vérifiez que <strong>Marmotte.Devops</strong> est activé dans la liste des plugins installés.</li>
+      </ol>
+      <details>
+        <summary>Compiler l’extension depuis les sources</summary>
+        <p>Depuis la racine du dépôt, utilisez le JDK 21 pour compiler le plugin. Sous Windows, utilisez <code>gradlew.bat</code>. Installez le ZIP créé dans <code>build/distributions/</code>.</p>
+        <pre tabindex="0"><code>cd extensions/rider
+./gradlew test buildPlugin</code></pre>
+      </details>
+
+      <h2 id="plan"><span>02</span> Ouvrir un premier plan</h2>
+      <p>Pour cet exemple, clonez le dépôt avec Git. La consultation du plan ne lance pas le script.</p>
+      <pre tabindex="0"><code>git clone https://github.com/rflechner/Marmotte.Devops.git
+cd Marmotte.Devops</code></pre>
+      <p>Ouvrez <code>Marmotte.Devops.slnx</code> dans Rider, puis <code>build-website.cs</code>. Dans le panneau <strong>Marmotte.Devops</strong>, sélectionnez <strong>Generate</strong>. Vous pouvez aussi cliquer sur l’icône verte en marge de la déclaration et choisir <strong>Show plan</strong>.</p>
+
+      <h2 id="run"><span>03</span> Lancer une cible</h2>
+      <p>Les scripts du dépôt nécessitent le SDK .NET 11. Vérifiez que <code>dotnet --list-sdks</code> affiche une version 11.x. Exécutez uniquement les scripts d’un projet de confiance.</p>
+      <p>Sur la tuile <strong>Generate</strong>, choisissez <strong>Run only</strong> pour générer le site dans <code>artefacts/website</code> et vérifier ses liens. Avec <strong>Run</strong>, la cible <code>Clean</code> supprime d’abord le dossier de sortie précédent. Dans les deux cas, <code>Serve</code> reste inactive.</p>
+      <h2 id="help">Le plan est absent ou affiche un autre script ?</h2>
+      <p>Le panneau suit le fichier actif s’il appelle la méthode <code>RunTarget</code> de Marmotte. Un fichier qui déclare uniquement des cibles ne suffit pas. Rider cherche alors un <code>build.cs</code> valide à la racine, puis dans les sous-dossiers, en commençant par les plus proches de la racine. Vérifiez le chemin au-dessus du plan ou ouvrez directement le script principal.</p>
+      <a class="text-link" href="vscode.html">Voir le guide d’installation pour VS Code <span aria-hidden="true">→</span></a>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner"><a class="brand" href="./" aria-label="Accueil Marmotte.Devops"><img src="../assets/marmotte-mascot.png" alt="" width="36" height="36" loading="lazy"><span>Marmotte<span class="brand-accent">.Devops</span></span></a><p>Écrivez en C#. Itérez en local.</p><svg class="icon mountain-icon" aria-hidden="true"><use href="#icon-mountain"/></svg><a href="https://github.com/rflechner/Marmotte.Devops" target="_blank" rel="noopener noreferrer">Retrouvez le projet sur GitHub</a></div>
+  </footer>
+</body>
+</html>

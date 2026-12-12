@@ -1,4 +1,4 @@
-# Marmotte Targets for VS Code
+# Marmotte.Devops for VS Code
 
 Run and navigate [Marmotte.Devops](https://github.com/rflechner/Marmotte.Devops) targets from a C# build script.
 
