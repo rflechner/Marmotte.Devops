@@ -1,0 +1,4 @@
+interface:
+  display_name: "Marmotte release notes"
+  short_description: "Draft GitHub release notes for Marmotte.Devops"
+  default_prompt: "Use $marmotte-release-notes to prepare the next Marmotte.Devops release notes."

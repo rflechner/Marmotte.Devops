@@ -1,4 +1,4 @@
-name: Publish NuGet package
+name: Publish packages and GitHub release
 
 on:
   push:
@@ -6,8 +6,14 @@ on:
       - '**'
 
 jobs:
-  publish:
+  extension:
     if: github.event.created && !github.event.deleted
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-vscode-extension.yml
+
+  publish:
+    needs: extension
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -34,4 +40,62 @@ jobs:
       - name: Build, test and publish
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: dotnet run --file build.cs -- --publish
+        run: dotnet run --file build.cs -- --publish --version "${GITHUB_REF_NAME#v}"
+
+      - name: Save the packages pushed to GitHub Packages
+        uses: actions/upload-artifact@v6
+        with:
+          name: marmotte-nugets
+          path: |
+            artefacts/nugets/*.nupkg
+            !artefacts/nugets/*.symbols.nupkg
+          if-no-files-found: error
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out release notes
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download the tested extension
+        uses: actions/download-artifact@v8
+        with:
+          name: marmotte-targets-vsix
+          path: release-assets
+
+      - name: Download the published packages
+        uses: actions/download-artifact@v8
+        with:
+          name: marmotte-nugets
+          path: release-assets
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s failglob
+          tag="$GITHUB_REF_NAME"
+          version="${tag#v}"
+          notes=".github/release-notes/$version.md"
+          options=(--verify-tag --title "Marmotte.Devops $tag")
+
+          if [[ "${version%%+*}" == *-* ]]; then
+            options+=(--prerelease --latest=false)
+          fi
+
+          if [[ -s "$notes" ]]; then
+            options+=(--notes-file "$notes")
+          else
+            options+=(--generate-notes)
+          fi
+
+          gh release create "$tag" "${options[@]}" release-assets/*.vsix release-assets/*.nupkg
