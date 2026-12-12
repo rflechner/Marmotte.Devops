@@ -315,3 +315,20 @@ test('Stop on a dependency terminates the whole run once and preserves completed
   assert.equal(hooks.execution.terminations, 1);
   hooks.stop({ execution: hooks.execution });
 });
+
+test('reports an immediate first write without waiting for another file change', async t => {
+  t.mock.timers.enable({ apis: ['setInterval'] });
+  const { hooks, uri, executions } = setup();
+  const name = 'Clean';
+  await hooks.plan(uri, name);
+  await hooks.receive({ type: 'run', name, noDeps: true });
+
+  try {
+    const file = executions[0].execution.options.env.MARMOTTE_TARGET_PROGRESS;
+    fs.appendFileSync(file, '{"name":"Clean","status":"Running"}\n');
+    t.mock.timers.tick(150);
+    assert.equal(hooks.progress.results.Clean, 'Running');
+  } finally {
+    hooks.stop({ execution: hooks.execution });
+  }
+});

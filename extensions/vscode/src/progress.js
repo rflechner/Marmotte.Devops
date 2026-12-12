@@ -22,6 +22,7 @@ function trackRun(vscode, name, notify) {
   const durations = new Map();
   let startedAt;
   let offset = 0;
+  let bytesRead = 0;
   let closed = false;
   let subscriptions = [];
 
@@ -54,14 +55,19 @@ function trackRun(vscode, name, notify) {
   function readCompleteLines() {
     let text;
     try {
-      text = fs.readFileSync(file, 'utf8');
+      const size = fs.statSync(file, { throwIfNoEntry: false })?.size;
+      if (size === undefined || size === bytesRead) return false;
+
+      const data = fs.readFileSync(file);
+      bytesRead = data.length;
+      text = data.toString('utf8');
     } catch {
-      return;
+      return false;
     }
 
     // Leave the last line for the next poll if the runner is still writing it.
     const end = text.lastIndexOf('\n') + 1;
-    if (end <= offset) return;
+    if (end <= offset) return false;
 
     for (const line of text.slice(offset, end).trimEnd().split('\n')) {
       try {
@@ -72,13 +78,14 @@ function trackRun(vscode, name, notify) {
     }
 
     offset = end;
+    return true;
   }
 
   // Both task events and panel disposal can finish the same tracker.
   function finish(code) {
     if (closed) return;
     closed = true;
-    fs.unwatchFile(file);
+    clearInterval(poll);
     for (const subscription of subscriptions) subscription.dispose();
 
     // Fast targets can start and finish between two file notifications.
@@ -96,11 +103,12 @@ function trackRun(vscode, name, notify) {
     publish(false, outcome);
   }
 
-  fs.watchFile(file, { interval: 150, persistent: false }, () => {
-    if (closed) return;
-    readCompleteLines();
-    publish(true);
-  });
+  // The runner can append its first event before fs.watchFile takes its initial
+  // snapshot. Compare against the known empty file instead, even on the first poll.
+  const poll = setInterval(() => {
+    if (!closed && readCompleteLines()) publish(true);
+  }, 150);
+  poll.unref();
 
   publish(true);
 
