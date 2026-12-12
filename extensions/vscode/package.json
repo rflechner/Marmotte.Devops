@@ -1,0 +1,64 @@
+{
+  "name": "marmotte-targets",
+  "displayName": "Marmotte.Devops",
+  "description": "Run, navigate, and validate Marmotte.Devops targets in C# scripts.",
+  "version": "0.3.4",
+  "publisher": "marmotte-devops",
+  "license": "BSD-3-Clause",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/rflechner/Marmotte.Devops.git",
+    "directory": "extensions/vscode"
+  },
+  "engines": {
+    "vscode": "^1.96.0"
+  },
+  "categories": [
+    "Programming Languages",
+    "Other"
+  ],
+  "activationEvents": [
+    "onLanguage:csharp"
+  ],
+  "extensionKind": [
+    "workspace"
+  ],
+  "main": "./src/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": "limited",
+      "description": "Target navigation and diagnostics work in Restricted Mode. Running targets requires a trusted workspace."
+    }
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "dependencies": {
+    "@vscode/tree-sitter-wasm": "0.3.1"
+  },
+  "contributes": {
+    "taskDefinitions": [
+      {
+        "type": "marmotteTargets",
+        "required": [
+          "script",
+          "target"
+        ],
+        "properties": {
+          "script": {
+            "type": "string",
+            "description": "Path to the C# build script."
+          },
+          "noDeps": {
+            "type": "boolean",
+            "description": "Skip the target's dependencies."
+          },
+          "target": {
+            "type": "string",
+            "description": "Name of the Marmotte target."
+          }
+        }
+      }
+    ]
+  }
+}

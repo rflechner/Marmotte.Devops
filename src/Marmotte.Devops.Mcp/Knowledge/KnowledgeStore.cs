@@ -163,7 +163,7 @@ internal sealed class KnowledgeStore
         Sections =
         [
             new("overview", "Purpose", "Marmotte.Devops is an experimental C# toolkit for build and deployment scripts. Use the .NET 11 SDK. Build scripts reference Marmotte.Devops.Build; it brings the shared Marmotte.Devops APIs. Documentation describes the bundled version."),
-            new("example", "Minimal build script", "#!/usr/bin/env dotnet\n#:package Marmotte.Devops.Build@" + versions["Marmotte.Devops.Build"].Split('+')[0] +
+            new("example", "Minimal build script", "#!/usr/bin/env dotnet\n#:property TargetFramework=net11.0\n#:package Marmotte.Devops.Build@" + versions["Marmotte.Devops.Build"].Split('+')[0] +
                 "\n\nusing Marmotte.Devops.DotnetCli;\nusing static Marmotte.Devops.Build.Targets;\n\nTarget(\"Restore\", () => Dotnet.Restore());\nTarget(\"Build\", [\"Restore\"], () => Dotnet.Build());\nreturn await RunTarget(args, defaultTarget: \"Build\");"),
             new("usage", "Run", "Save as build.cs, then run: dotnet run --file build.cs. Install the documented package version from the feed where it was published, or choose an available version and check API compatibility."),
             new("conventions", "Results and paths", "Return command results from target actions so failures stop the build. Use Runtime.GetScriptDirectory() for paths relative to the script. Configure options with o => o with { ... }."),

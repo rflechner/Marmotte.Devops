@@ -1,0 +1,46 @@
+plugins {
+    id 'java'
+    id 'org.jetbrains.intellij.platform' version '2.10.5'
+}
+
+group = 'dev.marmotte'
+version = '0.1.0'
+
+repositories {
+    mavenCentral()
+    intellijPlatform { defaultRepositories() }
+}
+
+dependencies {
+    intellijPlatform {
+        def localRider = providers.gradleProperty('localRider').orNull
+        if (localRider) local(localRider)
+        else rider('2025.3.3') { useInstaller = false }
+    }
+    implementation 'io.github.bonede:tree-sitter-c-sharp:0.23.1'
+    implementation 'io.github.bonede:tree-sitter:0.26.6'
+    compileOnly 'com.google.code.gson:gson:2.13.2'
+    testImplementation 'com.google.code.gson:gson:2.13.2'
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+java { toolchain { languageVersion = JavaLanguageVersion.of(21) } }
+
+intellijPlatform {
+    pluginConfiguration {
+        ideaVersion {
+            sinceBuild = '253'
+            untilBuild = provider { null }
+        }
+    }
+}
+
+tasks.named('processResources') {
+    from('../vscode/media') {
+        include 'plan.html', 'plan.css', 'plan.js', 'hiker.gif', 'mascot.png'
+        into 'plan'
+    }
+}
+
+test { useJUnitPlatform() }

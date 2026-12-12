@@ -17,6 +17,7 @@ using Marmotte.Devops;
 sealed class WebsiteGenerator(PathInfo root, PathInfo output)
 {
     private const string RepositoryUrl = "https://github.com/rflechner/Marmotte.Devops";
+    private static readonly Uri WebsiteUrl = new("https://rflechner.github.io/Marmotte.Devops/");
     private const string SourceBranch = "main";
 
     private readonly PathInfo _websiteDirectory = root / "website";
@@ -111,8 +112,15 @@ sealed class WebsiteGenerator(PathInfo root, PathInfo output)
 
         foreach (var link in document.Descendants<LinkInline>())
         {
-            if (link.Url is { } url)
-                link.Url = RewriteLink(url, page);
+            if (link.Url is not { } url) continue;
+            link.Url = RewriteLink(url, page);
+            if (!link.IsImage && Uri.TryCreate(link.Url, UriKind.Absolute, out var destination)
+                && destination.Scheme is "http" or "https" && !WebsiteUrl.IsBaseOf(destination))
+            {
+                var attributes = link.GetAttributes();
+                attributes.AddProperty("target", "_blank");
+                attributes.AddProperty("rel", "noopener noreferrer");
+            }
         }
 
         var content = RenderHtml(document)

@@ -1,0 +1,45 @@
+name: Test Rider extension
+
+on:
+  pull_request:
+    paths:
+      - 'extensions/rider/**'
+      - 'extensions/vscode/media/**'
+      - 'build.cs'
+      - 'build-website.cs'
+      - 'samples/AspNetCoreStart/build.cs'
+      - 'samples/Llm/build.cs'
+      - '.github/workflows/test-rider-extension.yml'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: extensions/rider
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Java
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+      - name: Test and package the Rider plugin
+        run: ./gradlew --no-daemon test buildPlugin
+      - name: Upload the Rider plugin
+        uses: actions/upload-artifact@v6
+        with:
+          name: marmotte-targets-rider
+          path: extensions/rider/build/distributions/*.zip
+          if-no-files-found: error

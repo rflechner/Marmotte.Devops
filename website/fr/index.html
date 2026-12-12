@@ -36,12 +36,19 @@
       <span class="badge experimental-badge">Expérimental</span>
       <nav aria-label="Navigation principale">
         <a href="#why-csharp">Pourquoi C#</a>
+        <details class="ide-menu">
+          <summary>IDE</summary>
+          <div>
+            <a href="vscode.html">VS Code</a>
+            <a href="rider.html">JetBrains Rider</a>
+          </div>
+        </details>
         <a href="#build">Build</a>
         <a href="#deploy">Deploy</a>
         <a href="docs.html">Documentation</a>
         <a href="../docs/mcp.html" hreflang="en">MCP (EN)</a>
         <a href="../docs/samples.html" hreflang="en">Exemples (EN)</a>
-        <a class="button button-small button-outline" href="https://github.com/rflechner/Marmotte.Devops"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>GitHub</a>
+        <a class="button button-small button-outline" href="https://github.com/rflechner/Marmotte.Devops" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>GitHub</a>
       </nav>
       <nav class="language-switch" aria-label="Langue de la page">
         <a href="../" lang="en" hreflang="en" aria-label="English">EN</a>
@@ -60,7 +67,7 @@
           <p class="hero-description">Écrivez la logique de build en C#. Testez-la en local.<br class="desktop-break"> Exécutez le même script en CI.</p>
           <div class="hero-actions">
             <a class="button button-primary" href="#quickstart">Démarrer en local</a>
-            <a class="button button-outline" href="https://github.com/rflechner/Marmotte.Devops"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>Voir sur GitHub</a>
+            <a class="button button-outline" href="https://github.com/rflechner/Marmotte.Devops" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>Voir sur GitHub</a>
           </div>
           <p class="hero-note">Votre langage. Votre IDE. La CI de votre choix.</p>
         </div>
@@ -185,6 +192,25 @@
           </div>
         </div>
         <p class="workflow-footnote">La CI valide toujours son propre environnement. Les essais locaux vous donnent un retour plus tôt sur la logique du build.</p>
+      </div>
+    </section>
+
+    <section class="quickstart section-space" id="ide" aria-labelledby="ide-title">
+      <div class="container">
+        <p class="eyebrow">Marmotte.Devops · IDE</p>
+        <h2 id="ide-title">Pilotez le build depuis votre IDE.</h2>
+        <div class="ide-options">
+          <div class="ide-option" id="vscode">
+            <h3>VS Code <span>1.96+</span></h3>
+            <p>Ouvrez le plan au-dessus d’une cible et suivez les tests dans un onglet.</p>
+            <a class="text-link" href="vscode.html">Installer dans VS Code <span aria-hidden="true">→</span></a>
+          </div>
+          <div class="ide-option" id="rider">
+            <h3>JetBrains Rider <span>2025.3+</span></h3>
+            <p>Passez d’un script à l’autre et retrouvez son plan dans le panneau latéral.</p>
+            <a class="text-link" href="rider.html">Installer dans JetBrains Rider <span aria-hidden="true">→</span></a>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -323,7 +349,7 @@ dotnet run --file build.cs -- --target Test --no-deps</code></pre>
   </main>
 
   <footer class="site-footer">
-    <div class="container footer-inner"><a class="brand" href="#" aria-label="Accueil Marmotte.Devops"><img src="../assets/marmotte-mascot.png" alt="" width="36" height="36" loading="lazy"><span>Marmotte<span class="brand-accent">.Devops</span></span></a><p>Écrivez en C#. Itérez en local.</p><svg class="icon mountain-icon" aria-hidden="true"><use href="#icon-mountain"/></svg><a href="https://github.com/rflechner/Marmotte.Devops">Retrouvez le projet sur GitHub</a></div>
+    <div class="container footer-inner"><a class="brand" href="#" aria-label="Accueil Marmotte.Devops"><img src="../assets/marmotte-mascot.png" alt="" width="36" height="36" loading="lazy"><span>Marmotte<span class="brand-accent">.Devops</span></span></a><p>Écrivez en C#. Itérez en local.</p><svg class="icon mountain-icon" aria-hidden="true"><use href="#icon-mountain"/></svg><a href="https://github.com/rflechner/Marmotte.Devops" target="_blank" rel="noopener noreferrer">Retrouvez le projet sur GitHub</a></div>
   </footer>
 </body>
 </html>

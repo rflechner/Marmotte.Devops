@@ -96,16 +96,28 @@ dotnet run --file build.cs -- --publish --version 0.1.1
 
 Existing package versions are skipped with `--skip-duplicate`, so increment the version to release changes. The script passes the token through `NUGET_API_KEY`, supported by the NuGet CLI in .NET 11, without adding it to command arguments, logs or configuration files.
 
-### From a Git tag
+### Publish a GitHub release from a tag
 
-The [Publish NuGet package workflow](../.github/workflows/publish-nuget.yml) runs when a new tag is pushed. It installs .NET 11, prepares a trusted development certificate on the temporary Ubuntu runner, and runs the ASP.NET Core sample through its build script. If the sample succeeds, it runs `dotnet run --file build.cs -- --publish`. Tag builds check out a detached HEAD, so the version is the tag itself: `v0.1.1` and `0.1.1` both publish version `0.1.1`, while `v0.2.0-preview.1` publishes `0.2.0-preview.1`. Updating or deleting an existing tag does not publish a package.
+The [release workflow](../.github/workflows/publish-nuget.yml) runs on creation of a Git tag. Use a NuGet version with an optional leading `v`. Both `v0.1.1` and `0.1.1` produce package version `0.1.1`. A tag such as `v0.2.0-preview.1` produces a GitHub pre-release and leaves the latest stable release unchanged. Moving or deleting a tag does not publish anything.
 
-The workflow uses the automatic `GITHUB_TOKEN` with `contents: read` and `packages: write`; no personal access token secret is needed. Create the tag on a commit containing the workflow and updated build script, then push it:
+1. The [VS Code workflow](../.github/workflows/test-vscode-extension.yml) and [Rider workflow](../.github/workflows/test-rider-extension.yml) run in parallel. They test and package the VSIX with Node.js 24 and the Rider ZIP with JDK 21. Each extension keeps its own version. Bump `extensions/vscode/package.json` or `extensions/rider/build.gradle` when shipping changes to that extension.
+2. After both extensions pass, the .NET job runs the HTTPS integration sample, builds and tests the solution, and publishes the packages to GitHub Packages.
+3. The release job attaches the tested VSIX, the installable Rider ZIP and the same five `.nupkg` files from the build. Only this job has `contents: write`. The workflow uses the built-in GitHub token. Promotion to nuget.org remains a separate operation.
+
+### Prepare release notes
+
+For custom notes, commit an English Markdown file at `.github/release-notes/<version>.md` before tagging. For example, `v0.2.0-preview.1` reads `.github/release-notes/0.2.0-preview.1.md`. The workflow supplies the title. If the file is absent or empty, GitHub generates notes automatically.
+
+Use the repository skill in Codex to draft the file from the changes since the previous tag. For example, ask `$marmotte-release-notes Prepare notes for v0.2.0-preview.1 from HEAD.` Review the notes and include them in the commit you intend to tag.
+
+Once the release commit is ready, create and push its tag.
 
 ```sh
 git tag v0.1.1
 git push origin v0.1.1
 ```
+
+If only the release job fails, inspect the run artifacts and any draft on GitHub before rerunning the failed job. Avoid replacing a published release or moving its tag.
 
 ## Promote to nuget.org
 

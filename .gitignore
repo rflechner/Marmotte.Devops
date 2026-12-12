@@ -431,3 +431,5 @@ artefacts/
 
 # Generated LLM sample draft
 /samples/Llm/RELEASE_NOTES.md
+
+.DS_Store

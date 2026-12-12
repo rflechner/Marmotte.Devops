@@ -62,6 +62,7 @@ Type `GitHubActions.` to browse workflow variables, or `GitHubActions.Runner.` f
 
 ```csharp
 #!/usr/bin/env dotnet
+#:property TargetFramework=net11.0
 #:package Marmotte.Devops.Build@*-*
 
 using Marmotte.Devops.ContinuousIntegration;
@@ -123,4 +124,4 @@ A workflow triggered by a tag checks out a detached HEAD at that tag: `Git.Branc
 
 ## Example
 
-This repository publishes its packages with the [Publish NuGet package workflow](../.github/workflows/publish-nuget.yml): on a tag, it runs `dotnet run --file build.cs -- --publish` with the automatic `GITHUB_TOKEN`. See [Contributing and releases](contributing.md#publish-to-github-packages).
+On a new version tag, the [release workflow](../.github/workflows/publish-nuget.yml) publishes the NuGet packages to GitHub Packages and attaches them alongside the VS Code extension to a GitHub release. See [Contributing and releases](contributing.md#publish-a-github-release-from-a-tag).

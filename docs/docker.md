@@ -27,6 +27,7 @@ Save this as `docker.cs` beside the `src` directory:
 
 ```csharp
 #!/usr/bin/env dotnet
+#:property TargetFramework=net11.0
 #:property PublishAot=false
 #:package Marmotte.Devops.Build@*-*
 

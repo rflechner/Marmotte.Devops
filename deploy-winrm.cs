@@ -1,4 +1,5 @@
 #!/usr/bin/env dotnet
+#:property TargetFramework=net11.0
 #:project src/Marmotte.Deploy.Windows/Marmotte.Deploy.Windows.csproj
 #:property PublishAot=false
 

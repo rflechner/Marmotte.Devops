@@ -1,0 +1,43 @@
+name: Test VS Code extension
+
+on:
+  pull_request:
+    paths:
+      - 'extensions/vscode/**'
+      - '.github/workflows/test-vscode-extension.yml'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: extensions/vscode
+    steps:
+      - name: Check out
+        uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: extensions/vscode/package-lock.json
+      - name: Install dependencies
+        run: npm ci
+      - name: Test
+        run: npm test
+      - name: Package the extension
+        run: npx --yes @vscode/vsce@4.1.1 package
+      - name: Upload the VSIX
+        uses: actions/upload-artifact@v6
+        with:
+          name: marmotte-targets-vsix
+          path: extensions/vscode/*.vsix
+          if-no-files-found: error
