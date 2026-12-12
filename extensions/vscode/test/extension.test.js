@@ -1,5 +1,6 @@
 const assert = require('node:assert/strict');
 const path = require('node:path');
+const fs = require('node:fs');
 const { after, before, test } = require('node:test');
 const { createAnalyzer } = require('../src/targets');
 const { registerFeatures } = require('../src/extension');
@@ -35,14 +36,25 @@ function setup({ trusted = true, save = true } = {}) {
     ProcessExecution: class { constructor(executable, args, options) { Object.assign(this, { executable, args, options }); } },
     Task: class { constructor(definition, scope, name, source, execution) { Object.assign(this, { definition, scope, name, source, execution }); } },
     commands: { registerCommand: (id, fn) => { hooks[id.split('.').at(-1)] = fn; } },
-    tasks: { executeTask: task => { executions.push(task); } },
+    tasks: {
+      executeTask(task) {
+        executions.push(task);
+        hooks.execution = { task };
+        return hooks.execution;
+      },
+      onDidEndTaskProcess(fn) { hooks.end = fn; return { dispose() {} }; },
+      onDidEndTask(fn) { hooks.stop = fn; return { dispose() {} }; },
+    },
     window: {
       createWebviewPanel: () => ({
         onDidDispose() {},
         webview: {
           asWebviewUri: file => file,
           onDidReceiveMessage: fn => { hooks.receive = fn; },
-          postMessage: model => { hooks.model = model; },
+          postMessage(model) {
+            if (model.type === 'progress') hooks.progress = model.progress;
+            else hooks.model = model;
+          },
         },
       }),
       showWarningMessage: message => warnings.push(message),
@@ -140,13 +152,15 @@ test('previews dependencies, switches plans and runs only displayed targets', as
   assert.equal(hooks.model.issues, 1);
   assert.equal(document.isDirty, true);
   await hooks.receive({ type: 'select', name: 'Clean' });
-  assert.equal(hooks.model.tiles.length, 1);
-  await hooks.receive({ type: 'run', name: 'Build & Test', noDeps: false });
-  assert.equal(executions.length, 0);
-  await hooks.receive({ type: 'select', name: '' });
   assert.equal(hooks.model.tiles.length, 2);
+  assert.deepEqual(hooks.model.order, ['Clean']);
+  await hooks.receive({ type: 'run', name: 'Missing', noDeps: false });
+  assert.equal(executions.length, 0);
+
   for (const noDeps of [false, true]) {
     await hooks.receive({ type: 'run', name: 'Build & Test', noDeps });
+    assert.deepEqual(hooks.model.order, noDeps ? ['Build & Test'] : ['Clean', 'Build & Test']);
+    hooks.end({ execution: hooks.execution, exitCode: 0 });
   }
   assert.equal(executions.length, 2);
   assert.equal(executions[0].execution.args.at(-1), 'Build & Test');
@@ -155,4 +169,30 @@ test('previews dependencies, switches plans and runs only displayed targets', as
   document.version++;
   hooks.change({ document, contentChanges: [{}] });
   assert.deepEqual(hooks.model.tiles, []);
+});
+
+test('streams plan results, ignores unrelated tasks and resets for Run only', async () => {
+  const { hooks, uri, executions } = setup();
+  const name = 'Build & Test';
+  await hooks.plan(uri, name);
+  await hooks.receive({ type: 'run', name, noDeps: false });
+  const file = executions[0].execution.options.env.MARMOTTE_TARGET_PROGRESS;
+  fs.appendFileSync(file, '{"name":"Clean","status":"Running"}\n{"name":"Clean",');
+  for (let i = 0; i < 50 && !hooks.progress.results.Clean; i++)
+    await new Promise(resolve => setTimeout(resolve, 30));
+  assert.equal(hooks.progress.results.Clean, 'Running');
+  hooks.end({ execution: {}, exitCode: 1 });
+  assert.equal(hooks.progress.active, true);
+  await hooks.receive({ type: 'run', name, noDeps: true });
+  assert.equal(executions.length, 1);
+  fs.appendFileSync(file, '"status":"Succeeded"}\n{"name":"Build & Test","status":"Failed"}\n');
+  hooks.end({ execution: hooks.execution, exitCode: 1 });
+  assert.deepEqual(hooks.progress.results, { Clean: 'Succeeded', [name]: 'Failed' });
+  assert.equal(hooks.progress.active, false);
+  await hooks.receive({ type: 'run', name, noDeps: true });
+  assert.deepEqual(hooks.progress.results, {});
+  const second = executions[1].execution.options.env.MARMOTTE_TARGET_PROGRESS;
+  fs.appendFileSync(second, '{"name":"Build & Test","status":"Running"}\n');
+  hooks.stop({ execution: hooks.execution });
+  assert.deepEqual(hooks.progress.results, { [name]: 'Canceled' });
 });

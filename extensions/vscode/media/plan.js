@@ -13,6 +13,11 @@ function element(tag, text, className) {
 
 function tile({ name, dependencies }, step, selected) {
   const item = element('article', '', selected === name ? 'selected' : '');
+  item.dataset.name = name;
+  if (selected && !step) {
+    item.classList.add('outside');
+    item.setAttribute('aria-label', `${name} (outside this plan)`);
+  }
   const top = element('div', '', 'top');
   if (step) top.append(element('span', String(step).padStart(2, '0'), 'number'));
   const focus = element('button', name, 'name');
@@ -34,8 +39,34 @@ function tile({ name, dependencies }, step, selected) {
     button.onclick = () => vscode.postMessage({ type: 'run', name, noDeps });
     actions.append(button);
   }
-  item.append(top, links, actions);
+  item.append(top, links, element('div', '', 'result'), actions);
   return item;
+}
+
+const labels = {
+  Running: 'Running', Succeeded: '✓ Succeeded', Failed: '✗ Failed',
+  Skipped: '– Skipped', Canceled: 'Canceled', Unknown: 'Result unavailable',
+};
+
+function updateProgress(progress) {
+  const banner = document.querySelector('#run-status');
+  banner.hidden = !progress;
+  if (!progress) return;
+  const { active, name, results, outcome } = progress;
+  const current = Object.keys(results).find(key => results[key] === 'Running');
+  banner.textContent = active ? (current ? `Running ${current}` : `Task in progress · ${name}`)
+    : `Task for ${name} · ${labels[outcome]}`;
+  if (!active && !Object.keys(results).length) banner.textContent += ' · No step details received. Check the task terminal.';
+  for (const card of list.querySelectorAll('article')) {
+    const target = card.dataset.name;
+    const status = Object.hasOwn(results, target) ? results[target] : undefined;
+    for (const button of card.querySelectorAll('.actions button')) button.disabled = active;
+    if (card.dataset.status === status) continue;
+    card.dataset.status = status || '';
+    const result = card.querySelector('.result');
+    result.textContent = labels[status] || '';
+    if (status === 'Running') result.prepend(document.querySelector('#hiker').content.cloneNode(true));
+  }
 }
 
 let model;
@@ -50,12 +81,14 @@ function render(asTree) {
   treeButton.setAttribute('aria-pressed', String(tree));
   gridButton.setAttribute('aria-pressed', String(!tree));
   if (!model) return;
-  const { tiles, forest, selected } = model;
-  const cards = tiles.map((target, i) => tile(target, selected && i + 1, selected));
+  const { tiles, forest, selected, order } = model;
+  const steps = new Map(order.map((name, i) => [name, i + 1]));
+  const cards = tiles.map(target => tile(target, steps.get(target.name), selected));
   function branch({ index, children, reference }) {
     const node = element('li', '');
     if (reference) {
       const link = element('button', `↗ ${tiles[index].name}`, 'reference');
+      if (selected && !steps.has(tiles[index].name)) link.classList.add('outside');
       link.title = 'Jump to the existing tile';
       link.onclick = () => cards[index].querySelector('.name').focus();
       node.append(link);
@@ -70,18 +103,29 @@ function render(asTree) {
     return node;
   }
   const count = tiles.length;
-  const hint = tree ? (selected ? 'Numbers show execution order.' : 'Dependencies appear below each target.')
-    : (selected ? 'Execution order.' : 'Declaration order.');
-  document.querySelector('#summary').textContent = count
-    ? `${count} target${count === 1 ? '' : 's'} · ${hint} Run only skips dependencies.`
-    : 'No runnable targets found in this script.';
+  const hint = model.noDeps ? 'Run only skips dependencies.' : 'Numbers show execution order.';
+  document.querySelector('#summary').textContent = selected
+    ? `${order.length} of ${count} targets in this plan · ${hint}`
+    : count ? `${count} target${count === 1 ? '' : 's'} · Select a target to highlight its plan.`
+      : 'No runnable targets found in this script.';
   list.className = tree ? 'tree' : 'grid';
   list.replaceChildren(...(tree ? forest : tiles.map((_, index) => ({ index }))).map(branch));
+  updateProgress(model.progress);
   const viewport = list.parentElement;
-  viewport.scrollLeft = selected && tree ? (viewport.scrollWidth - viewport.clientWidth) / 2 : 0;
+  const focus = list.querySelector('.selected');
+  if (focus && tree) {
+    const bounds = viewport.getBoundingClientRect();
+    const card = focus.getBoundingClientRect();
+    viewport.scrollLeft += card.left - bounds.left + (card.width - bounds.width) / 2;
+  } else viewport.scrollLeft = 0;
 }
 
 window.addEventListener('message', ({ data }) => {
+  if (data.type === 'progress') {
+    if (model) model.progress = data.progress;
+    updateProgress(data.progress);
+    return;
+  }
   model = data;
   const { names, selected, issues } = data;
   selector.replaceChildren(new Option('All targets', ''), ...names.map(name => new Option(name, name)));

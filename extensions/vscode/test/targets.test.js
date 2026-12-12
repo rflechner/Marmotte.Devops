@@ -119,7 +119,7 @@ test('orders plan tiles by dependency and includes shared targets once', () => {
     Target("Build", ["Restore"]);
     Target("Restore", Work);
     Target("Other", Work);`);
-  assert.deepEqual(buildPlan(result, 'Test').tiles.map(tile => tile.name), ['Restore', 'Build', 'Lint', 'Test']);
+  assert.deepEqual(buildPlan(result, 'Test').order, ['Restore', 'Build', 'Lint', 'Test']);
 });
 
 test('links repeated dependencies to the first tile and keeps independent roots', () => {
@@ -134,9 +134,11 @@ test('links repeated dependencies to the first tile and keeps independent roots'
     { index: 1, children: [{ index: 2, reference: true }] },
     { index: 3, children: [] },
   ]);
-  assert.deepEqual(buildPlan(result, 'Lint').forest, [
-    { index: 1, children: [{ index: 0, children: [] }] },
-  ]);
+  const focused = buildPlan(result, 'Lint');
+  assert.deepEqual(focused.forest, buildPlan(result).forest);
+  assert.deepEqual(focused.tiles, buildPlan(result).tiles);
+  assert.deepEqual(focused.order, ['Restore', 'Lint']);
+  assert.deepEqual(buildPlan(result, 'Lint', true).order, ['Lint']);
 });
 
 test('keeps cyclic components visible without expanding them forever', () => {

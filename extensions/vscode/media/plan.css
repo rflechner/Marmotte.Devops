@@ -88,3 +88,22 @@ ol { margin: 0; padding: 0; list-style: none; }
   .tree ol > li:last-child::before { height: 33px; }
   .tree ol > li:nth-child(n)::after { left: 0; top: 33px; width: 14px; }
 }
+
+#run-status { margin-top: 12px; color: var(--text); font-weight: 600; }
+.result:not(:empty) { display: flex; align-items: center; gap: 8px; margin: 9px 0; color: var(--muted); font-weight: 650; }
+.result img { border-radius: 6px; }
+article[data-status="Succeeded"] { border-color: #42bb87; }
+article[data-status="Succeeded"] .result { color: #76edab; }
+article[data-status="Failed"] { border-color: #ff746f; background: #39232b; }
+article[data-status="Failed"] .result { color: #ff958c; }
+article[data-status="Running"] { border-color: var(--gold); }
+article[data-status="Running"] .result { color: var(--gold); }
+.actions button:disabled { opacity: .55; cursor: wait; }
+@media (prefers-reduced-motion: reduce) { .result img { display: none; } }
+
+/* Context tiles stay interactive even when they are outside the current plan. */
+.outside { color: #b7c1c3; background: #19292d; border-color: #445358; }
+.outside .actions .run { background: #a4afb1; border-color: #a4afb1; }
+.outside .links button { color: #bcc6c8; background: #202e32; border-color: #506165; }
+.outside:hover, .outside:focus-within { border-color: var(--teal); }
+.outside .run:hover { background: var(--teal); }

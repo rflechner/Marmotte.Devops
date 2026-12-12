@@ -103,17 +103,18 @@ function registerFeatures(vscode, context, analyzer) {
       const document = await vscode.workspace.openTextDocument(uri);
       if (matches(document)) plan.show(document, name);
     }),
-    vscode.commands.registerCommand(runCommand, runTarget),
+    vscode.commands.registerCommand(runCommand, (uri, name, noDeps) => runTarget(uri, name, noDeps)),
   );
   for (const document of vscode.workspace.textDocuments) updateDiagnostics(document);
 
-  async function runTarget(uri, name, noDeps = false) {
+  async function runTarget(uri, name, noDeps = false, beginProgress) {
     if (!vscode.workspace.isTrusted) {
       await vscode.window.showWarningMessage('Trust this workspace before running Marmotte targets.');
       return;
     }
     const folder = workspaceFor(uri);
     if (!folder || typeof name !== 'string') return;
+    let progress;
     try {
       const document = await vscode.workspace.openTextDocument(uri);
       if (!matches(document)) return;
@@ -132,11 +133,17 @@ function registerFeatures(vscode, context, analyzer) {
         args.push('--no-deps');
         definition.noDeps = true;
       }
-      const execution = new vscode.ProcessExecution('dotnet', args, { cwd: path.dirname(file) });
+      progress = beginProgress?.(document);
+      if (beginProgress && !progress) return;
+      const options = { cwd: path.dirname(file) };
+      if (progress) options.env = progress.env;
+      const execution = new vscode.ProcessExecution('dotnet', args, options);
       const taskName = definition.noDeps ? `${name} --no-deps` : name;
       const task = new vscode.Task(definition, folder, taskName, 'Marmotte', execution);
-      await vscode.tasks.executeTask(task);
+      const taskExecution = await vscode.tasks.executeTask(task);
+      progress?.attach(taskExecution);
     } catch (error) {
+      progress?.finish(1);
       await vscode.window.showErrorMessage(`Could not start the Marmotte target: ${error.message}`);
     }
   }

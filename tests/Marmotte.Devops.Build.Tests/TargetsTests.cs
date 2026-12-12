@@ -361,6 +361,41 @@ public sealed class TargetsTests : IDisposable
     }
 
     [Fact]
+    public async Task Progress_reports_each_transition_without_running_unreached_targets()
+    {
+        const string key = "MARMOTTE_TARGET_PROGRESS";
+        var previous = Environment.GetEnvironmentVariable(key);
+        var file = Path.GetTempFileName();
+        try
+        {
+            Environment.SetEnvironmentVariable(key, file);
+            Target("Restore", () => _runs.Add(Environment.GetEnvironmentVariable(key) ?? "unset"));
+            Recording("Optional", when: () => false);
+            Target("Compile", ["Restore", "Optional"], (Action)(() => throw new InvalidOperationException("Build error.")));
+            Recording("Publish", ["Compile"]);
+
+            Assert.Equal(1, await RunTarget("Publish", TestContext.Current.CancellationToken));
+            Assert.Equal(["unset"], _runs);
+            var events = File.ReadAllLines(file).Select(line =>
+            {
+                using var json = System.Text.Json.JsonDocument.Parse(line);
+                var value = json.RootElement;
+                return (value.GetProperty("name").GetString(), value.GetProperty("status").GetString());
+            });
+            Assert.Equal([
+                ("Restore", "Running"), ("Restore", "Succeeded"),
+                ("Optional", "Running"), ("Optional", "Skipped"),
+                ("Compile", "Running"), ("Compile", "Failed")
+            ], events);
+        }
+        finally
+        {
+            Environment.SetEnvironmentVariable(key, previous);
+            File.Delete(file);
+        }
+    }
+
+    [Fact]
     public async Task Summary_distinguishes_skipped_failed_and_unreached_targets()
     {
         using var output = new BufferedConsoleWriter();
