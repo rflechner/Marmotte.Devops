@@ -146,3 +146,7 @@ article[data-status="Running"] .result { color: var(--gold); }
 
 .result:not(:empty) { flex-wrap: wrap; }
 .duration { margin-left: auto; font: 600 12px var(--mono); white-space: nowrap; }
+
+.actions .stop { background: #52282e; border-color: #ff958c; color: #ffddd9; }
+.actions .stop::before { content: ''; display: inline-block; width: 9px; height: 9px; background: currentColor; margin-right: 8px; }
+.actions .stop:hover:enabled { background: #762f39; color: white; }

@@ -14,6 +14,10 @@ function trackRun(vscode, name, notify) {
   const file = path.join(os.tmpdir(), `marmotte-${randomUUID()}.jsonl`);
   fs.writeFileSync(file, '', { flag: 'wx', mode: 0o600 });
 
+  const runId = randomUUID();
+  let task;
+  let stopping = false;
+
   const results = new Map();
   const durations = new Map();
   let startedAt;
@@ -24,6 +28,8 @@ function trackRun(vscode, name, notify) {
   function publish(active, outcome) {
     notify({
       name,
+      runId,
+      stopping: active && stopping,
       active,
       outcome,
       startedAt,
@@ -79,7 +85,7 @@ function trackRun(vscode, name, notify) {
     readCompleteLines();
     fs.rm(file, { force: true }, () => {});
 
-    const canceled = code === undefined || [...results.values()].includes('Canceled');
+    const canceled = stopping || code === undefined || [...results.values()].includes('Canceled');
     const outcome = canceled ? 'Canceled' : code === 0 ? 'Succeeded' : 'Failed';
 
     // Preserve completed steps when the process exits without a final event.
@@ -103,6 +109,7 @@ function trackRun(vscode, name, notify) {
 
     attach(execution) {
       if (closed) return;
+      task = execution;
       subscriptions = [
         vscode.tasks.onDidEndTaskProcess(event => {
           if (event.execution === execution) finish(event.exitCode);
@@ -111,7 +118,19 @@ function trackRun(vscode, name, notify) {
           if (event.execution === execution) finish();
         }),
       ];
+      if (stopping) task.terminate();
     },
+
+    // All dependencies share one task. A delayed click must never stop a later run.
+    stop(requestedId) {
+      if (closed || stopping || requestedId !== runId) return;
+
+      stopping = true;
+      publish(true);
+      // The panel can request cancellation before executeTask resolves.
+      task?.terminate();
+    },
+
     finish,
   };
 }

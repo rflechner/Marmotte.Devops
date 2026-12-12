@@ -75,7 +75,13 @@ function setup({ trusted = true, save = true } = {}) {
     tasks: {
       executeTask(task) {
         executions.push(task);
-        hooks.execution = { task };
+        hooks.execution = {
+          task,
+          terminations: 0,
+          terminate() {
+            this.terminations++;
+          },
+        };
         return hooks.execution;
       },
       onDidEndTaskProcess(fn) {
@@ -274,4 +280,38 @@ test('streams plan results, ignores unrelated tasks and resets for Run only', as
   fs.appendFileSync(second, '{"name":"Build & Test","status":"Running"}\n');
   hooks.stop({ execution: hooks.execution });
   assert.deepEqual(hooks.progress.results, { [name]: 'Canceled' });
+});
+
+test('Stop on a dependency terminates the whole run once and preserves completed steps', async () => {
+  const { hooks, uri, executions } = setup();
+  const name = 'Build & Test';
+  await hooks.plan(uri, name);
+  await hooks.receive({ type: 'run', name, noDeps: false });
+  const file = executions[0].execution.options.env.MARMOTTE_TARGET_PROGRESS;
+  fs.appendFileSync(
+    file,
+    '{"name":"Restore","status":"Succeeded"}\n{"name":"Clean","status":"Running"}\n',
+  );
+  for (let i = 0; i < 50 && !hooks.progress.results.Clean; i++)
+    await new Promise(resolve => setTimeout(resolve, 30));
+
+  assert.equal(hooks.progress.results.Clean, 'Running');
+  const stop = { type: 'stop', runId: hooks.progress.runId };
+  await hooks.receive(stop);
+  await hooks.receive(stop);
+  assert.equal(hooks.execution.terminations, 1);
+  assert.equal(hooks.progress.stopping, true);
+  assert.equal(hooks.progress.active, true);
+
+  hooks.end({ execution: hooks.execution, exitCode: 1 });
+  assert.equal(hooks.progress.active, false);
+  assert.equal(hooks.progress.outcome, 'Canceled');
+  assert.deepEqual(hooks.progress.results, { Restore: 'Succeeded', Clean: 'Canceled' });
+
+  await hooks.receive({ type: 'run', name, noDeps: true });
+  await hooks.receive(stop);
+  assert.equal(hooks.execution.terminations, 0);
+  await hooks.receive({ type: 'stop', runId: hooks.progress.runId });
+  assert.equal(hooks.execution.terminations, 1);
+  hooks.stop({ execution: hooks.execution });
 });

@@ -56,6 +56,10 @@ function runActions(name) {
     actions.append(button);
   }
 
+  const stop = element('button', 'Stop', 'stop');
+  stop.title = 'Stop the entire run, including all remaining targets';
+  stop.hidden = true;
+  actions.append(stop);
   return actions;
 }
 
@@ -87,33 +91,48 @@ function updateProgress(progress) {
   banner.hidden = !progress;
   if (!progress) return;
 
-  banner.textContent = progressSummary(progress);
-  for (const card of list.querySelectorAll('article')) {
+  const cards = Array.from(list.querySelectorAll('article'));
+  const current = Object.keys(progress.results).find(key => progress.results[key] === 'Running');
+  // During startup, or for dynamic dependencies without a tile, keep Stop on the requested target.
+  const stopTarget = cards.some(card => card.dataset.name === current) ? current : progress.name;
+  banner.textContent = progressSummary(progress, current);
+
+  for (const card of cards) {
+    updateActions(card, progress, stopTarget);
     updateCard(card, progress);
   }
 }
 
-function progressSummary({ active, name, results, outcome }) {
-  const targets = Object.keys(results);
+function progressSummary({ active, stopping, name, results, outcome }, current) {
+  if (stopping) return `Stopping task for ${name}…`;
   if (active) {
-    const current = targets.find(key => results[key] === 'Running');
     return current ? `Running ${current}` : `Task in progress · ${name}`;
   }
 
   const summary = `Task for ${name} · ${labels[outcome]}`;
-  if (targets.length) return summary;
+  if (Object.keys(results).length) return summary;
 
   // Older runners report only the exit code through VS Code.
   return summary + ' · No step details received. Check the task terminal.';
 }
 
-function updateCard(card, { active, results, startedAt, durations }) {
+function updateActions(card, { active, stopping, runId }, stopTarget) {
+  const showStop = active && card.dataset.name === stopTarget;
+  for (const button of card.querySelectorAll('.run, .solo')) {
+    button.disabled = active;
+    button.hidden = showStop;
+  }
+
+  const stop = card.querySelector('.stop');
+  stop.hidden = !showStop;
+  stop.disabled = stopping;
+  stop.textContent = stopping ? 'Stopping…' : 'Stop';
+  stop.onclick = showStop ? () => vscode.postMessage({ type: 'stop', runId }) : null;
+}
+
+function updateCard(card, { results, startedAt, durations }) {
   const target = card.dataset.name;
   const status = Object.hasOwn(results, target) ? results[target] : undefined;
-
-  for (const button of card.querySelectorAll('.actions button')) {
-    button.disabled = active;
-  }
 
   if (card.dataset.status === status && status !== 'Running') return;
 

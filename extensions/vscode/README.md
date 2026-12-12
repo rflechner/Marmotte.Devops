@@ -16,7 +16,9 @@ Use **−** and **+** to zoom the tree or grid from 50% to 180%. Click the perce
 
 ## Live results
 
-Start a run from a plan tile to follow each step in Tree or Grid view. A hiking marmot and a live timer mark the active target. When the runner reports a duration, the tile shows the time spent on that target alone, excluding dependencies. A green check marks success and a red cross marks failure. Skipped and canceled targets have separate labels. Unreached targets stay unmarked. Starting a new run clears the previous results. Closing the panel stops tracking and leaves the VS Code task running.
+Start a run from a plan tile to follow each step in Tree or Grid view. A hiking marmot and a live timer mark the active target. When the runner reports a duration, the tile shows the time spent on that target alone, excluding dependencies. A green check marks success and a red cross marks failure. Skipped and canceled targets have separate labels. Unreached targets stay unmarked. Starting a new run clears the previous results. Click **Stop** on the active tile to cancel the entire task, including the remaining targets. Completed steps keep their results. During startup, **Stop** appears on the requested target.
+
+Closing the panel stops tracking and leaves the VS Code task running.
 
 Per-target updates require a build script using a version of `Marmotte.Devops.Build` that supports `MARMOTTE_TARGET_PROGRESS`. The extension supplies a temporary file for that run and removes it when tracking ends. Older runners still report the overall task outcome through VS Code. The terminal keeps the full build log.
 
@@ -34,7 +36,7 @@ From `extensions/vscode`, using Node.js 24:
 npm ci
 npm test
 npx --yes @vscode/vsce@4.1.1 package
-code --install-extension marmotte-targets-0.3.3.vsix
+code --install-extension marmotte-targets-0.3.4.vsix
 ```
 
 Open the Marmotte.Devops workspace and try **Run Test** in `build.cs`. For a quicker syntax-only smoke test, open `build-website.cs` and use **Go to Definition** on `"Clean"` in the `Generate` dependencies. Change that dependency to an unknown name to see a diagnostic, then undo the edit.

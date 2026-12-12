@@ -76,7 +76,7 @@ function buildPlan({ runnable, graph, diagnostics }, selected, noDeps = false) {
 
 /**
  * Manage one plan panel at a time. The extension host owns the document and
- * the task. The webview can request actions by target name only.
+ * the task. The webview identifies targets by name and can stop only the current run.
  */
 function createPlanView(vscode, context, analyze, runTarget) {
   let panel, uri, model, progress, tracker;
@@ -109,6 +109,8 @@ function createPlanView(vscode, context, analyze, runTarget) {
 
     // A hidden webview can be recreated while the task continues in VS Code.
     if (message?.type === 'ready') return webview.postMessage(snapshot());
+
+    if (message?.type === 'stop') return tracker?.stop(message.runId);
 
     if (message?.type === 'run') {
       const { name, noDeps } = message;
