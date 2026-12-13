@@ -12,11 +12,11 @@ Roslyn inspects direct top-level calls in the open file, including static import
 
 Download the **marmotte-targets-visualstudio** artifact from the **Test Visual Studio extension** workflow, extract the ZIP, close Visual Studio and double-click the VSIX. This is a local preview, unsigned and unpublished.
 
-To build from source, install the .NET 10 SDK and Python 3.10+ and run these commands from `extensions/visualstudio`:
+To build from source, install the .NET 10 SDK and run these commands from `extensions/visualstudio`:
 
 ```sh
 dotnet run --project tests -c Release
-python package.py
+dotnet run --file package.cs
 ```
 
 The versioned VSIX appears in the current folder. The extension targets .NET Framework 4.7.2 and uses Visual Studio's editor, Roslyn and Newtonsoft.Json assemblies.
