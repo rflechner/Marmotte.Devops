@@ -1,18 +1,37 @@
-<Project Sdk="Microsoft.NET.Sdk">
+<Project>
+  <Import Project="Sdk.props" Sdk="Microsoft.NET.Sdk" />
   <PropertyGroup>
     <TargetFramework>net472</TargetFramework>
+    <PlatformTarget>x64</PlatformTarget>
     <ManagePackageVersionsCentrally>false</ManagePackageVersionsCentrally>
     <ImplicitUsings>disable</ImplicitUsings>
     <Nullable>disable</Nullable>
     <Version>0.1.0</Version>
+    <GeneratePkgDefFile>false</GeneratePkgDefFile>
+    <DeployExtension>false</DeployExtension>
+    <IncludeCopyLocalReferencesInVSIXContainer>false</IncludeCopyLocalReferencesInVSIXContainer>
   </PropertyGroup>
   <ItemGroup>
     <Compile Remove="package.cs;tests/**/*.cs" />
+    <SourceVsixManifest Include="extension.vsixmanifest" />
+    <PackageReference Include="Microsoft.VSSDK.BuildTools" Version="17.14.2142" PrivateAssets="all" />
     <Reference Include="PresentationFramework;PresentationCore;WindowsBase;System.Xaml;System.ComponentModel.Composition" />
     <PackageReference Include="Microsoft.VisualStudio.Text.UI.Wpf" Version="17.14.249" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="4.14.0" />
     <PackageReference Include="Microsoft.Web.WebView2" Version="1.0.2903.40" />
     <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
     <PackageReference Include="Microsoft.VisualStudio.Imaging.Interop.14.0.DesignTime" Version="17.13.40008" />
+  </ItemGroup>
+
+  <!-- package.cs prepares the web assets before requesting a VSIX. -->
+  <Import Project="Sdk.targets" Sdk="Microsoft.NET.Sdk" />
+  <Import Project="$(VsSDKInstall)\Microsoft.VsSDK.targets"
+          Condition="'$(TargetVsixContainer)' != '' and Exists('$(VsSDKInstall)\Microsoft.VsSDK.targets')" />
+  <ItemGroup Condition="'$(TargetVsixContainer)' != ''">
+    <!-- Visual Studio supplies the editor, Roslyn and Newtonsoft.Json assemblies. -->
+    <VSIXSourceItem Include="$(OutDir)Microsoft.Web.WebView2.Core.dll;$(OutDir)Microsoft.Web.WebView2.Wpf.dll" />
+    <VSIXSourceItem Include="obj\vsix\plan.html;obj\vsix\bridge.js" VSIXSubPath="media" />
+    <VSIXSourceItem Include="..\vscode\media\plan.css;..\vscode\media\plan.js;..\vscode\media\mascot.png;..\vscode\media\hiker.gif"
+                    VSIXSubPath="media" />
   </ItemGroup>
 </Project>

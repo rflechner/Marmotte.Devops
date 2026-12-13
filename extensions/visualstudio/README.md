@@ -12,13 +12,13 @@ Roslyn inspects direct top-level calls in the open file, including static import
 
 Download the **marmotte-targets-visualstudio** artifact from the **Test Visual Studio extension** workflow, extract the ZIP, close Visual Studio and double-click the VSIX. This is a local preview, unsigned and unpublished.
 
-To build from source, install the .NET 10 SDK and run these commands from `extensions/visualstudio`:
+To build from source on Windows x64, install the .NET 10 SDK and run these commands from `extensions/visualstudio`.
 
 ```sh
 dotnet run --project tests -c Release
 dotnet run --file package.cs
 ```
 
-The versioned VSIX appears in the current folder. The extension targets .NET Framework 4.7.2 and uses Visual Studio's editor, Roslyn and Newtonsoft.Json assemblies.
+The versioned VSIX appears in the current folder. `package.cs` uses `Microsoft.VSSDK.BuildTools` from NuGet to generate the VSIX v3 installation metadata, including the editor and C# prerequisites. The extension targets .NET Framework 4.7.2 and uses Visual Studio's editor, Roslyn and Newtonsoft.Json assemblies.
 
 For a smoke test, open `build-website.cs`. Ctrl+click `"Clean"` in the dependencies of Generate. Rename the dependency to an unknown target, check the underline and undo. Open the plan for Generate and check Clean appears first. Try canceling the run prompt, then run Generate in a trusted checkout. Verify the log and timings. Run only Generate and check that Clean is excluded. Run Serve and try Stop.
