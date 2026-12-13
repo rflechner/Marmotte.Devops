@@ -77,10 +77,24 @@ internal sealed class VsTerminal : IDisposable
         ? Task.FromException(new InvalidOperationException("The terminal is not open."))
         : InvokeAsync("ShowAsync");
 
-    private Task<Guid> OpenAsync(BuildCommand command, string host)
+    private async Task<Guid> OpenAsync(BuildCommand command, string host)
     {
         var config = TerminalType("ProfileConfig");
         var profile = Activator.CreateInstance(config, command.Title, host, command.Encode(), false);
+        var signature = new[] { TerminalType("ITerminalProfile") };
+        var add = contract.GetMethod("AddCachedProfile", signature);
+        var remove = contract.GetMethod("RemoveCachedProfile", signature);
+        if (add == null || remove == null)
+            throw new TerminalUnavailableException(new MissingMethodException("Terminal profiles unavailable."));
+
+        // The IDE silently launches its default shell for an unregistered profile.
+        add.Invoke(service, new[] { profile });
+        try { return await CreateAsync(command, profile); }
+        finally { remove.Invoke(service, new[] { profile }); }
+    }
+
+    private Task<Guid> CreateAsync(BuildCommand command, object profile)
+    {
         var create = contract.GetMethod("CreateTerminalWindowAsync");
         if (create != null)
         {
@@ -92,7 +106,7 @@ internal sealed class VsTerminal : IDisposable
             return (Task<Guid>)create.Invoke(service, new[] { CancellationToken.None, options });
         }
         var legacy = contract.GetMethod("CreateTerminalAsync",
-            new[] { typeof(CancellationToken), typeof(string), config, typeof(string) });
+            new[] { typeof(CancellationToken), typeof(string), profile.GetType(), typeof(string) });
         return (Task<Guid>)legacy.Invoke(service, new[] { CancellationToken.None, command.Title, profile, command.Directory });
     }
 
