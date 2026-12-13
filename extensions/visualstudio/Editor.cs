@@ -152,7 +152,7 @@ internal sealed class TargetMargin : Canvas, IWpfTextViewMargin
             plan.Show();
         }
         plan.Activate();
-        _ = plan.SelectTargetAsync(name, run, only);
+        plan.SelectTarget(name, run, only);
     }
 
     private void Navigate(object sender, MouseButtonEventArgs e)

@@ -76,7 +76,7 @@ internal sealed class Graph
             foreach (var item in dependencies.OfType<LiteralExpressionSyntax>())
                 if (item.IsKind(SyntaxKind.StringLiteralExpression)) target.Dependencies.Add(item.Token);
         }
-        // Avoid unbounded recursion in the IDE and the embedded tree renderer.
+        // Bound the work done on the editor thread for large scripts.
         if (declarations.Count > 200)
         {
             graph.Errors.Add((declarations[200].Token.Span, "Preview limited to 200 targets."));
@@ -141,35 +141,41 @@ internal sealed class Graph
         Targets.ForEach(Visit);
     }
 
-    internal object Plan(string selected, bool noDeps, object progress)
+    internal List<Step> Plan(string selected, bool noDeps, bool tree = false)
     {
-        var indices = Targets.Select((t, i) => (t, i)).ToDictionary(x => x.t, x => x.i);
-        var expanded = new HashSet<Target>();
-        object Branch(Target target)
-        {
-            int index = indices[target];
-            if (!expanded.Add(target)) return new { index, reference = true };
-            return new { index, children = target.Children.Select(Branch).ToArray() };
-        }
-        var children = new HashSet<Target>(Targets.SelectMany(t => t.Children));
-        var forest = Targets.Where(t => !children.Contains(t)).Concat(Targets)
-            .Where(t => !expanded.Contains(t)).Select(Branch).ToArray();
+        var order = new List<Step>();
+        var root = Targets.Find(t => t.Name == selected);
+        if (root == null) return order;
 
-        var order = new List<string>();
         var visited = new HashSet<Target>();
         void Visit(Target target)
         {
             if (!visited.Add(target)) return;
             if (!noDeps) target.Children.ForEach(Visit);
-            order.Add(target.Name);
+            order.Add(new Step(target, order.Count + 1));
         }
-        var root = Targets.Find(t => t.Name == selected);
-        if (root != null) Visit(root);
-        return new
+        Visit(root);
+        if (!tree || noDeps) return order;
+
+        // A shared dependency keeps its original step number. Expand each subtree only once.
+        var numbers = order.ToDictionary(s => s.Target, s => s.Number);
+        var branches = new List<Step>();
+        visited.Clear();
+        void Branch(Target target, int depth)
         {
-            selected = root?.Name, names = Targets.Select(t => t.Name), issues = Errors.Count,
-            tiles = Targets.Select(t => new { name = t.Name, dependencies = t.Children.Select(d => d.Name) }),
-            forest, order, noDeps, progress
-        };
+            bool first = visited.Add(target);
+            branches.Add(new Step(target, numbers[target], depth, !first));
+            if (first) foreach (var child in target.Children) Branch(child, depth + 1);
+        }
+        Branch(root, 0);
+        return branches;
+    }
+
+    internal sealed class Step(Target target, int number, int depth = 0, bool reference = false)
+    {
+        internal Target Target { get; } = target;
+        internal int Number { get; } = number;
+        internal int Depth { get; } = depth;
+        internal bool Reference { get; } = reference;
     }
 }

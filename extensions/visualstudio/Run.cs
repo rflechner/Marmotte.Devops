@@ -12,17 +12,45 @@ namespace Marmotte.VisualStudio;
 
 internal sealed class Run(string name)
 {
-    private readonly string id = Guid.NewGuid().ToString("N");
-    private readonly Dictionary<string, string> results = new();
-    private readonly Dictionary<string, double> durations = new();
+    internal const int OutputLimit = 250000;
+    private readonly StringBuilder pending = new();
+    private readonly Dictionary<string, string> results = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Dictionary<string, double> durations = new(StringComparer.OrdinalIgnoreCase);
+    private readonly Stopwatch clock = Stopwatch.StartNew();
     private Process process;
-    private long? startedAt;
-    private string outcome;
-    private bool stopping;
+    private double startedAt;
     private long offset;
 
-    internal bool Active => outcome == null;
-    internal object State => new { name, runId = id, active = Active, stopping, results, durations, startedAt, outcome };
+    internal string Name => name;
+    internal bool Active => Outcome == null;
+    internal bool Stopping { get; private set; }
+    internal string Outcome { get; private set; }
+    internal string Current => results.FirstOrDefault(pair => pair.Value == "Running").Key;
+    internal bool HasResults => results.Count > 0;
+    internal double Elapsed => clock.Elapsed.TotalMilliseconds;
+    internal string Status(string target) => results.TryGetValue(target, out var status) ? status : null;
+    internal double? Duration(string target) => Status(target) == "Running" ? Elapsed - startedAt :
+        durations.TryGetValue(target, out var ms) ? ms : null;
+
+    // Batch both output streams so verbose builds do not flood the WPF dispatcher.
+    private void Log(string line)
+    {
+        lock (pending)
+        {
+            pending.AppendLine(line);
+            if (pending.Length > OutputLimit) pending.Remove(0, pending.Length - OutputLimit);
+        }
+    }
+
+    internal string TakeOutput()
+    {
+        lock (pending)
+        {
+            var text = pending.ToString();
+            pending.Clear();
+            return text;
+        }
+    }
 
     // Windows argv escaping. Never send script paths or names through a command shell.
     internal static string Quote(string value)
@@ -38,7 +66,7 @@ internal sealed class Run(string name)
         return result.Append('\\', slashes * 2).Append('"').ToString();
     }
 
-    internal async Task ExecuteAsync(string path, bool only, Action<string> log, Action update)
+    internal async Task ExecuteAsync(string path, bool only, Action update)
     {
         string file = null;
         try
@@ -52,54 +80,56 @@ internal sealed class Run(string name)
                 RedirectStandardOutput = true, RedirectStandardError = true
             };
             info.EnvironmentVariables["MARMOTTE_TARGET_PROGRESS"] = file;
-            log($"{info.FileName} {info.Arguments}");
+            Log($"{info.FileName} {info.Arguments}");
             process = Process.Start(info);
             async Task DrainAsync(StreamReader stream)
             {
-                while (await stream.ReadLineAsync().ConfigureAwait(false) is string line) log(line);
+                while (await stream.ReadLineAsync().ConfigureAwait(false) is string line) Log(line);
             }
             var output = Task.WhenAll(DrainAsync(process.StandardOutput), DrainAsync(process.StandardError));
             while (!process.HasExited)
             {
                 await Task.Delay(200);
-                if (Poll(file)) update();
+                Poll(file);
+                update();
             }
             Poll(file);
             await Task.WhenAny(output, Task.Delay(1000));
-            outcome = stopping || results.ContainsValue("Canceled") ? "Canceled" :
+            Outcome = Stopping || results.ContainsValue("Canceled") ? "Canceled" :
                 process.ExitCode == 0 ? "Succeeded" : "Failed";
-            log($"Exit code {process.ExitCode}");
+            Log($"Exit code {process.ExitCode}");
         }
         catch (Exception ex)
         {
-            outcome = "Failed";
-            log(ex.Message);
+            Outcome = "Failed";
+            Log(ex.Message);
         }
         finally
         {
-            stopping = false;
+            clock.Stop();
+            Stopping = false;
             foreach (var key in results.Keys.ToArray())
-                if (results[key] == "Running") results[key] = outcome == "Succeeded" ? "Unknown" : outcome;
+                if (results[key] == "Running") results[key] = Outcome == "Succeeded" ? "Unknown" : Outcome;
             process?.Dispose();
             if (file != null)
             {
                 try { File.Delete(file); }
-                catch (Exception ex) { log(ex.Message); }
+                catch (Exception ex) { Log(ex.Message); }
             }
             update();
         }
     }
 
-    internal void Stop(string requestedId, Action<string> log)
+    internal void Stop()
     {
-        if (!Active || id != requestedId || stopping || process == null || process.HasExited) return;
+        if (!Active || Stopping || process == null || process.HasExited) return;
         try
         {
             using var kill = Process.Start(new ProcessStartInfo(Path.Combine(Environment.SystemDirectory, "taskkill.exe"),
                 $"/PID {process.Id} /T /F") { UseShellExecute = false, CreateNoWindow = true });
-            stopping = true;
+            Stopping = true;
         }
-        catch (Exception ex) { log(ex.Message); }
+        catch (Exception ex) { Log(ex.Message); }
     }
 
     internal bool Poll(string file)
@@ -123,7 +153,7 @@ internal sealed class Run(string name)
                     string target = (string)item["name"], status = (string)item["status"];
                     if (status is not ("Running" or "Failed" or "Succeeded" or "Canceled" or "Skipped")) continue;
                     results[target] = status;
-                    startedAt = status == "Running" ? DateTimeOffset.UtcNow.ToUnixTimeMilliseconds() : null;
+                    if (status == "Running") startedAt = Elapsed;
                     if (item["durationMs"]?.Type is JTokenType.Float or JTokenType.Integer &&
                         double.TryParse(item["durationMs"].ToString(), out var ms) && ms >= 0 && !double.IsInfinity(ms))
                         durations[target] = ms;
