@@ -1,6 +1,8 @@
 using System;
 using System.ComponentModel;
+using System.Globalization;
 using System.Linq;
+using System.Threading.Tasks;
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
@@ -12,19 +14,30 @@ internal partial class PlanView : UserControl
 {
     private Graph graph = new();
     private Run run;
-    private bool only, updating, detached, restoreOutput;
+    private bool only, updating, detached, restoreOutput, outputAvailable;
     private string currentStep;
-    private Action confirm;
+    private readonly bool french = CultureInfo.CurrentUICulture.TwoLetterISOLanguageName == "fr";
+    private Action<bool> confirm;
     private GridLength outputHeight = new(.38, GridUnitType.Star);
 
     internal event Action<string, bool> RunRequested;
+    internal event Func<Task> TerminalRequested;
     internal bool Running => run?.Active == true;
     private string Selected => Targets.SelectedItem as string;
 
     internal PlanView()
     {
         InitializeComponent();
+        if (french)
+        {
+            Warning.Text = "Ce script peut exécuter du code arbitraire. Continuez uniquement si vous faites confiance au script et au projet.";
+            RememberScript.Content = "Ne plus me demander pour ce script";
+            RememberScript.ToolTip = "Pour toutes les cibles de ce fichier, jusqu’à sa prochaine modification.";
+            Cancel.Content = "Annuler";
+            Confirm.Content = "Enregistrer et exécuter";
+        }
         MarmotteIcon.Source = MarmotteArt.Mascot;
+        Map.Selected += SelectTarget;
         Trail.Cards.MouseDoubleClick += OpenStep;
         // VsBrushes keys track live IDE theme changes. Use system colors outside the shell.
         void Fallback(string key, Brush brush)
@@ -53,6 +66,7 @@ internal partial class PlanView : UserControl
         if (canceled) Dismiss();
         graph = value;
         run = null;
+        ShowOutput(false);
         only = false;
         ShowNotice(canceled ? "Script changed. Review it before running again." :
             graph.Errors.Count == 0 ? null : graph.Errors[0].Message);
@@ -101,14 +115,18 @@ internal partial class PlanView : UserControl
     {
         var selected = Selected;
         bool trail = Marmottes.IsChecked == true;
+        bool tree = Tree.IsChecked == true;
         Trail.Visibility = trail ? Visibility.Visible : Visibility.Collapsed;
-        Steps.Visibility = Columns.Visibility = trail ? Visibility.Collapsed : Visibility.Visible;
+        Map.Visibility = tree ? Visibility.Visible : Visibility.Collapsed;
+        Steps.Visibility = Columns.Visibility = trail || tree ? Visibility.Collapsed : Visibility.Visible;
         Heading.Text = selected ?? "No target selected";
-        var steps = graph.Plan(selected, only, Tree.IsChecked == true);
+        var steps = graph.Plan(selected, only, tree);
         int count = steps.Count(s => !s.Reference);
         Summary.Text = only ? "Dependencies skipped" : count == 1 ? "1 step" : $"{count} steps";
-        Steps.ItemsSource = steps.Select(s => new Row(s, selected)).ToArray();
-        Trail.Cards.ItemsSource = trail ? Steps.ItemsSource : null;
+        var rows = steps.Select(s => new Row(s, selected)).ToArray();
+        Steps.ItemsSource = rows;
+        Map.SetPlan(tree ? rows : null);
+        Trail.Cards.ItemsSource = trail ? rows : null;
         currentStep = null;
         UpdateProgress();
     }
@@ -138,6 +156,12 @@ internal partial class PlanView : UserControl
         else if (e.Key == Key.Enter && Filter.IsKeyboardFocused) Targets.Focus();
         else if (Keyboard.Modifiers == ModifierKeys.Control && e.Key is Key.Add or Key.OemPlus or Key.Subtract or Key.OemMinus or Key.D0 or Key.NumPad0)
         {
+            if (Tree.IsChecked == true)
+            {
+                Map.Zoom(e.Key is Key.Add or Key.OemPlus ? 1 : e.Key is Key.Subtract or Key.OemMinus ? -1 : 0);
+                e.Handled = true;
+                return;
+            }
             double size = Steps.FontSize;
             Trail.Cards.FontSize = Steps.FontSize = e.Key switch
             {
@@ -155,11 +179,14 @@ internal partial class PlanView : UserControl
         if (Selected != null && !Running && confirm == null) RunRequested?.Invoke(Selected, sender == RunOnly);
     }
 
-    internal void Ask(string path, bool noDeps, Action onConfirm)
+    internal void Ask(string path, bool noDeps, Action<bool> onConfirm)
     {
         only = noDeps;
         confirm = onConfirm;
-        Prompt.Text = $"Run '{Selected}' {(only ? "without" : "with")} dependencies?";
+        RememberScript.IsChecked = false;
+        Prompt.Text = french
+            ? $"Exécuter « {Selected} » {(only ? "sans" : "avec")} les dépendances ?"
+            : $"Run '{Selected}' {(only ? "without" : "with")} dependencies?";
         ScriptPath.Text = path;
         ShowNotice(graph.Errors.Count == 0 ? null : graph.Errors[0].Message);
         Confirmation.Visibility = Visibility.Visible;
@@ -189,7 +216,7 @@ internal partial class PlanView : UserControl
         var execute = confirm;
         confirm = null;
         Confirmation.Visibility = Visibility.Collapsed;
-        execute?.Invoke();
+        execute?.Invoke(RememberScript.IsChecked == true);
     }
 
     internal void ShowNotice(string message)
@@ -198,13 +225,14 @@ internal partial class PlanView : UserControl
         Notice.Visibility = string.IsNullOrEmpty(message) ? Visibility.Collapsed : Visibility.Visible;
     }
 
-    internal void Start(Run current)
+    internal void Start(Run current, bool noDeps)
     {
         run = current;
-        currentStep = null;
+        only = noDeps;
         Output.Clear();
-        ShowOutput(true);
-        UpdateProgress();
+        outputAvailable = false;
+        ShowOutput(false);
+        RefreshPlan();
     }
 
     internal void Detach()
@@ -223,12 +251,20 @@ internal partial class PlanView : UserControl
     internal void UpdateProgress()
     {
         Explorer.IsEnabled = !Running && !detached && confirm == null;
+        Map.Cards.IsEnabled = Explorer.IsEnabled;
         RunOnly.IsEnabled = RunAll.IsEnabled = Explorer.IsEnabled && Selected != null;
         RunOnly.Visibility = RunAll.Visibility = Running ? Visibility.Collapsed : Visibility.Visible;
         Stop.Visibility = Running ? Visibility.Visible : Visibility.Collapsed;
         Stop.IsEnabled = Running && !run.Stopping;
         Stop.Content = run?.Stopping == true ? "Stopping…" : "Stop";
+        OutputToggle.Visibility = run == null ? Visibility.Collapsed : Visibility.Visible;
         OutputToggle.IsEnabled = confirm == null;
+        if (run?.UsingOutput == true && !outputAvailable)
+        {
+            outputAvailable = true;
+            ShowOutput(true);
+        }
+        if (!outputAvailable) OutputToggle.Content = "▣  Terminal";
         if (run == null)
         {
             if (Marmottes.IsChecked == true) Trail.Update(null, 0);
@@ -239,12 +275,12 @@ internal partial class PlanView : UserControl
         string status = run.Stopping ? "Stopping" : run.Outcome ?? "Running";
         string current = run.Current;
         RunStatus.Text = $"{status}  ·  {current ?? run.Name}  ·  {Time(run.Elapsed)}";
-        if (!Running && !run.HasResults) RunStatus.Text += "  ·  See output for details";
+        if (!Running && !run.HasResults) RunStatus.Text += outputAvailable ? "  ·  See output for details" : "  ·  See terminal for details";
         int completed = 0;
         foreach (Row row in Steps.Items)
         {
             row.Update(run);
-            if (row.Status is "Succeeded" or "Skipped") completed++;
+            if (!row.Reference && row.Status is "Succeeded" or "Skipped") completed++;
         }
         if (Marmottes.IsChecked == true) Trail.Update(run, completed);
         if (current != currentStep)
@@ -252,7 +288,10 @@ internal partial class PlanView : UserControl
             currentStep = current;
             if (current != null && Steps.Items.OfType<Row>().FirstOrDefault(row =>
                 string.Equals(row.Name, current, StringComparison.OrdinalIgnoreCase)) is Row step)
-                (Marmottes.IsChecked == true ? Trail.Cards : Steps).ScrollIntoView(step);
+            {
+                if (Tree.IsChecked == true) Map.Reveal(step);
+                else (Marmottes.IsChecked == true ? Trail.Cards : Steps).ScrollIntoView(step);
+            }
         }
 
         var text = run.TakeOutput();
@@ -264,7 +303,11 @@ internal partial class PlanView : UserControl
         if (follow) Output.ScrollToEnd();
     }
 
-    private void ToggleOutput(object sender, RoutedEventArgs e) => ShowOutput(OutputRow.Height.Value == 0);
+    private void ToggleOutput(object sender, RoutedEventArgs e)
+    {
+        if (outputAvailable) ShowOutput(OutputRow.Height.Value == 0);
+        else _ = TerminalRequested?.Invoke();
+    }
 
     private void ShowOutput(bool show)
     {
@@ -279,12 +322,13 @@ internal partial class PlanView : UserControl
     private static string Time(double ms) => ms < 1000 ? $"{ms:0} ms" :
         ms < 60000 ? $"{ms / 1000:0.0} s" : $"{(int)(ms / 60000)}m {(int)(ms / 1000) % 60}s";
 
-    private sealed class Row(Graph.Step step, string selected) : INotifyPropertyChanged
+    internal sealed class Row(Graph.Step step, string selected) : INotifyPropertyChanged
     {
         public int Number => step.Number;
+        public int Depth => step.Depth;
+        public bool Reference => step.Reference;
         public string Name => step.Target.Name;
-        public string Label => (step.Reference ? "↗  " : step.Depth > 0 ? "↳  " : "") + Name;
-        public Thickness Indent => new(Math.Min(step.Depth, 7) * 14, 0, 6, 0);
+        public string Label => (step.Reference ? "↗  " : "") + Name;
         public bool IsTarget => Name == selected;
         public FontWeight Weight => IsTarget ? FontWeights.SemiBold : FontWeights.Normal;
         public string Status { get; private set; } = "Ready";
@@ -302,7 +346,7 @@ internal partial class PlanView : UserControl
 
         internal void Update(Run current)
         {
-            var status = current.Status(Name) ?? (current.Active ? "Pending" : "—");
+            var status = current.Status(Name) ?? (current.Active ? "Pending" : "Not run");
             var duration = current.Duration(Name) is double ms ? Time(ms) : "—";
             if (Status == status && Duration == duration) return;
             Status = status;

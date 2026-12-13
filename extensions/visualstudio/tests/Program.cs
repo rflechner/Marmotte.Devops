@@ -1,9 +1,11 @@
 using System.IO;
+using System.Text;
 using Marmotte.VisualStudio;
 #if WINDOWS
 using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Controls.Primitives;
+using System.Windows.Media;
 using System.Windows.Media.Imaging;
 #endif
 
@@ -46,7 +48,7 @@ Check(Graph.Parse(prefix + """Target(variable, F); Target("A", ["B"], F);""").Er
 Check(Graph.Parse("""using T = Marmotte.Devops.Build.Targets; T.Target(name: "X", action: F);""")
     .Targets.Single().Name == "X", "alias and named arguments");
 Check(Graph.Parse("""Target("X", F);""").Targets.Count == 0, "unrelated code");
-Check(Run.Quote("a b\\") == "\"a b\\\\\"" && Run.Quote("a\"b") == "\"a\\\"b\"", "Windows quoting");
+Check(BuildCommand.Quote("a b\\") == "\"a b\\\\\"" && BuildCommand.Quote("a\"b") == "\"a\\\"b\"", "Windows quoting");
 var file = Path.GetTempFileName();
 try
 {
@@ -60,16 +62,117 @@ try
 }
 finally { File.Delete(file); }
 
+var sandbox = Directory.CreateTempSubdirectory("MarmotteTrust-");
+try
+{
+    var directory = Path.Combine(sandbox.FullName, "TrustedScripts");
+    var script = Path.Combine(sandbox.FullName, "build.cs");
+    var copy = Path.Combine(sandbox.FullName, "copy.cs");
+    var trust = new ScriptTrust(directory);
+    File.WriteAllText(script, source);
+    File.Copy(script, copy);
+    var original = ScriptTrust.Fingerprint(script, source, Encoding.UTF8);
+    string progressPath = null;
+    var session = new Run("Pack \"été\" & %PATH%");
+    await session.ExecuteAsync(script, true, original, (command, _) =>
+    {
+        var decoded = BuildCommand.Decode(command.Encode());
+        var start = decoded.Prepare();
+        progressPath = start.EnvironmentVariables["MARMOTTE_TARGET_PROGRESS"];
+        Check(start.WorkingDirectory == sandbox.FullName && !start.UseShellExecute &&
+            !start.RedirectStandardOutput && start.Arguments.EndsWith("--target \"Pack \\\"été\\\" & %PATH%\" --no-deps"),
+            "terminal command preserves literal arguments, working directory and console handles");
+        File.WriteAllText(progressPath, """{"name":"Build","status":"Succeeded","durationMs":123}""" + "\n");
+        return Task.FromResult(1);
+    }, () => { });
+    Check(session.Outcome == "Failed" && session.Duration("Build") == 123 && !session.UsingOutput &&
+        progressPath != null && !File.Exists(progressPath), "terminal exit code, progress and cleanup");
+    var canceled = new Run("Test");
+    var untilStopped = canceled.ExecuteAsync(script, false, original, async (_, stop) =>
+    {
+        await Task.Delay(Timeout.Infinite, stop);
+        return 0;
+    }, () => { });
+    canceled.Stop();
+    await untilStopped.WaitAsync(TimeSpan.FromSeconds(5));
+    Check(canceled.Outcome == "Canceled", "stop cancels the terminal run");
+    var lost = new Run("Test");
+    await lost.ExecuteAsync(script, false, original,
+        (_, _) => throw new IOException("Terminal disconnected"), () => { });
+    Check(lost.Outcome == "Failed" && !lost.UsingOutput && lost.Error == "Terminal disconnected",
+        "a launch error never triggers a second execution");
+    Check(original != null && !trust.IsTrusted(script, original), "new scripts require confirmation");
+    Check(trust.Remember(script, original) && new ScriptTrust(directory).IsTrusted(script, original),
+        "approval survives reopening the script");
+    Check(!trust.IsTrusted(copy, ScriptTrust.Fingerprint(copy, source, Encoding.UTF8)),
+        "same content at a different path requires confirmation");
+    var edited = source.Replace("Pack", "Ship");
+    var unsaved = ScriptTrust.Fingerprint(script, edited, Encoding.UTF8);
+    Check(unsaved == null && !trust.IsTrusted(script, unsaved) && !trust.Remember(script, unsaved),
+        "unsaved editor changes cannot reuse or create approval");
+    var timestamp = File.GetLastWriteTimeUtc(script);
+    File.SetLastWriteTimeUtc(script, timestamp.AddMinutes(1));
+    Check(trust.IsTrusted(script, ScriptTrust.Fingerprint(script, source, Encoding.UTF8)),
+        "timestamp changes alone preserve approval");
+    File.WriteAllText(script, edited);
+    try
+    {
+        new BuildCommand(script, "Pack", false, copy, original).Prepare();
+        throw new Exception("Stale terminal launch was allowed.");
+    }
+    catch (InvalidOperationException) { Check(true, "terminal verifies the script again after activation"); }
+    File.SetLastWriteTimeUtc(script, timestamp);
+    var changed = ScriptTrust.Fingerprint(script, edited, Encoding.UTF8);
+    Check(changed != null && !trust.IsTrusted(script, changed),
+        "changes with the same length and timestamp require confirmation");
+    Check(ScriptTrust.Fingerprint(script, source, Encoding.UTF8) == null, "stale editor after external edit");
+    Check(trust.Remember(script, changed) && trust.IsTrusted(script, changed) && !trust.IsTrusted(script, original),
+        "confirming a new version replaces the old approval");
+    File.WriteAllText(script, edited, Encoding.Unicode);
+    var unicode = ScriptTrust.Fingerprint(script, edited, Encoding.UTF8);
+    Check(unicode != null && !trust.IsTrusted(script, unicode), "encoding changes require confirmation");
+    File.WriteAllText(Directory.GetFiles(directory).Single(), "corrupt");
+    Check(!trust.IsTrusted(script, changed), "corrupt approval is ignored");
+    var unavailable = new ScriptTrust(copy);
+    Check(!unavailable.IsTrusted(script, changed) && !unavailable.Remember(script, changed),
+        "unavailable preference storage cannot silently approve a script");
+}
+finally { sandbox.Delete(recursive: true); }
+
 #if WINDOWS
 var ui = new Thread(() =>
 {
     static void Click(ButtonBase button) => button.RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
     var view = new PlanView();
-    int launches = 0;
-    view.RunRequested += (_, only) => view.Ask("build.cs", only, () => launches++);
+    var launches = new List<bool>();
+    view.RunRequested += (_, only) => view.Ask("build.cs", only, launches.Add);
     view.SetGraph(plan);
     view.SelectTarget("Pack", false, false);
-    Check(view.Steps.Items.Count == 3 && view.Output.Visibility == Visibility.Collapsed, "native preview");
+    Check(view.Map.Cards.Items.Count == 4 && view.Map.Visibility == Visibility.Visible &&
+        view.Output.Visibility == Visibility.Collapsed, "dependency cards are the default view");
+    view.Measure(new Size(960, 645));
+    view.Arrange(new Rect(0, 0, 960, 645));
+    view.UpdateLayout();
+    Point CardPosition(int index) => ((ContentPresenter)view.Map.Cards.ItemContainerGenerator.ContainerFromIndex(index))
+        .TranslatePoint(new Point(), view.Map.Cards);
+    Check(CardPosition(0).Y < CardPosition(1).Y && CardPosition(1).Y == CardPosition(2).Y &&
+        CardPosition(1).X < CardPosition(0).X && CardPosition(0).X < CardPosition(2).X &&
+        CardPosition(2).Y < CardPosition(3).Y, "branch layout centers the parent above its dependencies");
+    view.Map.Zoom(-1);
+    Check(view.Map.Scale.ScaleX == .9 && view.Map.Scale.ScaleY == .9, "zoom scales the whole graph");
+    static IEnumerable<Button> Buttons(DependencyObject root)
+    {
+        if (root is Button button) yield return button;
+        for (int i = 0; i < VisualTreeHelper.GetChildrenCount(root); i++)
+            foreach (var child in Buttons(VisualTreeHelper.GetChild(root, i))) yield return child;
+    }
+    Click(Buttons(view.Map.Cards.ItemContainerGenerator.ContainerFromIndex(2))
+        .Single(b => b.Content as string == "Run only"));
+    Check(view.Heading.Text == "Test" && view.Map.Cards.Items.Count == 1 &&
+        view.Confirmation.Visibility == Visibility.Visible && launches.Count == 0,
+        "run only on a dependency card goes through the normal confirmation");
+    Click(view.Cancel);
+    view.SelectTarget("Pack", false, false);
     view.Marmottes.IsChecked = true;
     Click(view.Marmottes);
     var cards = view.Trail.Cards;
@@ -97,23 +200,41 @@ var ui = new Thread(() =>
         first.Take(720).SequenceEqual(second.Take(720)), "animated hiker preserves the skyline across partial frames");
     Click(view.RunOnly);
     Check(cards.Items.Count == 1 && view.Confirmation.Visibility == Visibility.Visible &&
-        !view.RunAll.IsEnabled && launches == 0, "inline confirmation before run only");
+        !view.RunAll.IsEnabled && launches.Count == 0 && view.RememberScript.IsChecked == false,
+        "inline confirmation before run only defaults to a single run");
+    view.RememberScript.IsChecked = true;
     Click(view.Cancel);
-    Check(view.Steps.Items.Count == 3 && view.RunAll.IsEnabled && launches == 0, "cancel restores the plan");
+    Check(view.Steps.Items.Count == 3 && view.RunAll.IsEnabled && launches.Count == 0, "cancel restores the plan");
     view.Filter.Text = "tes";
     Check(view.Targets.Items.Count == 1 && view.Heading.Text == "Test", "filter targets");
     view.SelectTarget("Pack", true, false);
+    Check(view.RememberScript.IsChecked == false, "cancel discards the checkbox selection");
+    view.RememberScript.IsChecked = true;
     view.SetGraph(Graph.Parse(source));
     Click(view.Confirm);
-    Check(view.Confirmation.Visibility == Visibility.Collapsed && launches == 0, "edits invalidate confirmation");
+    Check(view.Confirmation.Visibility == Visibility.Collapsed && launches.Count == 0, "edits invalidate confirmation");
     Click(view.RunAll);
     Click(view.Confirm);
     Click(view.Confirm);
-    Check(launches == 1, "confirmation is single-use");
+    Check(launches.SequenceEqual([false]), "confirmation is single-use");
+    Click(view.RunAll);
+    view.RememberScript.IsChecked = true;
+    Click(view.Confirm);
+    Check(launches.SequenceEqual([false, true]), "only explicit confirmation passes on the decision to remember");
+    var direct = new PlanView();
+    direct.SetGraph(plan);
+    direct.SelectTarget("Pack", false, false);
+    direct.Start(new Run("Pack"), true);
+    Check(direct.Steps.Items.Count == 1 && direct.Confirmation.Visibility == Visibility.Collapsed,
+        "trusted run only skips dependencies without a prompt");
     var active = new Run("Pack");
-    view.Start(active);
-    Check(view.Output.Visibility == Visibility.Visible && view.Stop.Visibility == Visibility.Visible &&
-        !view.Explorer.IsEnabled, "active build controls");
+    view.Start(active, false);
+    Check(view.Output.Visibility == Visibility.Collapsed && view.Stop.Visibility == Visibility.Visible &&
+        !view.Explorer.IsEnabled && !view.Map.Cards.IsEnabled, "terminal builds keep the plan visible");
+    var shown = false;
+    view.TerminalRequested += () => { shown = true; return Task.CompletedTask; };
+    Click(view.OutputToggle);
+    Check(shown && view.Output.Visibility == Visibility.Collapsed, "terminal button restores the IDE terminal");
     var progress = Path.GetTempFileName();
     try
     {

@@ -8,7 +8,8 @@ using System.Windows;
 using System.Windows.Controls;
 using System.Windows.Input;
 using System.Windows.Media;
-using System.Windows.Threading;
+using Microsoft.VisualStudio.Shell;
+using Microsoft.VisualStudio.Shell.Interop;
 using Microsoft.VisualStudio.Text;
 using Microsoft.VisualStudio.Text.Editor;
 using Microsoft.VisualStudio.Text.Tagging;
@@ -27,7 +28,6 @@ internal sealed class Diagnostics : ITaggerProvider
 
 internal sealed class Analysis : ITagger<ErrorTag>
 {
-    private readonly Dispatcher dispatcher = Application.Current.Dispatcher;
     private CancellationTokenSource pending;
     internal Graph Graph { get; private set; } = new();
     internal ITextSnapshot Snapshot { get; private set; }
@@ -51,13 +51,11 @@ internal sealed class Analysis : ITagger<ErrorTag>
         {
             await Task.Delay(180, token).ConfigureAwait(false);
             var graph = Graph.Parse(snapshot.GetText());
-            await dispatcher.InvokeAsync(() =>
-            {
-                if (token.IsCancellationRequested || snapshot != snapshot.TextBuffer.CurrentSnapshot) return;
-                Snapshot = snapshot;
-                Graph = graph;
-                TagsChanged?.Invoke(this, new SnapshotSpanEventArgs(new SnapshotSpan(snapshot, 0, snapshot.Length)));
-            });
+            await ThreadHelper.JoinableTaskFactory.SwitchToMainThreadAsync(token);
+            if (token.IsCancellationRequested || snapshot != snapshot.TextBuffer.CurrentSnapshot) return;
+            Snapshot = snapshot;
+            Graph = graph;
+            TagsChanged?.Invoke(this, new SnapshotSpanEventArgs(new SnapshotSpan(snapshot, 0, snapshot.Length)));
         }
         catch (OperationCanceledException) { }
     }
@@ -97,6 +95,7 @@ internal sealed class TargetMargin : Canvas, IWpfTextViewMargin
 
     internal TargetMargin(IWpfTextView view, ITextDocumentFactoryService documents)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         this.view = view;
         this.documents = documents;
         analysis = Analysis.For(view.TextBuffer);
@@ -109,6 +108,7 @@ internal sealed class TargetMargin : Canvas, IWpfTextViewMargin
 
     private void Refresh(object sender, EventArgs args)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         if (analysis.Graph.Targets.Count == 0 && Width == 0) return;
         Children.Clear();
         Width = analysis.Graph.Targets.Count == 0 ? 0 : 20;
@@ -129,7 +129,11 @@ internal sealed class TargetMargin : Canvas, IWpfTextViewMargin
                 void Add(string label, bool run, bool only)
                 {
                     var item = new MenuItem { Header = new TextBlock { Text = label } };
-                    item.Click += (_, _) => Open(target.Name, run, only);
+                    item.Click += (_, _) =>
+                    {
+                        ThreadHelper.ThrowIfNotOnUIThread();
+                        Open(target.Name, run, only);
+                    };
                     menu.Items.Add(item);
                 }
                 Add($"Run {target.Name}", true, false);
@@ -144,15 +148,23 @@ internal sealed class TargetMargin : Canvas, IWpfTextViewMargin
 
     private void Open(string name, bool run, bool only)
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         if (!documents.TryGetTextDocument(view.TextBuffer, out var document)) return;
-        if (plan == null)
+        try
         {
-            plan = new PlanWindow(document, analysis);
-            plan.Closed += (_, _) => plan = null;
-            plan.Show();
+            if (plan == null)
+            {
+                plan = new PlanWindow(document, analysis);
+                plan.Closed += () => plan = null;
+            }
+            plan.ShowTarget(name, run, only);
         }
-        plan.Activate();
-        plan.SelectTarget(name, run, only);
+        catch (Exception ex)
+        {
+            ActivityLog.LogError("Marmotte.Devops", ex.ToString());
+            if (ServiceProvider.GlobalProvider.GetService(typeof(SVsStatusbar)) is IVsStatusbar status)
+                status.SetText($"Marmotte.Devops · {ex.Message} (0x{ex.HResult:X8})");
+        }
     }
 
     private void Navigate(object sender, MouseButtonEventArgs e)
@@ -179,6 +191,7 @@ internal sealed class TargetMargin : Canvas, IWpfTextViewMargin
 
     public void Dispose()
     {
+        ThreadHelper.ThrowIfNotOnUIThread();
         view.LayoutChanged -= Refresh;
         analysis.TagsChanged -= Refresh;
         view.VisualElement.PreviewMouseLeftButtonDown -= Navigate;

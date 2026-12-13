@@ -161,9 +161,9 @@
       </Grid.RowDefinitions>
       <Grid>
         <Grid.ColumnDefinitions>
-          <ColumnDefinition Width="*" MinWidth="155" />
+          <ColumnDefinition Width="*" MinWidth="150" MaxWidth="310" />
           <ColumnDefinition Width="4" />
-          <ColumnDefinition Width="3*" MinWidth="480" />
+          <ColumnDefinition Width="3*" MinWidth="390" />
         </Grid.ColumnDefinitions>
         <DockPanel x:Name="Explorer" TextElement.Foreground="{DynamicResource VsBrush.WindowText}" Background="{DynamicResource VsBrush.Window}">
           <DockPanel DockPanel.Dock="Top" Margin="15,17,15,12">
@@ -222,8 +222,8 @@
             <DockPanel>
               <TextBlock x:Name="Summary" DockPanel.Dock="Right" VerticalAlignment="Center" Opacity=".75" />
               <StackPanel Orientation="Horizontal">
-                <RadioButton x:Name="Order" Content="Run order" IsChecked="True" Click="ChangeView" />
-                <RadioButton x:Name="Tree" Content="Dependencies" Margin="10,0,0,0" Click="ChangeView" />
+                <RadioButton x:Name="Tree" Content="Dependencies" IsChecked="True" Click="ChangeView" />
+                <RadioButton x:Name="Order" Content="Run order" Margin="10,0,0,0" Click="ChangeView" />
                 <RadioButton x:Name="Marmottes" Margin="10,0,0,0" Click="ChangeView" AutomationProperties.Name="Marmottes">
                   <StackPanel Orientation="Horizontal">
                     <Image x:Name="MarmotteIcon" Width="20" Height="20" Margin="0,0,5,0" RenderOptions.BitmapScalingMode="HighQuality" />
@@ -259,7 +259,7 @@
                       <ColumnDefinition Width="74" />
                     </Grid.ColumnDefinitions>
                     <TextBlock Text="{Binding Number}" FontFamily="Consolas" Opacity=".7" VerticalAlignment="Center" HorizontalAlignment="Center" />
-                    <TextBlock Grid.Column="1" Text="{Binding Label}" Margin="{Binding Indent}" FontWeight="{Binding Weight}"
+                    <TextBlock Grid.Column="1" Text="{Binding Label}" FontWeight="{Binding Weight}"
                                TextTrimming="CharacterEllipsis" ToolTip="{Binding Name}" />
                     <StackPanel Grid.Column="2" Orientation="Horizontal">
                       <Ellipse Width="7" Height="7" Margin="0,0,6,0" Fill="{Binding Marker}" />
@@ -271,6 +271,7 @@
                 </DataTemplate>
               </ListBox.ItemTemplate>
             </ListBox>
+            <local:DependencyTree x:Name="Map" Margin="0,8,0,8" />
             <local:MarmotteTrail x:Name="Trail" Visibility="Collapsed" Margin="0,8,0,8" />
           </Grid>
         </DockPanel>
@@ -288,9 +289,13 @@
                 StrokeLineJoin="Round" Margin="0,1,12,0" VerticalAlignment="Top" />
           <ScrollViewer MaxHeight="120" VerticalScrollBarVisibility="Auto" HorizontalScrollBarVisibility="Disabled">
             <StackPanel>
-              <TextBlock Text="This runs arbitrary code. Continue only if you trust the script and project." TextWrapping="Wrap" />
+              <TextBlock x:Name="Warning" Text="This runs arbitrary code. Continue only if you trust the script and project." TextWrapping="Wrap" />
               <TextBlock x:Name="Prompt" FontWeight="SemiBold" Margin="0,3" TextWrapping="Wrap" />
               <TextBlock x:Name="ScriptPath" TextWrapping="Wrap" />
+              <CheckBox x:Name="RememberScript" Margin="0,8,0,1" HorizontalAlignment="Left"
+                        Foreground="{DynamicResource VsBrush.ToolWindowText}" VerticalContentAlignment="Center"
+                        Content="Don't ask again for this script"
+                        ToolTip="Applies to all targets at this path until the script changes." />
             </StackPanel>
           </ScrollViewer>
         </DockPanel>

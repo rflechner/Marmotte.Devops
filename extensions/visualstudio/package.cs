@@ -28,7 +28,8 @@ if (build.ExitCode != 0) return build.ExitCode;
 using var archive = ZipFile.OpenRead(package);
 string[] requiredEntries =
 [
-    "[Content_Types].xml", "extension.vsixmanifest", "manifest.json", "catalog.json", "Marmotte.VisualStudio.dll"
+    "[Content_Types].xml", "extension.vsixmanifest", "manifest.json", "catalog.json", "Marmotte.VisualStudio.dll",
+    "Marmotte.Terminal.exe"
 ];
 foreach (var entry in requiredEntries)
     if (archive.GetEntry(entry) is not { Length: > 0 })
