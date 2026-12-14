@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#071f23">
+  <meta name="description" content="Installez l’aperçu Marmotte.Devops pour Visual Studio et lancez votre première cible.">
+  <title>Marmotte.Devops pour Visual Studio · Guide d’installation</title>
+  <link rel="icon" href="../assets/marmotte-mascot.png" type="image/png">
+  <link rel="alternate" hreflang="en" href="https://rflechner.github.io/Marmotte.Devops/visualstudio.html">
+  <link rel="alternate" hreflang="fr" href="https://rflechner.github.io/Marmotte.Devops/fr/visualstudio.html">
+  <link rel="stylesheet" href="../styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">Aller au contenu</a>
+
+  <svg class="icon-library" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="icon-github" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M12 .8a11.2 11.2 0 0 0-3.54 21.83c.56.1.77-.24.77-.54v-2.1c-3.13.68-3.79-1.33-3.79-1.33-.51-1.3-1.25-1.65-1.25-1.65-1.02-.7.08-.69.08-.69 1.13.08 1.73 1.16 1.73 1.16 1 1.72 2.63 1.22 3.27.93.1-.73.39-1.22.71-1.5-2.5-.28-5.12-1.25-5.12-5.57 0-1.23.44-2.23 1.15-3.02-.12-.28-.5-1.43.11-2.98 0 0 .94-.3 3.08 1.15a10.73 10.73 0 0 1 5.6 0c2.14-1.45 3.08-1.15 3.08-1.15.61 1.55.23 2.7.11 2.98.72.79 1.15 1.79 1.15 3.02 0 4.33-2.63 5.28-5.14 5.56.4.35.76 1.03.76 2.08v3.11c0 .3.2.65.77.54A11.2 11.2 0 0 0 12 .8Z"/></symbol>
+    <symbol id="icon-mountain" viewBox="0 0 80 28"><path d="m1 27 23-17 10 5L47 2l32 25M24 10l-3 11 9-6m17-13-3 14 7-5 9 7"/></symbol>
+  </svg>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="Accueil Marmotte.Devops">
+        <img src="../assets/marmotte-mascot.png" alt="" width="44" height="44">
+        <span>Marmotte<span class="brand-accent">.Devops</span></span>
+      </a>
+      <span class="badge experimental-badge">Expérimental</span>
+      <nav aria-label="Navigation principale">
+        <a href="./#why-csharp">Pourquoi C#</a>
+        <details class="ide-menu">
+          <summary>IDE</summary>
+          <div>
+            <a href="vscode.html">VS Code</a>
+            <a href="rider.html">JetBrains Rider</a>
+            <a href="visualstudio.html" aria-current="page">Visual Studio</a>
+          </div>
+        </details>
+        <a href="./#build">Build</a>
+        <a href="./#deploy">Deploy</a>
+        <a href="docs.html">Documentation</a>
+        <a href="../docs/mcp.html" hreflang="en">MCP (EN)</a>
+        <a href="../docs/samples.html" hreflang="en">Exemples (EN)</a>
+        <a class="button button-small button-outline" href="https://github.com/rflechner/Marmotte.Devops" target="_blank" rel="noopener noreferrer"><svg class="icon" aria-hidden="true"><use href="#icon-github"/></svg>GitHub</a>
+      </nav>
+      <nav class="language-switch" aria-label="Langue de la page">
+        <a href="../visualstudio.html" lang="en" hreflang="en" aria-label="English">EN</a>
+        <a href="visualstudio.html" lang="fr" hreflang="fr" aria-current="page">FR</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container ide-guide" id="main">
+    <div class="ide-intro">
+      <p class="eyebrow">Aperçu · Windows x64</p>
+      <h1>Marmotte<span class="brand-accent">.Devops</span><br>pour Visual Studio</h1>
+      <p>Inspectez le plan des dépendances et lancez les cibles Marmotte dans le terminal intégré. Pour Visual Studio 2022 17.14 ou Visual Studio 2026.</p>
+      <a class="button button-primary" href="https://github.com/rflechner/Marmotte.Devops/actions/workflows/test-visualstudio-extension.yml">Trouver le VSIX de préversion sur GitHub <span aria-hidden="true">↗</span></a>
+    </div>
+
+    <figure class="ide-figure doc-content">
+      <pre><code>01  Clean
+    ↓
+02  Generate</code></pre>
+      <figcaption>Exemple : Generate dépend de Clean. Run exécute les deux ; Run only ignore Clean.</figcaption>
+    </figure>
+
+    <article class="doc-content ide-steps">
+      <h2 id="install"><span>01</span> Installer le VSIX</h2>
+      <ol>
+        <li>Connectez-vous à GitHub. Ouvrez une exécution réussie de Test Visual Studio extension qui a publié l’artefact, puis téléchargez <code>marmotte-targets-visualstudio</code>.</li>
+        <li>Décompressez le ZIP, fermez Visual Studio et ouvrez le fichier <code>.vsix</code>.</li>
+      </ol>
+      <p>C’est une préversion non signée, non publiée sur le Marketplace.</p>
+
+      <h2 id="plan"><span>02</span> Ouvrir un plan</h2>
+      <p>Dans une copie du dépôt Marmotte.Devops, ouvrez <code>build-website.cs</code>. Dans la marge, à côté de Generate, choisissez Show plan. L’onglet natif propose les vues Dependencies, Run order et Marmottes. L’ouverture du plan n’exécute pas le script.</p>
+
+      <h2 id="run"><span>03</span> Exécuter une cible</h2>
+      <p>Utilisez le SDK x64 requis par votre script (.NET 11 pour ce dépôt). N’exécutez que des scripts de confiance. Run inclut les dépendances ; Run only exécute la cible seule. La sortie apparaît dans le terminal intégré ; Stop ferme la session en cours.</p>
+      <a class="text-link" href="https://github.com/rflechner/Marmotte.Devops/tree/main/extensions/visualstudio#install-and-test">Compiler depuis les sources et tester dans Visual Studio <span aria-hidden="true">→</span></a>
+    </article>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner"><a class="brand" href="./" aria-label="Accueil Marmotte.Devops"><img src="../assets/marmotte-mascot.png" alt="" width="36" height="36" loading="lazy"><span>Marmotte<span class="brand-accent">.Devops</span></span></a><p>Écrivez en C#. Itérez en local.</p><svg class="icon mountain-icon" aria-hidden="true"><use href="#icon-mountain"/></svg><a href="https://github.com/rflechner/Marmotte.Devops" target="_blank" rel="noopener noreferrer">Retrouvez le projet sur GitHub</a></div>
+  </footer>
+</body>
+</html>
