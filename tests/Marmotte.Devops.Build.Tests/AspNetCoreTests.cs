@@ -168,7 +168,20 @@ public sealed class AspNetCoreTests
         }
         finally
         {
-            directory.Delete(recursive: true);
+            // On Windows the child API can still hold its executable briefly after dotnet run exits.
+            for (int attempt = 0; ; attempt++)
+            {
+                try
+                {
+                    directory.Delete(recursive: true);
+                    break;
+                }
+                catch (Exception ex) when (OperatingSystem.IsWindows() && attempt < 10 &&
+                    ex is IOException or UnauthorizedAccessException)
+                {
+                    await Task.Delay(100, CancellationToken.None);
+                }
+            }
         }
     }
 
