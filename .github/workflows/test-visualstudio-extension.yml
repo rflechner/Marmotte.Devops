@@ -1,0 +1,42 @@
+name: Test Visual Studio extension
+
+on:
+  pull_request:
+    paths:
+      - 'extensions/visualstudio/**'
+      - 'extensions/vscode/media/mascot.png'
+      - 'extensions/vscode/media/hiker.gif'
+      - 'build.cs'
+      - 'build-website.cs'
+      - 'samples/AspNetCoreStart/build.cs'
+      - 'samples/Llm/build.cs'
+      - '.github/workflows/test-visualstudio-extension.yml'
+  workflow_dispatch:
+  workflow_call:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: windows-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: extensions/visualstudio
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-dotnet@v5
+        with:
+          dotnet-version: '10.0.x'
+      - name: Test analysis, WPF controls and progress
+        run: dotnet run --project tests -c Release
+      - name: Build and package
+        run: dotnet run --file package.cs
+      - uses: actions/upload-artifact@v6
+        with:
+          name: marmotte-targets-visualstudio
+          path: extensions/visualstudio/marmotte-devops-visualstudio-v*.vsix
+          if-no-files-found: error

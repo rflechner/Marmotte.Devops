@@ -30,7 +30,7 @@ public sealed class PathInfoTreeTests : IDisposable
             ├── .hidden
             ├── a.cs
             └── z.txt
-            """, Render(_root.ToTree()));
+            """, Render(_root.ToTree()), ignoreLineEndingDifferences: true);
     }
 
     [Theory]
@@ -77,18 +77,20 @@ public sealed class PathInfoTreeTests : IDisposable
             {path}
             └── [blue]
                 └── [green].txt
-            """, Render(path.ToTree()));
+            """, Render(path.ToTree()), ignoreLineEndingDifferences: true);
     }
 
     [Fact]
     public void Directory_links_are_shown_without_following_cycles_or_link_roots()
     {
+        const int privilegeNotHeld = unchecked((int)0x80070522); // HRESULT_FROM_WIN32(ERROR_PRIVILEGE_NOT_HELD)
         var link = _root / "src" / "loop";
         try
         {
             Directory.CreateSymbolicLink(link, _root);
         }
-        catch (UnauthorizedAccessException)
+        catch (Exception ex) when (ex is UnauthorizedAccessException ||
+            (OperatingSystem.IsWindows() && ex is IOException { HResult: privilegeNotHeld }))
         {
             Assert.Skip("Creating symbolic links requires permission on this system.");
         }
@@ -101,7 +103,7 @@ public sealed class PathInfoTreeTests : IDisposable
                 │   └── d.cs
                 ├── loop
                 └── c.cs
-                """, Render((_root / "src").ToTree()));
+                """, Render((_root / "src").ToTree()), ignoreLineEndingDifferences: true);
             Assert.Equal(link.Value, Render(link.ToTree()));
         }
         finally
@@ -136,6 +138,6 @@ public sealed class PathInfoTreeTests : IDisposable
         console.Profile.Width = 240;
         console.Profile.Capabilities.Unicode = true;
         console.Write(tree);
-        return output.ToString().ReplaceLineEndings("\n").TrimEnd('\n');
+        return output.ToString().TrimEnd('\r', '\n');
     }
 }
