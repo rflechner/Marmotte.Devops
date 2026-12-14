@@ -18,8 +18,14 @@ jobs:
       contents: read
     uses: ./.github/workflows/test-rider-extension.yml
 
+  visualstudio:
+    if: github.event.created && !github.event.deleted
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-visualstudio-extension.yml
+
   publish:
-    needs: [vscode, rider]
+    needs: [vscode, rider, visualstudio]
     runs-on: ubuntu-latest
     timeout-minutes: 30
     permissions:
@@ -82,6 +88,12 @@ jobs:
           name: marmotte-targets-rider
           path: release-assets
 
+      - name: Download the tested Visual Studio extension
+        uses: actions/download-artifact@v8
+        with:
+          name: marmotte-targets-visualstudio
+          path: release-assets
+
       - name: Download the published packages
         uses: actions/download-artifact@v8
         with:
@@ -113,4 +125,5 @@ jobs:
           gh release create "$tag" "${options[@]}" \
             release-assets/marmotte-devops-vscode-v*.vsix \
             release-assets/marmotte-devops-rider-v*.zip \
+            release-assets/marmotte-devops-visualstudio-v*.vsix \
             release-assets/*.nupkg

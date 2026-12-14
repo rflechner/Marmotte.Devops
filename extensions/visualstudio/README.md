@@ -24,7 +24,7 @@ Roslyn inspects direct top-level calls in the open file, including static import
 
 ## Install and test
 
-Download the **marmotte-targets-visualstudio** artifact from the **Test Visual Studio extension** workflow, extract the ZIP, close Visual Studio and double-click the VSIX. This is a local preview, unsigned and unpublished.
+Download the Visual Studio VSIX from the [installation guide](https://rflechner.github.io/Marmotte.Devops/visualstudio.html) or the [GitHub Releases](https://github.com/rflechner/Marmotte.Devops/releases) assets, close Visual Studio, and double-click the VSIX. It is unsigned and is not published in the Marketplace. If the desired build is only available in CI, download **marmotte-targets-visualstudio** from **Test Visual Studio extension** and extract the ZIP first.
 
 To build from source on Windows x64, install the .NET 10 SDK and run these commands from `extensions/visualstudio`.
 

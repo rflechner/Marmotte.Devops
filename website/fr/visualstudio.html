@@ -10,6 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://rflechner.github.io/Marmotte.Devops/visualstudio.html">
   <link rel="alternate" hreflang="fr" href="https://rflechner.github.io/Marmotte.Devops/fr/visualstudio.html">
   <link rel="stylesheet" href="../styles.css">
+  <script type="module" src="../downloads.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Aller au contenu</a>
@@ -55,7 +56,7 @@
       <p class="eyebrow">Aperçu · Windows x64</p>
       <h1>Marmotte<span class="brand-accent">.Devops</span><br>pour Visual Studio</h1>
       <p>Inspectez le plan des dépendances et lancez les cibles Marmotte dans le terminal intégré. Pour Visual Studio 2022 17.14 ou Visual Studio 2026.</p>
-      <a class="button button-primary" href="https://github.com/rflechner/Marmotte.Devops/actions/workflows/test-visualstudio-extension.yml">Trouver le VSIX de préversion sur GitHub <span aria-hidden="true">↗</span></a>
+      <a class="button button-primary" data-extension="visualstudio" data-stable="Télécharger le VSIX" data-preview="Télécharger le VSIX (préversion)" href="https://github.com/rflechner/Marmotte.Devops/releases">Voir les releases sur GitHub <span aria-hidden="true">↗</span></a>
     </div>
 
     <figure class="ide-figure doc-content">
@@ -68,9 +69,10 @@
     <article class="doc-content ide-steps">
       <h2 id="install"><span>01</span> Installer le VSIX</h2>
       <ol>
-        <li>Connectez-vous à GitHub. Ouvrez une exécution réussie de Test Visual Studio extension qui a publié l’artefact, puis téléchargez <code>marmotte-targets-visualstudio</code>.</li>
-        <li>Décompressez le ZIP, fermez Visual Studio et ouvrez le fichier <code>.vsix</code>.</li>
+        <li>Téléchargez le fichier <code>marmotte-devops-visualstudio-v&lt;version&gt;.vsix</code> avec le bouton ci-dessus ou dans les fichiers de la release GitHub.</li>
+        <li>Fermez Visual Studio, puis ouvrez le fichier <code>.vsix</code>. Le fichier de la release ne nécessite pas de décompression.</li>
       </ol>
+      <p>Si aucune release ne contient encore le VSIX, l’aperçu est disponible dans les <a href="https://github.com/rflechner/Marmotte.Devops/actions/workflows/test-visualstudio-extension.yml">artefacts CI Visual Studio</a> (connexion GitHub et décompression du ZIP nécessaires).</p>
       <p>C’est une préversion non signée, non publiée sur le Marketplace.</p>
 
       <h2 id="plan"><span>02</span> Ouvrir un plan</h2>

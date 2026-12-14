@@ -10,6 +10,7 @@
   <link rel="alternate" hreflang="en" href="https://rflechner.github.io/Marmotte.Devops/visualstudio.html">
   <link rel="alternate" hreflang="fr" href="https://rflechner.github.io/Marmotte.Devops/fr/visualstudio.html">
   <link rel="stylesheet" href="styles.css">
+  <script type="module" src="downloads.js"></script>
 </head>
 <body>
   <a class="skip-link" href="#main">Skip to content</a>
@@ -55,7 +56,7 @@
       <p class="eyebrow">Preview · Windows x64</p>
       <h1>Marmotte<span class="brand-accent">.Devops</span><br>for Visual Studio</h1>
       <p>Inspect the dependency plan and run Marmotte targets in the Visual Studio terminal. For Visual Studio 2022 17.14 or Visual Studio 2026.</p>
-      <a class="button button-primary" href="https://github.com/rflechner/Marmotte.Devops/actions/workflows/test-visualstudio-extension.yml">Find the preview VSIX on GitHub <span aria-hidden="true">↗</span></a>
+      <a class="button button-primary" data-extension="visualstudio" data-stable="Download VSIX" data-preview="Download VSIX (preview)" href="https://github.com/rflechner/Marmotte.Devops/releases">Find the VSIX on GitHub Releases <span aria-hidden="true">↗</span></a>
     </div>
 
     <figure class="ide-figure doc-content">
@@ -68,9 +69,10 @@
     <article class="doc-content ide-steps">
       <h2 id="install"><span>01</span> Install the VSIX</h2>
       <ol>
-        <li>Sign in to GitHub. Open a successful run of Test Visual Studio extension that uploaded the artifact, then download <code>marmotte-targets-visualstudio</code>.</li>
-        <li>Extract the ZIP, close Visual Studio and open the <code>.vsix</code>.</li>
+        <li>Download <code>marmotte-devops-visualstudio-v&lt;version&gt;.vsix</code> with the button above or from the GitHub release assets.</li>
+        <li>Close Visual Studio, then open the <code>.vsix</code>. The release asset does not need extracting.</li>
       </ol>
+      <p>If no release includes the VSIX yet, use the <a href="https://github.com/rflechner/Marmotte.Devops/actions/workflows/test-visualstudio-extension.yml">Visual Studio CI artifacts</a> (sign in to GitHub and extract the ZIP).</p>
       <p>This is an unsigned preview, not a Marketplace release.</p>
 
       <h2 id="plan"><span>02</span> Open a plan</h2>
