@@ -1,6 +1,7 @@
 // Each extension has its own version and may first appear in a different release.
 const filenames = {
   vscode: /^marmotte-(?:devops-vscode-v|targets-)\d[\w.+-]*\.vsix$/,
+  visualstudio: /^marmotte-devops-visualstudio-v\d[\w.+-]*\.vsix$/,
   rider: /^marmotte-(?:devops-rider-v|targets-rider-)\d[\w.+-]*\.zip$/,
 };
 
