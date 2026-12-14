@@ -100,9 +100,9 @@ Existing package versions are skipped with `--skip-duplicate`, so increment the 
 
 The [release workflow](../.github/workflows/publish-nuget.yml) runs on creation of a Git tag. Use a NuGet version with an optional leading `v`. Both `v0.1.1` and `0.1.1` produce package version `0.1.1`. A tag such as `v0.2.0-preview.1` produces a GitHub pre-release and leaves the latest stable release unchanged. Moving or deleting a tag does not publish anything.
 
-1. The [VS Code workflow](../.github/workflows/test-vscode-extension.yml) and [Rider workflow](../.github/workflows/test-rider-extension.yml) run in parallel. They test and package the VSIX with Node.js 24 and the Rider ZIP with JDK 21. Each extension keeps its own version. Bump `extensions/vscode/package.json` or `extensions/rider/build.gradle` when shipping changes to that extension.
-2. After both extensions pass, the .NET job runs the HTTPS integration sample, builds and tests the solution, and publishes the packages to GitHub Packages.
-3. The release job attaches the tested VSIX, the installable Rider ZIP and the same five `.nupkg` files from the build. Only this job has `contents: write`. The workflow uses the built-in GitHub token. Promotion to nuget.org remains a separate operation.
+1. The [VS Code](../.github/workflows/test-vscode-extension.yml), [Rider](../.github/workflows/test-rider-extension.yml) and [Visual Studio](../.github/workflows/test-visualstudio-extension.yml) workflows run in parallel. They test and package the VS Code VSIX with Node.js 24, the Rider ZIP with JDK 21, and the Visual Studio VSIX on Windows with the .NET 10 SDK. Each extension keeps its own version; update its package metadata when shipping changes.
+2. After all three extensions pass, the .NET job runs the HTTPS integration sample, builds and tests the solution, and publishes the packages to GitHub Packages.
+3. The release job attaches both tested VSIX files, the installable Rider ZIP and the same five `.nupkg` files from the build. Only this job has `contents: write`. The workflow uses the built-in GitHub token. Promotion to nuget.org remains a separate operation.
 
 ### Prepare release notes
 

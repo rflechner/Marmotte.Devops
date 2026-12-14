@@ -42,3 +42,18 @@ test('supports older releases and independent upgrades to the new filenames', ()
   assert.equal(latestDownload(versions, 'rider').url, base + 'v1/marmotte-targets-rider-0.1.0.zip');
   assert.equal(latestDownload(versions, 'vscode').url, base + 'v2/' + vsix);
 });
+
+test('selects Visual Studio independently of VS Code and skips releases without its VSIX', () => {
+  const visualStudio = 'marmotte-devops-visualstudio-v0.1.6.vsix';
+  const versions = [
+    release('v3', '2026-03-01', [vsix, zip]),
+    release('v2-beta', '2026-02-01', [visualStudio]),
+    release('v1', '2026-01-01', [vsix]),
+  ];
+  assert.deepEqual(latestDownload(versions, 'visualstudio'), {
+    url: base + 'v2-beta/' + visualStudio, tag: 'v2-beta', prerelease: true,
+  });
+  assert.equal(latestDownload(versions, 'vscode').url, base + 'v3/' + vsix);
+  assert.equal(latestDownload([versions[0]], 'visualstudio'), undefined);
+  assert.equal(latestDownload([versions[1]], 'vscode'), undefined);
+});
