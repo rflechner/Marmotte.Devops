@@ -25,10 +25,10 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -euo pipefail
-          existing=$(gh api repos/rflechner/Marmotte.Devops/git/ref/tags/v0.15.0-beta --jq '.object.sha' 2>/dev/null || true)
-          if [[ -n "$existing" ]]; then
+          if existing=$(gh api repos/rflechner/Marmotte.Devops/git/ref/tags/v0.15.0-beta --jq '.object.sha'); then
             test "$existing" = '41f998b38b092d17ad57853e89f9ab62cb9f01b5'
           else
+            echo 'Creating v0.15.0-beta on the verified main commit.'
             gh api --method POST repos/rflechner/Marmotte.Devops/git/refs \
               -f ref=refs/tags/v0.15.0-beta -f sha=41f998b38b092d17ad57853e89f9ab62cb9f01b5 --jq '.ref'
           fi
