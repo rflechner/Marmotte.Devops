@@ -1,0 +1,159 @@
+name: Publish v0.15.0-beta from main
+
+on:
+  push:
+    branches:
+      - release-run/v0.15.0-beta
+    paths:
+      - '.github/workflows/release-v0.15.0-beta.yml'
+
+permissions: {}
+concurrency:
+  group: publish-v0.15.0-beta
+  cancel-in-progress: false
+
+jobs:
+  tag:
+    if: github.repository == 'rflechner/Marmotte.Devops' && github.ref == 'refs/heads/release-run/v0.15.0-beta' && !github.event.deleted
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - name: Create the exact authorized tag without replacing an existing tag
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          existing=$(gh api repos/rflechner/Marmotte.Devops/git/ref/tags/v0.15.0-beta --jq '.object.sha' 2>/dev/null || true)
+          if [[ -n "$existing" ]]; then
+            test "$existing" = '41f998b38b092d17ad57853e89f9ab62cb9f01b5'
+          else
+            gh api --method POST repos/rflechner/Marmotte.Devops/git/refs \
+              -f ref=refs/tags/v0.15.0-beta -f sha=41f998b38b092d17ad57853e89f9ab62cb9f01b5 --jq '.ref'
+          fi
+
+  vscode:
+    needs: tag
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-vscode-extension.yml
+
+  rider:
+    needs: tag
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-rider-extension.yml
+
+  visualstudio:
+    needs: tag
+    permissions:
+      contents: read
+    uses: ./.github/workflows/test-visualstudio-extension.yml
+
+  publish:
+    needs: [vscode, rider, visualstudio]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Check out tagged commit
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: refs/tags/v0.15.0-beta
+          persist-credentials: false
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v6.1.0
+        with:
+          dotnet-version: '11.0.x'
+
+      - name: Run HTTPS integration sample
+        run: |
+          export SSL_CERT_DIR="$HOME/.aspnet/dev-certs/trust:${SSL_CERT_DIR:-/usr/lib/ssl/certs}"
+          dotnet dev-certs https --trust
+          dotnet run --file samples/AspNetCoreStart/build.cs
+
+      - name: Build, test and publish
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: dotnet run --file build.cs -- --publish --version "0.15.0-beta"
+
+      - name: Save the packages pushed to GitHub Packages
+        uses: actions/upload-artifact@v6
+        with:
+          name: marmotte-nugets
+          path: |
+            artefacts/nugets/*.nupkg
+            !artefacts/nugets/*.symbols.nupkg
+          if-no-files-found: error
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Check out release notes
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: refs/tags/v0.15.0-beta
+          persist-credentials: false
+
+      - name: Download the tested VS Code extension
+        uses: actions/download-artifact@v8
+        with:
+          name: marmotte-targets-vsix
+          path: release-assets
+
+      - name: Download the tested Rider plugin
+        uses: actions/download-artifact@v8
+        with:
+          name: marmotte-targets-rider
+          path: release-assets
+
+      - name: Download the tested Visual Studio extension
+        uses: actions/download-artifact@v8
+        with:
+          name: marmotte-targets-visualstudio
+          path: release-assets
+
+      - name: Download the published packages
+        uses: actions/download-artifact@v8
+        with:
+          name: marmotte-nugets
+          path: release-assets
+
+      - name: Create GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s failglob
+          tag="v0.15.0-beta"
+          version="${tag#v}"
+          notes=".github/release-notes/$version.md"
+          options=(--verify-tag --title "Marmotte.Devops $tag")
+
+          if [[ "${version%%+*}" == *-* ]]; then
+            options+=(--prerelease --latest=false)
+          fi
+
+          if [[ -s "$notes" ]]; then
+            options+=(--notes-file "$notes")
+          else
+            options+=(--generate-notes)
+          fi
+
+          test "$(gh api repos/rflechner/Marmotte.Devops/git/ref/tags/v0.15.0-beta --jq '.object.sha')" = '41f998b38b092d17ad57853e89f9ab62cb9f01b5'
+          gh release create "$tag" "${options[@]}" \
+            release-assets/marmotte-devops-vscode-v*.vsix \
+            release-assets/marmotte-devops-rider-v*.zip \
+            release-assets/marmotte-devops-visualstudio-v*.vsix \
+            release-assets/*.nupkg
