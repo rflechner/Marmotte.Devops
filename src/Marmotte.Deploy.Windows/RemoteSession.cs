@@ -19,6 +19,12 @@ public sealed class RemoteSession : IDisposable
     /// Connects to the standard Windows PowerShell endpoint using integrated authentication.
     /// </summary>
     public static RemoteSession Connect(string computerName = "localhost", bool useSsl = false, int? port = null)
+        => ConnectCore(computerName, useSsl, port, null);
+
+    public static RemoteSession Connect(string computerName, PSCredential credential, bool useSsl = true, int? port = null)
+        => ConnectCore(computerName, useSsl, port, credential ?? throw new ArgumentNullException(nameof(credential)));
+
+    private static RemoteSession ConnectCore(string computerName, bool useSsl, int? port, PSCredential? credential)
     {
         if (!OperatingSystem.IsWindows())
             throw new PlatformNotSupportedException("WSMan remoting requires Windows for this helper.");
@@ -37,6 +43,8 @@ public sealed class RemoteSession : IDisposable
             OpenTimeout = 30_000,
             OperationTimeout = 60_000
         };
+
+        if (credential is not null) connection.Credential = credential;
 
         var runspace = RunspaceFactory.CreateRunspace(connection);
         try
@@ -62,9 +70,18 @@ public sealed class RemoteSession : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(commandName);
 
+        return Execute(commandName, parameters, false);
+    }
+
+    internal IReadOnlyList<PSObject> Script(string script, Dictionary<string, object?> parameters)
+        => Execute(script, parameters, true);
+
+    private IReadOnlyList<PSObject> Execute(string commandName, IReadOnlyDictionary<string, object?>? parameters, bool script)
+    {
         using var powerShell = PowerShell.Create();
         powerShell.Runspace = _runspace;
-        powerShell.AddCommand(commandName);
+        if (script) powerShell.AddScript(commandName, useLocalScope: true);
+        else powerShell.AddCommand(commandName);
 
         if (parameters is not null)
         {
@@ -76,7 +93,7 @@ public sealed class RemoteSession : IDisposable
 
         if (powerShell.HadErrors)
             throw new InvalidOperationException(
-                $"Remote command '{commandName}' failed: {string.Join(Environment.NewLine, powerShell.Streams.Error)}");
+                $"Remote operation failed: {string.Join(Environment.NewLine, powerShell.Streams.Error)}");
 
         return output.ToArray();
     }

@@ -7,6 +7,7 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.PowerShell.SDK" />
+        <InternalsVisibleTo Include="WinRmPlanTests" />
     </ItemGroup>
 
 </Project>
