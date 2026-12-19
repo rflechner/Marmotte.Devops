@@ -1,3 +1,4 @@
+using Marmotte.Deploy.Unix;
 using Xunit;
 
 namespace Marmotte.Devops.Deploy.Tests;

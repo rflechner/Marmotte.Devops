@@ -36,6 +36,7 @@ PathInfo[] publishedProjects = [
     root / "src" / "Marmotte.Devops" / "Marmotte.Devops.csproj",
     root / "src" / "Marmotte.Devops.Build" / "Marmotte.Devops.Build.csproj",
     root / "src" / "Marmotte.Devops.Deploy" / "Marmotte.Devops.Deploy.csproj",
+    root / "src" / "Marmotte.Deploy.Unix" / "Marmotte.Deploy.Unix.csproj",
     root / "src" / "Marmotte.Devops.Mcp" / "Marmotte.Devops.Mcp.csproj",
 ];
 

@@ -7,7 +7,8 @@
 
     <ItemGroup>
         <PackageReference Include="Microsoft.PowerShell.SDK" />
-        <InternalsVisibleTo Include="WinRmPlanTests" />
+        <ProjectReference Include="..\Marmotte.Devops.Deploy\Marmotte.Devops.Deploy.csproj" />
+        <InternalsVisibleTo Include="Marmotte.Devops.Deploy.Tests" />
     </ItemGroup>
 
 </Project>

@@ -168,8 +168,8 @@ dotnet run --file src/Marmotte.Devops.Mcp/generate-knowledge.cs -- --output arte
 The JSON contains:
 
 - `schemaVersion`: the index format version, currently `2`.
-- `projects`: the four published libraries (`Marmotte.Devops`,
-  `Marmotte.Devops.Build`, `Marmotte.Devops.Deploy`, and `Marmotte.Devops.Ai`), their informational
+- `projects`: the published libraries (`Marmotte.Devops`,
+  `Marmotte.Devops.Build`, `Marmotte.Devops.Deploy`, `Marmotte.Deploy.Unix`, and `Marmotte.Devops.Ai`), their informational
   versions, and their project paths. Informational versions can include a Git
   commit suffix.
 - `entries`: API reference entries, Markdown guides, and C# examples, sorted by
@@ -178,7 +178,7 @@ The JSON contains:
 - `warnings`: documentation inheritance references that could not be resolved.
 - `implementations`: explicit method and constructor declarations with bodies,
   source locations, and links to calls whose implementations are also indexed.
-  This includes private and internal helpers in the three libraries.
+  This includes private and internal helpers in the indexed libraries.
 
 API entries contain a lookup name, a signature, the namespace and owning project,
 declaring and base type IDs, related parameter/return type IDs, interfaces where
@@ -200,7 +200,7 @@ are retained in XML and reported as warnings.
 
 Guides come from the root README, the Markdown files directly under `docs/`, and
 sample READMEs. Examples come from `samples/**/*.cs`, `build.cs`, `deploy-ssh.cs`,
-and `deploy-winrm.cs`. Build outputs under `bin/` and `obj/` are excluded. Guides
+`deploy-winrm.cs`, and `deploy-service.cs`. Build outputs under `bin/` and `obj/` are excluded. Guides
 and samples retain their complete content, including experimental-feature notes.
 
 Generation fails on project loading or compilation errors and leaves an existing

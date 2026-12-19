@@ -3,8 +3,11 @@
 #:property AssemblyName=WinRmPlanTests
 #:property PublishAot=false
 #:project ../src/Marmotte.Deploy.Windows/Marmotte.Deploy.Windows.csproj
+#:project ../src/Marmotte.Deploy.Unix/Marmotte.Deploy.Unix.csproj
 
+using Marmotte.Deploy.Unix;
 using Marmotte.Deploy.Windows;
+using Marmotte.Devops.Deploy;
 
 var package = new ServicePackage("Worker", @"C:\Apps\Worker", "Worker.exe", "missing.zip");
 var plan = Deploy.ShowPlan(() =>
@@ -24,7 +27,7 @@ Remote<int> Step(int number, bool failUndo = false) =>
         });
 
 // The synthetic steps ignore the session. No network or credentials are involved.
-T Run<T>(Remote<T> program) => Deploy.Execute(program, new Deployment(null, null));
+T Run<T>(Remote<T> program) => Deploy.Run(() => new SshSession(new(null, "unused.invalid")), () => program);
 var program = from x in Step(1) from y in Step(x + 1) select x + y;
 Check(calls.Count == 0);
 Check(Run(program) == 3 && calls.SequenceEqual([1, 2]));

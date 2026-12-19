@@ -1,6 +1,9 @@
-﻿using System.Text;
+using System.Text;
+using System.Text.Json;
+using Marmotte.Devops;
+using Marmotte.Devops.Deploy;
 
-namespace Marmotte.Devops.Deploy;
+namespace Marmotte.Deploy.Unix;
 
 /// <summary>
 /// Represents an SSH-based remote session used to test connectivity and execute commands on a remote host.
@@ -19,17 +22,8 @@ public class SshSession(SshOptions options) : IRemoteSession
     /// <returns>A task that represents the asynchronous operation. The task result contains the output returned by the remote hostname command.</returns>
     public async Task<string> TestConnection(CancellationToken cancellationToken = default)
     {
-        StringBuilder output = new();
-
-        Shell.ExecuteInteractiveAction OnOutput(string line)
-        {
-            output.AppendLine(line);
-            return new Shell.DoNothingOnExecuteInteractiveOutput();
-        }
-
-        await Shell.ExecuteInteractive("ssh", [..options.ToSshCommandArgs(), "hostname"], OnOutput, workingDirectory: null, cancellationToken);
-        
-        return output.ToString();
+        var result = await ExecuteRemoteCommand("hostname", cancellationToken);
+        return ReadOutput(result).Trim();
     }
 
     /// <summary>
@@ -40,8 +34,50 @@ public class SshSession(SshOptions options) : IRemoteSession
     /// <returns>A task that represents the asynchronous operation. The task result contains the outcome of the remote command execution.</returns>
     public Task<Shell.ShellExecuteResult> ExecuteRemoteCommand(string command, CancellationToken cancellationToken = default)
     {
-        return Shell.Execute("ssh", [..options.ToSshCommandArgs(), command], workingDirectory: null, cancellationToken);
+        ArgumentException.ThrowIfNullOrWhiteSpace(command);
+        return Shell.Execute("ssh", [.. options.ToSshCommandArgs(), command], workingDirectory: null, cancellationToken);
     }
+
+    // Only the fixed bootstrap appears on the command line. Send the script and its parameters
+    // through stdin as a single ASCII line, including when a setting contains quotes or newlines.
+    private const string PowerShellBootstrap = """
+        $ErrorActionPreference = 'Stop'
+        $ProgressPreference = 'SilentlyContinue'
+        $bytes = [Convert]::FromBase64String([Console]::ReadLine())
+        $request = ConvertFrom-Json -InputObject ([Text.Encoding]::UTF8.GetString($bytes))
+        $bound = @{}
+        if ($request.parameters) {
+            foreach ($p in $request.parameters.PSObject.Properties) { $bound[$p.Name] = $p.Value }
+        }
+        & ([scriptblock]::Create($request.script)) @bound
+        """;
+
+    /// <inheritdoc/>
+    public async Task<string> InvokePowerShell(string script, IReadOnlyDictionary<string, string>? parameters = null,
+        CancellationToken cancellationToken = default)
+    {
+        var (arguments, input) = PowerShellCommand(script, parameters);
+        var result = await Shell.ExecuteWithInputAsync("ssh",
+            [.. options.ToSshCommandArgs(), .. arguments], input, cancellationToken);
+        return ReadOutput(result).TrimEnd('\r', '\n');
+    }
+
+    internal static (string[] Arguments, string Input) PowerShellCommand(string script,
+        IReadOnlyDictionary<string, string>? parameters)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(script);
+        var encoded = Convert.ToBase64String(Encoding.Unicode.GetBytes(PowerShellBootstrap));
+        var input = Convert.ToBase64String(JsonSerializer.SerializeToUtf8Bytes(new { script, parameters }));
+        return (["powershell.exe", "-NoProfile", "-NonInteractive", "-OutputFormat", "Text", "-EncodedCommand", encoded], input);
+    }
+
+    private static string ReadOutput(Shell.ShellExecuteResult result) => result switch
+    {
+        Shell.ShellExecuteSuccess success => success.StandardOutput,
+        Shell.ShellExecuteFailure failure => throw new InvalidOperationException(
+            $"Remote command failed ({failure.ExitCode}): {failure.ErrorOutput.Trim()}"),
+        Shell.ShellExecuteNotStarted error => throw new InvalidOperationException(error.Reason)
+    };
 
     /// <inheritdoc/>
     /// <remarks>
@@ -57,11 +93,12 @@ public class SshSession(SshOptions options) : IRemoteSession
     /// </remarks>
     public async Task<Shell.ShellExecuteResult> Upload(PathInfo source, string remoteDirectory, CancellationToken cancellationToken = default)
     {
+        cancellationToken.ThrowIfCancellationRequested();
         var plan = ScpUploadPlan.Create(source, remoteDirectory);
         if (plan.Batches.Count == 0)
             return new Shell.ShellExecuteNotStarted("scp", $"No file matches {source}.");
 
-        var created = await CreateRemoteDirectories(plan.RemoteDirectories, cancellationToken);
+        var created = await CreateRemoteDirectoriesAsync(plan.RemoteDirectories, cancellationToken);
         if (created is not Shell.ShellExecuteSuccess)
             return created;
 
@@ -71,7 +108,7 @@ public class SshSession(SshOptions options) : IRemoteSession
         {
             var result = await Shell.Execute(
                 "scp",
-                [.. options.ToScpCommandArgs(), .. batch.LocalFiles, options.ToScpTarget(batch.RemoteDirectory + "/")],
+                [.. options.ToScpCommandArgs(), .. batch.LocalFiles, options.ToScpTarget(batch.RemoteDirectory.TrimEnd('/') + "/")],
                 plan.LocalDirectory,
                 cancellationToken);
 
@@ -89,7 +126,7 @@ public class SshSession(SshOptions options) : IRemoteSession
     /// Creates the remote directories with an <c>sftp</c> batch of <c>-mkdir</c> commands: the leading <c>-</c>
     /// ignores the error of a directory that already exists.
     /// </summary>
-    private async Task<Shell.ShellExecuteResult> CreateRemoteDirectories(IReadOnlyList<string> directories, CancellationToken cancellationToken)
+    private async Task<Shell.ShellExecuteResult> CreateRemoteDirectoriesAsync(IReadOnlyList<string> directories, CancellationToken cancellationToken)
     {
         if (directories.Count == 0)
             return new Shell.ShellExecuteSuccess(0, "", "");
@@ -114,4 +151,6 @@ public class SshSession(SshOptions options) : IRemoteSession
         }
     }
 
+    /// <summary>Each OpenSSH process is disposed at the end of its operation.</summary>
+    public void Dispose() { }
 }

@@ -47,7 +47,7 @@ dotnet run --file samples/LlmTestFailure/build.cs
 | `GenerateDocumentation` | `Restore` | Extracts the API documentation, guides, examples, and method bodies into `artefacts/mcp/knowledge.json`, using the build's version. |
 | `Build` | `Clean`, `GenerateDocumentation` | Builds the solution in Release and embeds the generated knowledge index in the MCP server. |
 | `Test` | `Build` | Runs the tests. |
-| `Pack` | `Test` | Packs `Marmotte.Devops`, `Marmotte.Devops.Build`, `Marmotte.Devops.Deploy`, `Marmotte.Devops.Ai`, and the `Marmotte.Devops.Mcp` .NET tool into `artefacts/nugets`, and fails when no package was produced. |
+| `Pack` | `Test` | Packs `Marmotte.Devops`, `Marmotte.Devops.Build`, `Marmotte.Devops.Deploy`, `Marmotte.Deploy.Unix`, `Marmotte.Devops.Ai`, and the `Marmotte.Devops.Mcp` .NET tool into `artefacts/nugets`, and fails when no package was produced. |
 | `Publish` (default) | `Pack` | Pushes the packages to GitHub Packages. Runs only with `--publish`; skipped otherwise. |
 | `PromoteNugets` | | Copies already published packages from GitHub Packages to nuget.org, without rebuilding them. |
 

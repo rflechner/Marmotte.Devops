@@ -13,6 +13,8 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Marmotte.Devops.Build.Tests" />
+        <InternalsVisibleTo Include="Marmotte.Devops.Deploy.Tests" />
+        <InternalsVisibleTo Include="Marmotte.Deploy.Unix" />
     </ItemGroup>
 
     <ItemGroup>

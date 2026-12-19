@@ -1,26 +1,30 @@
 using System.Management.Automation;
 using System.Management.Automation.Runspaces;
 using System.Runtime.Versioning;
+using Marmotte.Devops;
+using Marmotte.Devops.Deploy;
+using PathInfo = Marmotte.Devops.PathInfo;
 
 namespace Marmotte.Deploy.Windows;
 
 /// <summary>
-/// A synchronous, reusable PowerShell Remoting session over WSMan.
-/// Uses the current Windows identity; does not change WinRM configuration.
+/// A reusable PowerShell Remoting session over WSMan.
+/// Uses the current Windows identity or explicit credentials without changing WinRM configuration.
 /// </summary>
-[SupportedOSPlatform("windows")]
-public sealed class RemoteSession : IDisposable
+public sealed class RemoteSession : IRemoteSession
 {
     private readonly Runspace _runspace;
 
-    private RemoteSession(Runspace runspace) => _runspace = runspace;
+    internal RemoteSession(Runspace runspace) => _runspace = runspace;
 
     /// <summary>
     /// Connects to the standard Windows PowerShell endpoint using integrated authentication.
     /// </summary>
+    [SupportedOSPlatform("windows")]
     public static RemoteSession Connect(string computerName = "localhost", bool useSsl = false, int? port = null)
         => ConnectCore(computerName, useSsl, port, null);
 
+    [SupportedOSPlatform("windows")]
     public static RemoteSession Connect(string computerName, PSCredential credential, bool useSsl = true, int? port = null)
         => ConnectCore(computerName, useSsl, port, credential ?? throw new ArgumentNullException(nameof(credential)));
 
@@ -70,32 +74,136 @@ public sealed class RemoteSession : IDisposable
     {
         ArgumentException.ThrowIfNullOrWhiteSpace(commandName);
 
-        return Execute(commandName, parameters, false);
-    }
-
-    internal IReadOnlyList<PSObject> Script(string script, Dictionary<string, object?> parameters)
-        => Execute(script, parameters, true);
-
-    private IReadOnlyList<PSObject> Execute(string commandName, IReadOnlyDictionary<string, object?>? parameters, bool script)
-    {
         using var powerShell = PowerShell.Create();
         powerShell.Runspace = _runspace;
-        if (script) powerShell.AddScript(commandName, useLocalScope: true);
-        else powerShell.AddCommand(commandName);
-
-        if (parameters is not null)
-        {
-            foreach (var (name, value) in parameters)
-                powerShell.AddParameter(name, value);
-        }
-
+        BindParameters(powerShell.AddCommand(commandName), parameters);
         var output = powerShell.Invoke();
+        CheckErrors(powerShell);
+        return output.ToArray();
+    }
 
+    /// <inheritdoc/>
+    public async Task<string> TestConnection(CancellationToken cancellationToken = default) =>
+        (await InvokePowerShell("[Environment]::MachineName", cancellationToken: cancellationToken)).Trim();
+
+    /// <inheritdoc/>
+    public async Task<Shell.ShellExecuteResult> ExecuteRemoteCommand(string command, CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(command);
+        try
+        {
+            // Reset the native exit status because the runspace is reused by successive steps.
+            var output = await ScriptAsync("""
+                param($command)
+                $ErrorActionPreference = 'Stop'
+                $global:LASTEXITCODE = 0
+                & ([scriptblock]::Create($command))
+                $global:LASTEXITCODE
+                """, new() { ["command"] = command }, cancellationToken);
+            if (output.Count == 0 || output[^1].BaseObject is not int exitCode)
+                return new Shell.ShellExecuteFailure(1, string.Join(Environment.NewLine, output),
+                    "The command ended the PowerShell pipeline before returning its exit status.");
+            var text = string.Join(Environment.NewLine, output.SkipLast(1));
+            return exitCode == 0
+                ? new Shell.ShellExecuteSuccess(0, text, "")
+                : new Shell.ShellExecuteFailure(exitCode, text, "");
+        }
+        catch (Exception error) when (error is RuntimeException or InvalidOperationException)
+        {
+            return new Shell.ShellExecuteFailure(1, "", error.Message);
+        }
+    }
+
+    /// <inheritdoc/>
+    public async Task<string> InvokePowerShell(string script, IReadOnlyDictionary<string, string>? parameters = null,
+        CancellationToken cancellationToken = default)
+    {
+        ArgumentException.ThrowIfNullOrWhiteSpace(script);
+        var output = await ScriptAsync(script, parameters?.ToDictionary(p => p.Key, p => (object?)p.Value), cancellationToken);
+        return string.Join(Environment.NewLine, output);
+    }
+
+    /// <inheritdoc/>
+    public async Task<Shell.ShellExecuteResult> Upload(PathInfo source, string remoteDirectory,
+        CancellationToken cancellationToken = default)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var plan = UploadPlan.Create(source, remoteDirectory);
+        if (plan.RelativeFiles.Count == 0)
+            return new Shell.ShellExecuteNotStarted("WinRM", $"No file matches {source}.");
+
+        var buffer = new byte[48 * 1024];
+        try
+        {
+            foreach (var file in plan.RelativeFiles)
+            {
+                using var stream = File.OpenRead(plan.LocalDirectory / file);
+                var path = UploadPlan.JoinRemote(plan.RemoteDirectory, file);
+                var first = true;
+                do
+                {
+                    var count = await stream.ReadAsync(buffer, cancellationToken);
+                    if (count == 0 && !first) break;
+
+                    await ScriptAsync("""
+                        param($path, $chunk, $first)
+                        $ErrorActionPreference = 'Stop'
+                        if (![IO.Path]::IsPathRooted($path)) { $path = [IO.Path]::Combine($HOME, $path) }
+                        if ($first) {
+                            [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
+                            $mode = [IO.FileMode]::Create
+                        } else { $mode = [IO.FileMode]::Append }
+                        $bytes = [Convert]::FromBase64String($chunk)
+                        $s = [IO.File]::Open($path, $mode)
+                        try { $s.Write($bytes, 0, $bytes.Length) } finally { $s.Dispose() }
+                        """, new()
+                    {
+                        ["path"] = path, ["chunk"] = Convert.ToBase64String(buffer, 0, count), ["first"] = first
+                    }, cancellationToken);
+                    first = false;
+                } while (stream.Position < stream.Length);
+            }
+            return new Shell.ShellExecuteSuccess(0, "", "");
+        }
+        catch (Exception error) when (error is RuntimeException or InvalidOperationException or IOException or UnauthorizedAccessException)
+        {
+            return new Shell.ShellExecuteFailure(1, "", error.Message);
+        }
+    }
+
+    private async Task<IReadOnlyList<PSObject>> ScriptAsync(string script, Dictionary<string, object?>? parameters,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        using var powerShell = PowerShell.Create();
+        powerShell.Runspace = _runspace;
+        BindParameters(powerShell.AddScript(script, useLocalScope: true), parameters);
+        var invocation = powerShell.InvokeAsync();
+        using var registration = cancellationToken.Register(powerShell.Stop);
+        try
+        {
+            var output = await invocation;
+            CheckErrors(powerShell);
+            return output.ToArray();
+        }
+        catch (PipelineStoppedException) when (cancellationToken.IsCancellationRequested)
+        {
+            throw new OperationCanceledException(cancellationToken);
+        }
+    }
+
+    private static void BindParameters(PowerShell powerShell, IReadOnlyDictionary<string, object?>? parameters)
+    {
+        if (parameters is null) return;
+        foreach (var (name, value) in parameters)
+            powerShell.AddParameter(name, value);
+    }
+
+    private static void CheckErrors(PowerShell powerShell)
+    {
         if (powerShell.HadErrors)
             throw new InvalidOperationException(
                 $"Remote operation failed: {string.Join(Environment.NewLine, powerShell.Streams.Error)}");
-
-        return output.ToArray();
     }
 
     public void Dispose() => _runspace.Dispose();

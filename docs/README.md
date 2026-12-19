@@ -37,11 +37,12 @@ CI runs the same script as your machine. The YAML only installs the SDK and runs
 
 ## Deploy
 
-`Marmotte.Devops.Deploy` handles remote execution and delivery to target machines. The current examples validate connectivity and file transfers; they do not yet implement a complete deployment or rollback workflow.
+`Marmotte.Devops.Deploy` defines `IRemoteSession` and the deployment workflow. Choose OpenSSH from `Marmotte.Deploy.Unix` or WinRM from `Marmotte.Deploy.Windows` when you connect. Both can target Windows.
 
 | Guide | What you will find |
 | --- | --- |
 | [SSH deployment](ssh-deploy.md) | OpenSSH setup on Windows, Linux and macOS targets, and the `deploy-ssh.cs` smoke test. |
+| [Windows service deployment](winrm-service.md) | Preview and run the same steps over SSH or WinRM, with rollback on failure. |
 | [Windows remoting](windows-remoting-poc.md) | ⚠️ **Not ready, not fully tested.** The PowerShell Remoting / WinRM proof of concept and `deploy-winrm.cs`, only tried on a local loopback session. |
 
 ## Samples

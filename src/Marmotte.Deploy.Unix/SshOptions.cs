@@ -1,4 +1,4 @@
-﻿namespace Marmotte.Devops.Deploy;
+namespace Marmotte.Deploy.Unix;
 
 /// <summary>
 /// Represents SSH connection settings used to build command-line arguments for SSH and SCP operations.
@@ -47,24 +47,24 @@ public record SshOptions(string? Username, string Host, int Port = 22, string? I
     /// <summary>
     /// Builds the command-line arguments used to start an SSH connection with the configured host, port, and optional identity file.
     /// </summary>
-    /// <return>
+    /// <returns>
     /// An array of SSH command arguments including non-interactive connection options, the configured port, optional identity-file options, and the target host.
-    /// </return>
+    /// </returns>
     public string[] ToSshCommandArgs()
     {
         string[] options = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=15"];
         if (Identity is not null)
             options = [.. options, "-i", Path.GetFullPath(Identity), "-o", "IdentitiesOnly=yes"];
-        
+
         return [.. options, "-p", Port.ToString(), Destination];
     }
 
     /// <summary>
     /// Creates the command-line arguments used when invoking SCP with non-interactive connection settings, an optional identity file, and the configured port.
     /// </summary>
-    /// <return>
+    /// <returns>
     /// An array of SCP command arguments containing connection options, optional identity-file options, and the port option formatted for SCP.
-    /// </return>
+    /// </returns>
     /// <remarks><c>sftp</c> takes the same options, so they are also used to create remote directories.</remarks>
     public string[] ToScpCommandArgs()
     {
@@ -75,5 +75,4 @@ public record SshOptions(string? Username, string Host, int Port = 22, string? I
 
         return [.. options, "-P", Port.ToString()];
     }
-    
 }

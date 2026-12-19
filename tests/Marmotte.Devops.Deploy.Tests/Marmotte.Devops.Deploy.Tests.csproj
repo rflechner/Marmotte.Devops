@@ -18,6 +18,8 @@
 
     <ItemGroup>
         <ProjectReference Include="..\..\src\Marmotte.Devops.Deploy\Marmotte.Devops.Deploy.csproj" />
+        <ProjectReference Include="..\..\src\Marmotte.Deploy.Unix\Marmotte.Deploy.Unix.csproj" />
+        <ProjectReference Include="..\..\src\Marmotte.Deploy.Windows\Marmotte.Deploy.Windows.csproj" />
     </ItemGroup>
 
     <ItemGroup>

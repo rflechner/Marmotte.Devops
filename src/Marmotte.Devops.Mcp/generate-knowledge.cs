@@ -72,7 +72,7 @@ static void PrintUsage() => Console.WriteLine("""
 internal static class KnowledgeGenerator
 {
     private static readonly string[] ProjectNames =
-        ["Marmotte.Devops", "Marmotte.Devops.Build", "Marmotte.Devops.Deploy", "Marmotte.Devops.Ai"];
+        ["Marmotte.Devops", "Marmotte.Devops.Build", "Marmotte.Devops.Deploy", "Marmotte.Deploy.Unix", "Marmotte.Devops.Ai"];
 
     private static readonly SymbolDisplayFormat SignatureFormat = new(
         typeQualificationStyle: SymbolDisplayTypeQualificationStyle.NameAndContainingTypesAndNamespaces,
@@ -287,7 +287,7 @@ internal static class KnowledgeGenerator
             .Concat(Directory.EnumerateFiles(Path.Combine(repository, "samples"), "README.md", SearchOption.AllDirectories))
             .Append(Path.Combine(repository, "README.md"));
         var examples = Directory.EnumerateFiles(Path.Combine(repository, "samples"), "*.cs", SearchOption.AllDirectories)
-            .Concat(new[] { "build.cs", "deploy-ssh.cs", "deploy-winrm.cs" }.Select(path => Path.Combine(repository, path)));
+            .Concat(new[] { "build.cs", "deploy-ssh.cs", "deploy-winrm.cs", "deploy-service.cs" }.Select(path => Path.Combine(repository, path)));
 
         foreach (var path in guides.Concat(examples).Order(StringComparer.Ordinal))
         {

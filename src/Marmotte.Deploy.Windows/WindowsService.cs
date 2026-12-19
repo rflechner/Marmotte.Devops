@@ -1,7 +1,9 @@
 using System.Management.Automation;
-using System.Runtime.Versioning;
 using System.Security.Cryptography;
+using System.Text.Json;
 using System.Text.RegularExpressions;
+using Marmotte.Devops;
+using Marmotte.Devops.Deploy;
 
 namespace Marmotte.Deploy.Windows;
 
@@ -19,7 +21,7 @@ public static class WindowsService
             directory.Split('\\').Any(part => part.EndsWith('.') || part.EndsWith(' ')))
             throw new ArgumentException("Use a service name, a simple .exe filename and a dedicated absolute Windows directory.");
 
-        return new(context =>
+        return new(async context =>
         {
             if (context.Plan is { } plan)
             {
@@ -35,90 +37,84 @@ public static class WindowsService
                 return name;
             }
 
-            if (!OperatingSystem.IsWindows()) throw new PlatformNotSupportedException();
-            Apply(context, package, account, settings());
+            context.CancellationToken.ThrowIfCancellationRequested();
+            await ApplyAsync(context, package, account, settings());
             return name;
         });
     }
 
-    [SupportedOSPlatform("windows")]
-    private static void Apply(Deployment context, ServicePackage package, Func<PSCredential> account,
+    private static async Task ApplyAsync(Deployment context, ServicePackage package, Func<PSCredential> account,
         IReadOnlyDictionary<string, string> settings)
     {
         var (name, directory, executable, archive) = package;
         var session = context.Session!;
         var prefix = directory + "-" + Guid.NewGuid().ToString("N");
-        var zip = prefix + ".zip";
+        var uploadDirectory = prefix + ".upload";
+        var zip = uploadDirectory + "\\" + Path.GetFileName(archive);
         var stage = prefix + ".stage";
         var old = prefix + ".old";
         var backup = prefix + ".rollback.zip";
         var binary = directory + "\\" + executable;
 
-        void Invoke(string body, object? value = null) =>
-            session.Script("""
-                param($name, $dir, $stage, $old, $backup, $binary, $value)
+        Task<string> InvokeAsync(string body, string value = "", string password = "", CancellationToken token = default) =>
+            session.InvokePowerShell("""
+                param($name, $dir, $stage, $old, $backup, $binary, $zip, $value, $password)
                 $ErrorActionPreference = 'Stop'
                 Add-Type -AssemblyName System.IO.Compression.FileSystem
-                """ + "\n" + body, new()
+                """ + "\n" + body, new Dictionary<string, string>
             {
                 ["name"] = name, ["dir"] = directory, ["stage"] = stage, ["old"] = old,
-                ["backup"] = backup, ["binary"] = binary, ["value"] = value
-            });
+                ["backup"] = backup, ["binary"] = binary, ["zip"] = zip, ["value"] = value, ["password"] = password
+            }, token);
 
+        var token = context.CancellationToken;
         using (var stream = File.OpenRead(archive))
         {
-            Invoke("[IO.File]::Open($value, 'CreateNew').Dispose()", zip);
+            var hash = Convert.ToHexString(await SHA256.HashDataAsync(stream, token));
             try
             {
-                using var hash = IncrementalHash.CreateHash(HashAlgorithmName.SHA256);
-                var buffer = new byte[48 * 1024];
-                int count;
-                while ((count = stream.Read(buffer)) > 0)
-                {
-                    hash.AppendData(buffer, 0, count);
-                    session.Script("""
-                        param($path, $chunk)
-                        $ErrorActionPreference = 'Stop'
-                        $bytes = [Convert]::FromBase64String($chunk)
-                        $s = [IO.File]::Open($path, 'Append')
-                        try { $s.Write($bytes, 0, $bytes.Length) } finally { $s.Dispose() }
-                        """, new() { ["path"] = zip, ["chunk"] = Convert.ToBase64String(buffer, 0, count) });
-                }
-                var actual = session.Invoke("Get-FileHash", new Dictionary<string, object?>
-                    { ["LiteralPath"] = zip, ["Algorithm"] = "SHA256" }).Single().Properties["Hash"].Value.ToString();
-                if (!string.Equals(actual, Convert.ToHexString(hash.GetHashAndReset()), StringComparison.OrdinalIgnoreCase))
+                var upload = await session.Upload(archive, uploadDirectory, token);
+                upload.ThrowIfNotFailed();
+                var actual = await InvokeAsync("(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash", token: token);
+                if (!string.Equals(actual, hash, StringComparison.OrdinalIgnoreCase))
                     throw new IOException("Upload checksum mismatch.");
 
-                context.Rollback.Push(() => Invoke("if ([IO.Directory]::Exists($stage)) { [IO.Directory]::Delete($stage, $true) }"));
-                Invoke("""
-                    [IO.Compression.ZipFile]::ExtractToDirectory($value, $stage)
+                context.Rollback.Push(() => InvokeAsync("if ([IO.Directory]::Exists($stage)) { [IO.Directory]::Delete($stage, $true) }"));
+                await InvokeAsync("""
+                    [IO.Compression.ZipFile]::ExtractToDirectory($zip, $stage)
                     $exe = Join-Path $stage ([IO.Path]::GetFileName($binary))
                     if (![IO.File]::Exists($exe)) { throw 'Missing service executable' }
-                    """, zip);
+                    """, token: token);
                 if (settings.Count > 0)
-                    Invoke("""
+                    await InvokeAsync("""
                         $path = Join-Path $stage 'appsettings.json'
                         $json = ConvertFrom-Json -InputObject ([IO.File]::ReadAllText($path))
-                        foreach ($key in $value.Keys) {
+                        $settings = ConvertFrom-Json -InputObject $value
+                        foreach ($setting in $settings.PSObject.Properties) {
                             $node = $json
-                            $parts = $key.Split(':')
-                            foreach ($part in $parts) {
+                            foreach ($part in $setting.Name.Split(':')) {
                                 $property = $node.PSObject.Properties[$part]
                                 if (!$property) { throw 'Missing appsettings key' }
                                 $node = $property.Value
                             }
                             if ($node -isnot [string]) { throw 'Expected a string setting' }
-                            $property.Value = $value[$key]
+                            $property.Value = $setting.Value
                         }
                         [IO.File]::WriteAllText($path, (ConvertTo-Json -InputObject $json -Depth 100))
-                        """, new System.Collections.Hashtable(settings.ToDictionary()));
+                        """, JsonSerializer.Serialize(settings), token: token);
             }
-            finally { Invoke("[IO.File]::Delete($value)", zip); }
+            finally
+            {
+                await InvokeAsync("""
+                    if ([IO.Directory]::Exists($value)) {
+                        [IO.File]::Delete($zip)
+                        [IO.Directory]::Delete($value)
+                    }
+                    """, uploadDirectory);
+            }
         }
 
-        var state = session.Script("""
-            param($name, $binary, $dir)
-            $ErrorActionPreference = 'Stop'
+        var state = await InvokeAsync("""
             $service = Get-CimInstance Win32_Service -Filter "Name='$name'"
             if (!$service) {
                 if (Test-Path -LiteralPath $dir) { throw 'Refusing to replace an unmanaged directory' }
@@ -132,7 +128,12 @@ public static class WindowsService
                 throw 'Refusing a linked service directory'
             }
             $service.State
-            """, new() { ["name"] = name, ["binary"] = binary, ["dir"] = directory }).Single().ToString();
+            """, token: token);
+        if (state is not ("Missing" or "Running" or "Stopped"))
+            throw new InvalidOperationException("Unexpected service state.");
+
+        // Finish each filesystem/service change before registering or running its compensation.
+        token.ThrowIfCancellationRequested();
 
         const string stop = """
             $svc = Get-Service -Name $name
@@ -147,34 +148,39 @@ public static class WindowsService
 
         if (state == "Running")
         {
-            context.Rollback.Push(() => Invoke("if ((Get-Service $name).Status -ne 'Running') {\n" + start + "\n}"));
-            Invoke(stop);
+            context.Rollback.Push(() => InvokeAsync("if ((Get-Service $name).Status -ne 'Running') {\n" + start + "\n}"));
+            await InvokeAsync(stop);
         }
         if (state != "Missing")
         {
-            Invoke("""
+            await InvokeAsync("""
                 [IO.Compression.ZipFile]::CreateFromDirectory($dir, $backup)
                 [IO.Directory]::Move($dir, $old)
                 """);
-            context.Rollback.Push(() => Invoke("[IO.Directory]::Move($old, $dir)"));
-            context.Cleanup.Push(() => Invoke("[IO.Directory]::Delete($old, $true)"));
+            context.Rollback.Push(() => InvokeAsync("[IO.Directory]::Move($old, $dir)"));
+            context.Cleanup.Push(() => InvokeAsync("[IO.Directory]::Delete($old, $true)"));
         }
 
-        Invoke("[IO.Directory]::Move($stage, $dir)");
-        context.Rollback.Push(() => Invoke("[IO.Directory]::Move($dir, $stage)"));
+        await InvokeAsync("[IO.Directory]::Move($stage, $dir)");
+        context.Rollback.Push(() => InvokeAsync("[IO.Directory]::Move($dir, $stage)"));
         if (state == "Missing")
         {
-            Invoke("New-Service -Name $name -BinaryPathName ('\"' + $binary + '\"') -Credential $value -StartupType Automatic", account());
-            context.Rollback.Push(() => Invoke("""
+            var credential = account();
+            await InvokeAsync("""
+                $secret = ConvertTo-SecureString -String $password -AsPlainText -Force
+                $account = [PSCredential]::new($value, $secret)
+                New-Service -Name $name -BinaryPathName ('"' + $binary + '"') -Credential $account -StartupType Automatic
+                """, credential.UserName, credential.GetNetworkCredential().Password);
+            context.Rollback.Push(() => InvokeAsync("""
                 & "$env:SystemRoot\System32\sc.exe" delete $name
                 if ($LASTEXITCODE) { throw 'Cannot remove service' }
                 """));
-            Invoke("""
+            await InvokeAsync("""
                 & "$env:SystemRoot\System32\sc.exe" failure $name reset= 86400 actions= restart/5000/restart/30000/restart/60000
                 if ($LASTEXITCODE) { throw 'Cannot configure service recovery' }
                 """);
         }
-        context.Rollback.Push(() => Invoke("if ((Get-Service $name).Status -ne 'Stopped') {\n" + stop + "\n}"));
-        Invoke(start);
+        context.Rollback.Push(() => InvokeAsync("if ((Get-Service $name).Status -ne 'Stopped') {\n" + stop + "\n}"));
+        await InvokeAsync(start);
     }
 }

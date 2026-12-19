@@ -1,3 +1,4 @@
+using Marmotte.Deploy.Unix;
 using Xunit;
 
 namespace Marmotte.Devops.Deploy.Tests;
@@ -96,6 +97,15 @@ public sealed class ScpUploadPlanTests : IDisposable
         var plan = ScpUploadPlan.Create(_root / "a.dll", remoteDirectory);
 
         Assert.Equal(expected, Assert.Single(plan.Batches).RemoteDirectory);
+    }
+
+    [Fact]
+    public void Windows_drive_is_not_a_directory_to_create()
+    {
+        var plan = ScpUploadPlan.Create(_root / "a.dll", @"D:\Apps\Worker");
+        Assert.Equal(["D:/Apps", "D:/Apps/Worker"], plan.RemoteDirectories);
+        Assert.Equal("D:/Apps/Worker", Assert.Single(plan.Batches).RemoteDirectory);
+        Assert.Empty(ScpUploadPlan.Create(_root / "a.dll", @"D:\").RemoteDirectories);
     }
 
     [Fact]

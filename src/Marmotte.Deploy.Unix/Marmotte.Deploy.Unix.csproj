@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <Description>OpenSSH deployment sessions for Unix and Windows hosts.</Description>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Marmotte.Devops.Deploy\Marmotte.Devops.Deploy.csproj" />
+        <InternalsVisibleTo Include="Marmotte.Devops.Deploy.Tests" />
+    </ItemGroup>
+
+</Project>

@@ -134,6 +134,11 @@ public static class Shell
         CancellationToken cancellationToken)
         => ExecuteCoreAsync(command, arguments, workingDirectory, cancellationToken, false, null, onOutput, onError);
 
+    // Keep input (including deployment secrets) out of process arguments and console output.
+    internal static Task<ShellExecuteResult> ExecuteWithInputAsync(
+        string command, IReadOnlyCollection<string> arguments, string input, CancellationToken cancellationToken) =>
+        ExecuteCoreAsync(command, arguments, null, cancellationToken, false, null, input: input);
+
     private static async Task<ShellExecuteResult> ExecuteCoreAsync(
         string command,
         IReadOnlyCollection<string> arguments,
@@ -142,15 +147,16 @@ public static class Shell
         bool forwardOutput,
         Action<string>? onOutputLine,
         Action<string>? onOutput = null,
-        Action<string>? onError = null)
+        Action<string>? onError = null,
+        string? input = null)
     {
         cancellationToken.ThrowIfCancellationRequested();
 
         if (workingDirectory is not null && !workingDirectory.IsDirectory)
             return new ShellExecuteNotStarted(command, $"Working directory not found: {workingDirectory}");
 
-        using var process = CreateProcess(command, arguments, workingDirectory, redirectStandardInput: false,
-            logArguments: onOutputLine is null);
+        using var process = CreateProcess(command, arguments, workingDirectory, redirectStandardInput: input is not null,
+            logArguments: onOutputLine is null && input is null);
 
         try
         {
@@ -175,6 +181,8 @@ public static class Shell
             var exit = process.WaitForExitAsync(cancellationToken);
             // Notice reader failures even when a long-running process has not exited.
             var pending = new List<Task> { exit, standardOutputRead, errorOutputRead };
+            if (input is not null)
+                pending.Add(WriteInputAsync(process.StandardInput, input, cancellationToken));
             while (pending.Count > 0)
             {
                 var completed = await Task.WhenAny(pending);
@@ -193,6 +201,12 @@ public static class Shell
             Stop(process);
             throw;
         }
+    }
+
+    private static async Task WriteInputAsync(StreamWriter writer, string input, CancellationToken cancellationToken)
+    {
+        await writer.WriteLineAsync(input.AsMemory(), cancellationToken);
+        writer.Close();
     }
 
     /// <summary>

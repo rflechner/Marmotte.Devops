@@ -1,16 +1,13 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <PropertyGroup>
-        <ImplicitUsings>enable</ImplicitUsings>
-        <Nullable>enable</Nullable>
+        <Description>Shared remote session and deployment workflow APIs.</Description>
     </PropertyGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\Marmotte.Devops\Marmotte.Devops.csproj" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <InternalsVisibleTo Include="Marmotte.Devops.Deploy.Tests" />
+        <ProjectReference Include="..\Marmotte.Devops\Marmotte.Devops.csproj" />
+        <InternalsVisibleTo Include="Marmotte.Deploy.Unix" />
+        <InternalsVisibleTo Include="Marmotte.Deploy.Windows" />
     </ItemGroup>
 
 </Project>

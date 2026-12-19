@@ -11,9 +11,10 @@ besides an SSH server, no extra NuGet package, and one script for every OS:
 [`deploy-ssh.cs`](../deploy-ssh.cs).
 
 This script belongs to the Deploy side of [Marmotte.Devops](../README.md#build-and-deploy).
-It uses the `Ssh` API of `Marmotte.Devops.Deploy`, built on the process helpers of
-`Marmotte.Devops`; it is independent of the build and package workflow and does not use
-`Marmotte.Deploy.Windows`.
+The `Ssh`, `SshOptions` and `SshSession` types live in `Marmotte.Deploy.Unix`.
+The same OpenSSH client works with Windows targets. `Ssh.Open` returns the
+`IRemoteSession` defined in `Marmotte.Devops.Deploy`, so a deployment can also
+use WinRM. See the [Windows service example](winrm-service.md).
 
 **Legend:** 🪟 Windows · 🐧 Linux · 🍎 macOS · 💻 the machine that deploys (client) · 🖥️ the target (server)
 
@@ -261,47 +262,23 @@ ssh my-server hostname
 
 ## 7️⃣ Run the smoke test
 
-> 🚧 **Being reworked.** `deploy-ssh.cs` is moving to the `Ssh` API of
-> `Marmotte.Devops.Deploy`, and does not match this step yet: it takes the target
-> with `--hostname <[user@]host>`, does not pass `--port` and `--identity` to ssh yet,
-> and tests the connection, then uploads a temporary folder, instead of the round
-> trip below.
-
-From the repository root:
+Run the smoke test from the repository root with an SSH alias or a user and host.
 
 ```bash
-dotnet run --file deploy-ssh.cs -- my-server
-```
-
-or without a config alias:
-
-```bash
-dotnet run --file deploy-ssh.cs -- deploy-user@my-server --identity ~/.ssh/marmotte-deploy
+dotnet run --file deploy-ssh.cs -- --hostname my-server
+dotnet run --file deploy-ssh.cs -- --hostname deploy-user@my-server --identity ~/.ssh/marmotte-deploy
 ```
 
 | Argument | Meaning |
 |----------|---------|
-| `<[user@]host>` | 🎯 the target, or an alias from `~/.ssh/config` |
-| `--port <port>`, `-p` | 🔌 SSH port, when it is not 22 |
-| `--identity <path>`, `-i` | 🔑 private key to use; ssh then offers only that key (`IdentitiesOnly=yes`) |
+| `--hostname <[user@]host>` | The target or an alias from `~/.ssh/config` |
+| `--port <port>`, `-p` | SSH port, default 22 |
+| `--identity <path>`, `-i` | Private key to offer with `IdentitiesOnly=yes` |
 
-✅ Expected output (values depend on the machine):
-
-```text
-running ssh -o BatchMode=yes -o ConnectTimeout=15 my-server hostname
-MY-SERVER
-running scp -o BatchMode=yes -o ConnectTimeout=15 upload.txt my-server:marmotte-deploy-<unique-id>.txt
-running scp -o BatchMode=yes -o ConnectTimeout=15 my-server:marmotte-deploy-<unique-id>.txt download.txt
-Remote file: ~/marmotte-deploy-<unique-id>.txt
-Remote write/read verification succeeded.
-```
-
-The script:
-
-1. 🏷️ prints the target's host name with `ssh`;
-2. 📤 uploads a uniquely named text file to the target user's home directory with `scp`;
-3. 📥 downloads it again and checks that the content is identical;
-4. 📌 leaves the file on the target for manual inspection, and exits nonzero on failure.
+The script prints the remote host name, creates a temporary folder locally and
+uploads its contents to `~/marmotte-tests` using SFTP and SCP. It leaves
+`upload-<unique-id>.txt` on the target for inspection and removes the local
+temporary folder. A failed transfer exits with a nonzero status.
 
 ## 🩺 Troubleshooting
 

@@ -1,12 +1,12 @@
 ﻿namespace Marmotte.Devops.Deploy;
 
 /// <summary>
-/// Represents an established remote session that can validate connectivity to a remote host.
+/// A deployment connection over SSH or Windows PowerShell Remoting.
 /// </summary>
 /// <remarks>
 /// Implementations define the transport and authentication mechanism used to communicate with the remote endpoint.
 /// </remarks>
-public interface IRemoteSession
+public interface IRemoteSession : IDisposable
 {
     /// <summary>
     /// Tests the connection to the remote host.
@@ -17,6 +17,16 @@ public interface IRemoteSession
     /// </returns>
     /// <exception cref="OperationCanceledException">Thrown when the operation is canceled.</exception>
     Task<string> TestConnection(CancellationToken cancellationToken = default);
+
+    /// <summary>Runs a command in the target's default shell and captures its output and status.</summary>
+    Task<Shell.ShellExecuteResult> ExecuteRemoteCommand(string command, CancellationToken cancellationToken = default);
+
+    /// <summary>
+    /// Runs a PowerShell script on a Windows target, binding input strings as parameters.
+    /// Returns the output as text and throws on failure. Parameters are never part of the command line.
+    /// </summary>
+    Task<string> InvokePowerShell(string script, IReadOnlyDictionary<string, string>? parameters = null,
+        CancellationToken cancellationToken = default);
 
     /// <summary>
     /// Uploads the files targeted by <paramref name="source"/> to <paramref name="remoteDirectory"/>, creating the
@@ -39,7 +49,7 @@ public interface IRemoteSession
     /// </param>
     /// <param name="remoteDirectory">
     /// The remote directory, with <c>/</c> separators: relative to the home directory of the remote user, such as
-    /// <c>apps/api</c> or <c>~/apps/api</c>, or absolute, such as <c>/opt/api</c>.
+    /// <c>apps/api</c> or <c>~/apps/api</c>, or absolute, such as <c>/opt/api</c> or <c>C:\Apps\Api</c>.
     /// </param>
     /// <param name="cancellationToken">A token that stops the upload and kills the running transfer.</param>
     /// <returns>

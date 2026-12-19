@@ -1,4 +1,6 @@
-﻿namespace Marmotte.Devops.Deploy;
+using Marmotte.Devops.Deploy;
+
+namespace Marmotte.Deploy.Unix;
 
 /// <summary>
 /// Provides factory methods for opening SSH remote sessions.
