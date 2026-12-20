@@ -8,14 +8,16 @@ using PathInfo = Marmotte.Devops.PathInfo;
 namespace Marmotte.Deploy.Windows;
 
 /// <summary>
-/// A reusable PowerShell Remoting session over WSMan.
-/// Uses the current Windows identity or explicit credentials without changing WinRM configuration.
+/// A reusable local PowerShell session or a remote session over WSMan.
 /// </summary>
 public sealed class RemoteSession : IRemoteSession
 {
     private readonly Runspace _runspace;
 
-    internal RemoteSession(Runspace runspace) => _runspace = runspace;
+    private RemoteSession(Runspace runspace) => _runspace = runspace;
+
+    /// <summary>Runs PowerShell in the current process without opening a WinRM connection.</summary>
+    public static RemoteSession Local() => Open(RunspaceFactory.CreateRunspace());
 
     /// <summary>
     /// Connects to the standard Windows PowerShell endpoint using integrated authentication.
@@ -50,7 +52,11 @@ public sealed class RemoteSession : IRemoteSession
 
         if (credential is not null) connection.Credential = credential;
 
-        var runspace = RunspaceFactory.CreateRunspace(connection);
+        return Open(RunspaceFactory.CreateRunspace(connection));
+    }
+
+    private static RemoteSession Open(Runspace runspace)
+    {
         try
         {
             runspace.Open();

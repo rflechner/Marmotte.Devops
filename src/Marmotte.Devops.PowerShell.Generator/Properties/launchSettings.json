@@ -12,6 +12,10 @@
       "commandName": "Project",
       "commandLineArgs": "--shell pwsh --module Microsoft.PowerShell.Management --command Get-Content --command Test-Path --output ../../artefacts/marmotte-ps/generated"
     },
+    "Windows Services - PowershellDeployment": {
+      "commandName": "Project",
+      "commandLineArgs": "--shell pwsh --module Microsoft.PowerShell.Management --command Get-Service,New-Service,Set-Service,Start-Service,Stop-Service,Restart-Service,Suspend-Service,Resume-Service,Remove-Service --class WindowsServices --output ../../samples/PowershellDeployment/devops"
+    },
     "IIS - Offline sample": {
       "commandName": "Project",
       "commandLineArgs": "--input Properties/WebAdministration.sample.json --class Iis --output ../../artefacts/marmotte-ps/offline"

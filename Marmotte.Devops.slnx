@@ -49,6 +49,10 @@
     <File Path="samples/LlmTestFailure/build.cs" />
     <Project Path="samples/LlmTestFailure/Failing.Tests/Failing.Tests.csproj" />
   </Folder>
+  <Folder Name="/samples/PowershellDeployment/">
+    <File Path="samples/PowershellDeployment/deploy.cs" />
+    <Project Path="samples/PowershellDeployment/PowershellDeploymentSample/PowershellDeploymentSample.csproj" />
+  </Folder>
   <Folder Name="/Solution Items/">
     <File Path="build.cs" />
     <File Path="build-website.cs" />

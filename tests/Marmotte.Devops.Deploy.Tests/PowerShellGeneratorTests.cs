@@ -1,4 +1,3 @@
-using System.Management.Automation.Runspaces;
 using System.Security.Cryptography;
 using Marmotte.Deploy.Windows;
 using Xunit;
@@ -121,7 +120,7 @@ public sealed class PowerShellGeneratorTests
         Remote<string> Steps() => command.AsStep();
         Assert.Equal(@"1. Microsoft.PowerShell.Utility\Write-Output", Deploy.ShowPlan(Steps));
 
-        var result = await Deploy.Run(() => Task.FromResult<IRemoteSession>(LocalSession()), Steps,
+        var result = await Deploy.Run(() => Task.FromResult<IRemoteSession>(RemoteSession.Local()), Steps,
             TestContext.Current.CancellationToken);
         Assert.Equal(literal + Environment.NewLine + "second", result);
     }
@@ -129,7 +128,7 @@ public sealed class PowerShellGeneratorTests
     [Fact]
     public async Task Commands_select_properties_and_forward_cancellation_and_errors()
     {
-        using var session = LocalSession();
+        using var session = RemoteSession.Local();
         var token = TestContext.Current.CancellationToken;
         var path = Path.GetTempFileName();
         try
@@ -148,10 +147,4 @@ public sealed class PowerShellGeneratorTests
         finally { File.Delete(path); }
     }
 
-    private static RemoteSession LocalSession()
-    {
-        var runspace = RunspaceFactory.CreateRunspace();
-        runspace.Open();
-        return new RemoteSession(runspace);
-    }
 }

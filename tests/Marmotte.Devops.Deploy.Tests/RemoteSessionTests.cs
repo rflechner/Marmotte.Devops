@@ -1,5 +1,4 @@
 using System.IO.Compression;
-using System.Management.Automation.Runspaces;
 using System.Text;
 using Marmotte.Deploy.Unix;
 using Marmotte.Deploy.Windows;
@@ -9,14 +8,6 @@ namespace Marmotte.Devops.Deploy.Tests;
 
 public sealed class RemoteSessionTests
 {
-    // Use a local PowerShell runspace to exercise the WinRM implementation without a listener.
-    private static RemoteSession LocalSession()
-    {
-        var runspace = RunspaceFactory.CreateRunspace();
-        runspace.Open();
-        return new RemoteSession(runspace);
-    }
-
     [Fact]
     public async Task Same_program_accepts_both_sessions_and_awaits_rollback()
     {
@@ -44,7 +35,7 @@ public sealed class RemoteSessionTests
 
         Assert.Contains("2. Fail", Deploy.ShowPlan(Steps));
         Assert.Empty(calls);
-        foreach (IRemoteSession session in new IRemoteSession[] { new SshSession(new(null, "unused.invalid")), LocalSession() })
+        foreach (IRemoteSession session in new IRemoteSession[] { new SshSession(new(null, "unused.invalid")), RemoteSession.Local() })
         {
             await Assert.ThrowsAsync<IOException>(() => Deploy.Run(() => Task.FromResult(session), Steps, token));
             Assert.Equal([session, session, session], calls);
@@ -55,7 +46,7 @@ public sealed class RemoteSessionTests
     [Fact]
     public async Task PowerShell_session_handles_commands_errors_and_cancellation()
     {
-        using IRemoteSession session = LocalSession();
+        using IRemoteSession session = RemoteSession.Local();
         var token = TestContext.Current.CancellationToken;
         Assert.Equal(Environment.MachineName, await session.TestConnection(token));
         var error = await session.ExecuteRemoteCommand("throw 'test failure'", token);
@@ -74,7 +65,7 @@ public sealed class RemoteSessionTests
     [Fact]
     public async Task PowerShell_upload_preserves_tree_binary_chunks_and_empty_files_and_truncates_on_replace()
     {
-        using IRemoteSession session = LocalSession();
+        using IRemoteSession session = RemoteSession.Local();
         var token = TestContext.Current.CancellationToken;
         PathInfo root = Directory.CreateTempSubdirectory("marmotte-remote-").FullName;
         try
@@ -118,7 +109,7 @@ public sealed class RemoteSessionTests
                 () => new Dictionary<string, string>());
 
             var error = await Assert.ThrowsAnyAsync<Exception>(() => Deploy.Run(
-                () => Task.FromResult<IRemoteSession>(LocalSession()), Steps, TestContext.Current.CancellationToken));
+                () => Task.FromResult<IRemoteSession>(RemoteSession.Local()), Steps, TestContext.Current.CancellationToken));
 
             Assert.Contains("Missing service executable", error.Message);
             Assert.Equal(archive, Assert.Single(Directory.GetFileSystemEntries(root.FullName)));
@@ -134,7 +125,7 @@ public sealed class RemoteSessionTests
         const string value = "l'été \"$(throw 'unexpected')\"\n\\end";
         var parameters = new Dictionary<string, string> { ["value"] = value };
         var expected = Convert.ToBase64String(Encoding.UTF8.GetBytes(value));
-        using IRemoteSession session = LocalSession();
+        using IRemoteSession session = RemoteSession.Local();
         Assert.Equal(expected, await session.InvokePowerShell(script, parameters, token));
 
         // Run the exact command SSH would start on the Windows target, with no SSH server.
