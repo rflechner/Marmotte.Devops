@@ -1,0 +1,13 @@
+{
+  "Module": "WebAdministration",
+  "Commands": [
+    {
+      "Name": "Get-Website",
+      "Parameters": [{ "Name": "Name", "Type": "String" }]
+    },
+    {
+      "Name": "Restart-WebAppPool",
+      "Parameters": [{ "Name": "Name", "Type": "String" }]
+    }
+  ]
+}

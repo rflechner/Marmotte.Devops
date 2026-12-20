@@ -38,6 +38,7 @@ PathInfo[] publishedProjects = [
     root / "src" / "Marmotte.Devops.Deploy" / "Marmotte.Devops.Deploy.csproj",
     root / "src" / "Marmotte.Deploy.Unix" / "Marmotte.Deploy.Unix.csproj",
     root / "src" / "Marmotte.Devops.Mcp" / "Marmotte.Devops.Mcp.csproj",
+    root / "src" / "Marmotte.Devops.PowerShell.Generator" / "Marmotte.Devops.PowerShell.Generator.csproj",
 ];
 
 var packagesDirectory = root / "artefacts" / "nugets";

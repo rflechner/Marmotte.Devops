@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <OutputType>Exe</OutputType>
+        <RunWorkingDirectory>$(MSBuildProjectDirectory)</RunWorkingDirectory>
+        <PackAsTool>true</PackAsTool>
+        <ToolCommandName>marmotte-ps</ToolCommandName>
+        <!-- Export-Commands.ps1 runs only when the tool is invoked. It is not a NuGet install script. -->
+        <NoWarn>$(NoWarn);NU5111</NoWarn>
+        <Description>Generate typed C# wrappers for selected PowerShell commands in Marmotte deployments.</Description>
+        <PackageReadmeFile>README.md</PackageReadmeFile>
+        <RepositoryUrl>https://github.com/rflechner/Marmotte.Devops</RepositoryUrl>
+        <RepositoryType>git</RepositoryType>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Spectre.Console.Cli" />
+        <None Update="Export-Commands.ps1" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+        <None Include="../../docs/powershell.md" Pack="true" PackagePath="README.md" />
+        <InternalsVisibleTo Include="Marmotte.Devops.Deploy.Tests" />
+    </ItemGroup>
+
+</Project>

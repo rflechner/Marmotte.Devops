@@ -12,6 +12,7 @@
     <File Path="docs/github-actions.md" />
     <File Path="docs/images/README.md" />
     <File Path="docs/paths-and-globs.md" />
+    <File Path="docs/powershell.md" />
     <File Path="docs/running-commands.md" />
     <File Path="docs/samples.md" />
     <File Path="docs/sample-aspnetcore-integration-tests.md" />
@@ -71,6 +72,7 @@
     <Project Path="src/Marmotte.Devops.Build/Marmotte.Devops.Build.csproj" />
     <Project Path="src/Marmotte.Devops.Deploy/Marmotte.Devops.Deploy.csproj" />
     <Project Path="src/Marmotte.Devops.Mcp/Marmotte.Devops.Mcp.csproj" />
+    <Project Path="src/Marmotte.Devops.PowerShell.Generator/Marmotte.Devops.PowerShell.Generator.csproj" />
     <Project Path="src/Marmotte.Devops/Marmotte.Devops.csproj" />
   </Folder>
   <Folder Name="/tests/">

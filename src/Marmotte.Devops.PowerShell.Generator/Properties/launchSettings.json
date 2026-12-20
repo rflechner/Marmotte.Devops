@@ -1,0 +1,32 @@
+{
+  "profiles": {
+    "Utility - Generate and export": {
+      "commandName": "Project",
+      "commandLineArgs": "--module Microsoft.PowerShell.Utility --command Get-FileHash,Get-Date --output ../../artefacts/marmotte-ps/generated --save-metadata ../../artefacts/marmotte-ps/utility.json"
+    },
+    "Utility - Check after export": {
+      "commandName": "Project",
+      "commandLineArgs": "--input ../../artefacts/marmotte-ps/utility.json --output ../../artefacts/marmotte-ps/generated --check"
+    },
+    "Management - PowerShell 7": {
+      "commandName": "Project",
+      "commandLineArgs": "--shell pwsh --module Microsoft.PowerShell.Management --command Get-Content --command Test-Path --output ../../artefacts/marmotte-ps/generated"
+    },
+    "IIS - Offline sample": {
+      "commandName": "Project",
+      "commandLineArgs": "--input Properties/WebAdministration.sample.json --class Iis --output ../../artefacts/marmotte-ps/offline"
+    },
+    "IIS - WebAdministration": {
+      "commandName": "Project",
+      "commandLineArgs": "--module WebAdministration --command Get-Website,Restart-WebAppPool --class Iis --output ../../artefacts/marmotte-ps/generated"
+    },
+    "IIS - IISAdministration": {
+      "commandName": "Project",
+      "commandLineArgs": "--module IISAdministration --command Get-IISSite,Get-IISAppPool --output ../../artefacts/marmotte-ps/generated"
+    },
+    "Help": {
+      "commandName": "Project",
+      "commandLineArgs": "--help"
+    }
+  }
+}
