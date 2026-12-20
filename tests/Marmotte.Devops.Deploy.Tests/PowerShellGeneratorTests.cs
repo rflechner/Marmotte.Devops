@@ -7,6 +7,31 @@ namespace Marmotte.Devops.Deploy.Tests;
 
 public sealed class PowerShellGeneratorTests
 {
+    private sealed record FileRow(string Name, long Length);
+
+    [Fact]
+    public async Task Query_reads_typed_rows_and_applies_CSharp_filters_and_projections()
+    {
+        using var session = RemoteSession.Local();
+        var token = TestContext.Current.CancellationToken;
+        var directory = Directory.CreateTempSubdirectory("query-");
+        try
+        {
+            var files = new PowerShellCommand<FileRow>(@"Microsoft.PowerShell.Management\Get-ChildItem",
+                new() { ["LiteralPath"] = directory.FullName });
+            var query = from file in files where file.Length > 0 select file.Name;
+            Assert.Empty(await session.Run(query, token));
+            File.WriteAllText(Path.Combine(directory.FullName, "one.txt"), "a");
+            Assert.Equal(["one.txt"], await session.Run(query, token));
+            File.WriteAllText(Path.Combine(directory.FullName, "empty.txt"), "");
+            Assert.Equal(["one.txt"], await session.Run(query, token));
+            var all = from file in files select file;
+            Assert.Equal(2, (await session.Run(all, token)).Count);
+            Assert.Contains("one.txt", await files.Invoke(session, token));
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
     private const string Module = """
         {
           "Module": "Example.Tools",

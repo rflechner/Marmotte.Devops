@@ -16,9 +16,14 @@ if (!OperatingSystem.IsWindows())
 
 using var session = RemoteSession.Local();
 
-PowerShellCommand getService = Ps.WindowsServices.GetService();
-AnsiConsole.WriteLine(await getService.Invoke(session));
+var workers = await session.Run(
+    from service in Ps.WindowsServices.GetService()
+    where service.Name == "MarmotteWorker"
+    select service);
 
+if (workers.Count == 0) AnsiConsole.WriteLine("MarmotteWorker is not installed.");
+foreach (var worker in workers)
+    AnsiConsole.WriteLine($"{worker.Name} is {worker.Status}");
 
 // await Ps.WindowsServices.StartService(["MarmotteWorker"]).Invoke(session);
 // await Ps.WindowsServices.RestartService(["MarmotteWorker"]).Invoke(session);

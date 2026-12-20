@@ -11,8 +11,10 @@ public static partial class Ps
     /// <summary>Commands from <c>Microsoft.PowerShell.Management</c>.</summary>
     public static class WindowsServices
     {
+        public sealed record ServiceInfo(string Name, string DisplayName, string Status, string StartType);
+
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Get-Service</c>.</summary>
-        public static PowerShellCommand GetService(
+        public static PowerShellCommand<ServiceInfo> GetService(
             string[]? name = null,
             bool? dependentServices = null,
             bool? requiredServices = null,
@@ -28,7 +30,7 @@ public static partial class Ps
             });
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Get-Service</c>.</summary>
-        public static PowerShellCommand GetServiceByDisplayName(
+        public static PowerShellCommand<ServiceInfo> GetServiceByDisplayName(
             string[] displayName,
             bool? dependentServices = null,
             bool? requiredServices = null,

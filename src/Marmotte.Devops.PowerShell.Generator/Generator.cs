@@ -60,6 +60,17 @@ internal static class Generator
             .AppendLine($"    public static class {className}")
             .AppendLine("    {");
 
+        // ServiceController exposes Name as a PowerShell alias. Keep live handles and nested services on the target.
+        bool IsServiceQuery(Command command) =>
+            module.Module.Equals("Microsoft.PowerShell.Management", StringComparison.OrdinalIgnoreCase) &&
+            command.Name.Equals("Get-Service", StringComparison.OrdinalIgnoreCase);
+        if (commands.Any(IsServiceQuery))
+        {
+            if (!members.Add("ServiceInfo")) throw new InvalidDataException("ServiceInfo is reserved for Get-Service.");
+            code.AppendLine("        public sealed record ServiceInfo(string Name, string DisplayName, string Status, string StartType);")
+                .AppendLine();
+        }
+
         foreach (var command in commands.OrderBy(c => c.Name, StringComparer.Ordinal).ThenBy(c => c.Variant, StringComparer.Ordinal))
         {
             if (!Regex.IsMatch(command.Name, @"\A[A-Za-z][A-Za-z0-9]*-[A-Za-z][A-Za-z0-9]*\z"))
@@ -102,8 +113,9 @@ internal static class Generator
             }
 
             var qualified = $@"{module.Module}\{command.Name}";
+            var returnType = IsServiceQuery(command) ? "PowerShellCommand<ServiceInfo>" : "PowerShellCommand";
             code.AppendLine($"        /// <summary>Builds a call to <c>{qualified}</c>.</summary>")
-                .Append($"        public static PowerShellCommand {method}(");
+                .Append($"        public static {returnType} {method}(");
             if (declarations.Count > 0) code.AppendLine().Append("            ").AppendJoin(",\n            ", declarations);
             code.AppendLine(")")
                 .AppendLine($"            => new(@\"{qualified}\", new()")

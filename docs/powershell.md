@@ -75,6 +75,24 @@ the result is converted to text. `AsStep` defers execution and shows only the
 command name in a plan. Its optional preview value defaults to an empty string.
 The target needs the selected module and a PowerShell-capable session.
 
+## Query results with LINQ
+
+Generate `Get-Service` from `Microsoft.PowerShell.Management` with `--class WindowsServices`.
+The generated command exposes `Name`, `DisplayName`, `Status` and `StartType`.
+
+```csharp
+var matches = await session.Run(
+    from service in Ps.WindowsServices.GetService()
+    where service.Name == "MarmotteWorker"
+    select new { service.DisplayName, service.Status });
+```
+
+`Run` executes the command once and returns a list. PowerShell sends the selected
+row type's properties as JSON. C# evaluates the filters and projections locally.
+Use command parameters to limit the results on the target. For other commands,
+call `.AsQuery<MyRow>()` with a flat record whose property names and types match
+the PowerShell output. Enum values arrive as strings. Use `.Invoke(session)` for text.
+
 ## Regenerate without installing modules in CI
 
 Save metadata on a machine that has the module. Then use that file on any
