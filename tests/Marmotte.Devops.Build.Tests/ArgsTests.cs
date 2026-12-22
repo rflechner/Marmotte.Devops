@@ -38,6 +38,38 @@ public class ArgsTests
     }
 
     [Fact]
+    public void Slash_paths_remain_values_by_default()
+    {
+        var options = Args.ParseCommandLineArgs(["--output", "/tmp", "/uninstall"]);
+
+        Assert.Equal("/tmp", options.GetString("--output"));
+        Assert.False(options.GetBool("/uninstall"));
+    }
+
+    [Theory]
+    [InlineData("--uninstall")]
+    [InlineData("-u")]
+    [InlineData("/uninstall")]
+    public void Slash_options_can_be_enabled_alongside_long_and_short_aliases(string flag)
+    {
+        var options = Args.ParseCommandLineArgs(["--verbose", flag], allowSlashOptions: true);
+
+        Assert.True(options.GetBool("--verbose"));
+        Assert.True(options.GetBool("--uninstall", "-u", "/uninstall"));
+        Assert.True(options.ContainsKey(flag));
+    }
+
+    [Fact]
+    public void Slash_options_follow_the_same_value_rules_as_short_options()
+    {
+        var options = Args.ParseCommandLineArgs(["/output=/tmp", "/offset", "-5", "/verbose=false"], allowSlashOptions: true);
+
+        Assert.Equal("/tmp", options.GetString("/output"));
+        Assert.Equal(-5, options.GetInt("/offset"));
+        Assert.False(options.GetBool("/verbose"));
+    }
+
+    [Fact]
     public void Negative_numbers_and_a_lone_dash_are_values()
     {
         var options = Args.ParseCommandLineArgs(["--offset", "-5", "--ratio", "-0.25", "--start", "-.5", "--input", "-"]);

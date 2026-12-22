@@ -40,6 +40,19 @@ with a default value as needed.
 - When an option is given several times, the last value wins.
 - Positional arguments, which are neither an option name nor its value, are ignored.
 
+## Windows-style options
+
+Scripts can opt in to a slash followed by a letter as an option prefix.
+Pass the prefixed names to the same typed getters.
+
+```csharp
+var options = Args.ParseCommandLineArgs(args, allowSlashOptions: true);
+var uninstall = options.GetBool("--uninstall", "-u", "/uninstall");
+```
+
+By default, `--output /tmp` uses `/tmp` as a path. With slash options enabled,
+write `--output=/tmp` to keep the path as a value.
+
 ## Typed getters
 
 Every getter takes the option name, then its aliases, such as `"--port", "-p"`; the first of them given on the command line is used. Each type has two getters:

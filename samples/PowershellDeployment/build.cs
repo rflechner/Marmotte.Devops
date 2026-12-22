@@ -14,6 +14,8 @@ using Marmotte.Devops;
 using Marmotte.Devops.DotnetCli;
 using static Marmotte.Devops.Build.Targets;
 
+Banner.Show();
+
 var sampleDir = Runtime.GetScriptDirectory();
 PathInfo solutionDir = Path.GetFullPath(sampleDir / ".." / "..");
 

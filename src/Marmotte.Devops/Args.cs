@@ -28,7 +28,7 @@
 /// See <see cref="CommandLineOptions"/> for the typed getters, the aliases and the errors.
 /// </para>
 /// <para>
-/// Option names keep their <c>--</c> or <c>-</c> prefix and are compared case-sensitively, so <c>-p</c> and
+/// Option names keep their prefix and are compared case-sensitively, so <c>-p</c> and
 /// <c>-P</c> are different options. A short option is a single name: <c>-abc</c> is the option <c>-abc</c>, not
 /// <c>-a -b -c</c>. When an option is given several times, the last value wins. Arguments that are neither an option
 /// name nor its value, such as the positional <c>user@host</c> of <c>deploy-ssh.cs user@host --port 2222</c>, are
@@ -59,6 +59,18 @@ public static class Args
     /// flag.
     /// </returns>
     public static CommandLineOptions ParseCommandLineArgs(string[] args)
+        => ParseCommandLineArgs(args, allowSlashOptions: false);
+
+    /// <summary>
+    /// Parses command-line arguments and optionally recognizes Windows-style options such as <c>/uninstall</c>.
+    /// </summary>
+    /// <param name="args">The command-line arguments passed to the script.</param>
+    /// <param name="allowSlashOptions">
+    /// When enabled, a slash followed by a letter introduces an option. To pass an absolute path
+    /// such as <c>/tmp</c> as a value in this mode, use <c>--output=/tmp</c>.
+    /// </param>
+    /// <returns>Options keyed by their original names, including the prefix.</returns>
+    public static CommandLineOptions ParseCommandLineArgs(string[] args, bool allowSlashOptions)
     {
         ArgumentNullException.ThrowIfNull(args);
 
@@ -67,7 +79,7 @@ public static class Args
         for (var i = 0; i < args.Length; i++)
         {
             // Positional arguments are skipped. Values never reach this check: they are consumed with their name.
-            if (!IsOptionName(args[i]))
+            if (!IsOptionName(args[i], allowSlashOptions))
                 continue;
 
             // --name=value or -n=value: the value is everything after the first '=', and the next argument is not consumed.
@@ -78,7 +90,7 @@ public static class Args
                 continue;
             }
 
-            var hasValue = i + 1 < args.Length && !IsOptionName(args[i + 1]);
+            var hasValue = i + 1 < args.Length && !IsOptionName(args[i + 1], allowSlashOptions);
             commandLineArgs[args[i]] = hasValue ? args[++i] : string.Empty;
         }
 
@@ -86,10 +98,10 @@ public static class Args
     }
 
     /// <summary>
-    /// <c>--name</c>, or <c>-n</c>: a single dash followed by a letter, so that negative numbers such as <c>-5</c>
-    /// remain values.
+    /// A single dash or an enabled slash prefix must precede a letter so negative numbers remain values.
     /// </summary>
-    private static bool IsOptionName(string argument)
+    private static bool IsOptionName(string argument, bool allowSlashOptions)
         => argument.StartsWith("--", StringComparison.Ordinal)
-           || (argument.Length > 1 && argument[0] == '-' && char.IsLetter(argument[1]));
+           || (argument.Length > 1 && (argument[0] == '-' || (allowSlashOptions && argument[0] == '/'))
+               && char.IsLetter(argument[1]));
 }

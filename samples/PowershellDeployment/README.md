@@ -20,6 +20,28 @@ The health endpoint returns `Healthy`. The status endpoint reports the service
 name, deployment environment and current UTC time. Kestrel listens on loopback
 by default. Set `Urls` in `appsettings.json` to change the listening address.
 
+## Run as a local Windows service
+
+Stop the console instance first to free the port. Run the following command
+from the repository root in an elevated PowerShell terminal. The local sample
+runs as `LocalSystem`, so protect the published files from untrusted writes.
+
+```powershell
+dotnet run --file samples/PowershellDeployment/deploy.cs
+```
+
+The script installs a missing service and starts a stopped one. It leaves a
+running instance in place. It waits up to 30 seconds for the service to run
+and for `/health` to return a successful HTTP response with the body `Healthy`.
+
+To stop and remove the service, run the command below. You can also use
+`-u` or `/uninstall`. The published files remain in place. Running the command
+again after removal succeeds.
+
+```powershell
+dotnet run --file samples/PowershellDeployment/deploy.cs -- --uninstall
+```
+
 ## Package and deploy
 
 Stop the console instance and package the entire publish directory so the

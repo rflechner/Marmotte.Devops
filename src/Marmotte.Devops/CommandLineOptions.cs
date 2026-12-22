@@ -11,7 +11,7 @@ namespace Marmotte.Devops;
 /// </summary>
 /// <remarks>
 /// <para>
-/// It is also a read-only dictionary of the raw values, by option name including its <c>--</c> or <c>-</c> prefix,
+/// It is also a read-only dictionary of the raw values, by option name including its original prefix,
 /// where a flag has the empty string as value.
 /// </para>
 /// <code>
