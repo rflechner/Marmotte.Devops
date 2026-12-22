@@ -1,10 +1,12 @@
 # Kestrel API as a Windows service
 
-Run these commands from the repository root. The sample targets .NET 10 and
-uses the same executable for console runs and the Windows service manager.
+From the repository root, use the .NET 11 SDK to publish the .NET 10 worker
+for Windows x64. The self-contained output includes the .NET and ASP.NET Core
+runtimes. The target machine needs no separate .NET installation.
 
 ```powershell
-dotnet run --project samples/PowershellDeployment/PowershellDeploymentSample
+dotnet run --file samples/PowershellDeployment/build.cs
+./artifacts/marmotte-worker/MarmotteWorker.exe
 ```
 
 In another terminal on the same host, check the API.
@@ -20,15 +22,14 @@ by default. Set `Urls` in `appsettings.json` to change the listening address.
 
 ## Package and deploy
 
-The target needs the ASP.NET Core 10 runtime for Windows x64.
+Stop the console instance and package the entire publish directory so the
+executable, configuration and runtime files are at the root of the ZIP.
 
 ```powershell
-dotnet publish samples/PowershellDeployment/PowershellDeploymentSample -c Release -r win-x64 --self-contained false -o artefacts/powershell-service/publish
-Compress-Archive -Path artefacts/powershell-service/publish/* -DestinationPath artefacts/powershell-service/publish.zip -Force
+Compress-Archive -Path artifacts/marmotte-worker/* -DestinationPath artifacts/marmotte-worker.zip -Force
 dotnet run --file deploy-service.cs -- --show-plan
 ```
 
 Follow the [Windows service deployment guide](../../docs/winrm-service.md)
-to configure credentials and deploy the ZIP. The installer uses
+to configure credentials and deploy `artifacts/marmotte-worker.zip`. The installer uses
 `MarmotteWorker.exe` and sets `Deployment:Environment` from `DEPLOY_ENVIRONMENT`.
-Stop the console instance before starting the service on the same port.

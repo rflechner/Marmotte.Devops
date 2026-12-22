@@ -11,6 +11,7 @@ public static partial class Ps
     /// <summary>Commands from <c>Microsoft.PowerShell.Management</c>.</summary>
     public static class WindowsServices
     {
+        [PowerShellType("System.ServiceProcess.ServiceController")]
         public sealed record ServiceInfo(string Name, string DisplayName, string Status, string StartType);
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Get-Service</c>.</summary>
@@ -48,7 +49,7 @@ public static partial class Ps
         public enum NewServiceStartupType { Automatic, Manual, Disabled, AutomaticDelayedStart, InvalidValue }
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\New-Service</c>.</summary>
-        public static PowerShellCommand NewService(
+        public static PowerShellCommand<ServiceInfo> NewService(
             string name,
             string binaryPathName,
             string? displayName = null,
@@ -84,7 +85,7 @@ public static partial class Ps
             });
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Restart-Service</c>.</summary>
-        public static PowerShellCommand RestartService(
+        public static PowerShellCommand<ServiceInfo> RestartService(
             string[] name,
             bool? force = null,
             bool? passThru = null,
@@ -104,7 +105,7 @@ public static partial class Ps
             });
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Restart-Service</c>.</summary>
-        public static PowerShellCommand RestartServiceByDisplayName(
+        public static PowerShellCommand<ServiceInfo> RestartServiceByDisplayName(
             string[] displayName,
             bool? force = null,
             bool? passThru = null,
@@ -124,7 +125,7 @@ public static partial class Ps
             });
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Resume-Service</c>.</summary>
-        public static PowerShellCommand ResumeService(
+        public static PowerShellCommand<ServiceInfo> ResumeService(
             string[] name,
             bool? passThru = null,
             string[]? include = null,
@@ -142,7 +143,7 @@ public static partial class Ps
             });
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Resume-Service</c>.</summary>
-        public static PowerShellCommand ResumeServiceByDisplayName(
+        public static PowerShellCommand<ServiceInfo> ResumeServiceByDisplayName(
             string[] displayName,
             bool? passThru = null,
             string[]? include = null,
@@ -164,7 +165,7 @@ public static partial class Ps
         public enum SetServiceStatus { Running, Stopped, Paused }
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Set-Service</c>.</summary>
-        public static PowerShellCommand SetService(
+        public static PowerShellCommand<ServiceInfo> SetService(
             string name,
             string? displayName = null,
             string? description = null,
@@ -190,7 +191,7 @@ public static partial class Ps
             });
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Start-Service</c>.</summary>
-        public static PowerShellCommand StartService(
+        public static PowerShellCommand<ServiceInfo> StartService(
             string[] name,
             bool? passThru = null,
             string[]? include = null,
@@ -208,7 +209,7 @@ public static partial class Ps
             });
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Start-Service</c>.</summary>
-        public static PowerShellCommand StartServiceByDisplayName(
+        public static PowerShellCommand<ServiceInfo> StartServiceByDisplayName(
             string[] displayName,
             bool? passThru = null,
             string[]? include = null,
@@ -226,7 +227,7 @@ public static partial class Ps
             });
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Stop-Service</c>.</summary>
-        public static PowerShellCommand StopService(
+        public static PowerShellCommand<ServiceInfo> StopService(
             string[] name,
             bool? force = null,
             bool? noWait = null,
@@ -248,7 +249,7 @@ public static partial class Ps
             });
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Stop-Service</c>.</summary>
-        public static PowerShellCommand StopServiceByDisplayName(
+        public static PowerShellCommand<ServiceInfo> StopServiceByDisplayName(
             string[] displayName,
             bool? force = null,
             bool? noWait = null,
@@ -270,7 +271,7 @@ public static partial class Ps
             });
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Suspend-Service</c>.</summary>
-        public static PowerShellCommand SuspendService(
+        public static PowerShellCommand<ServiceInfo> SuspendService(
             string[] name,
             bool? passThru = null,
             string[]? include = null,
@@ -288,7 +289,7 @@ public static partial class Ps
             });
 
         /// <summary>Builds a call to <c>Microsoft.PowerShell.Management\Suspend-Service</c>.</summary>
-        public static PowerShellCommand SuspendServiceByDisplayName(
+        public static PowerShellCommand<ServiceInfo> SuspendServiceByDisplayName(
             string[] displayName,
             bool? passThru = null,
             string[]? include = null,

@@ -7,7 +7,7 @@ namespace Marmotte.Devops.PowerShell.Generator;
 internal static class Generator
 {
     private sealed record ModuleSpec(string Module, Command[] Commands);
-    private sealed record Command(string Name, Parameter[] Parameters, string? Variant = null);
+    private sealed record Command(string Name, Parameter[] Parameters, string? Variant = null, string[]? OutputTypes = null);
     private sealed record Parameter(string Name, string Type, bool Required = false, string[]? Values = null);
     internal sealed record GeneratedFile(string FileName, string Header, string Code);
 
@@ -18,6 +18,22 @@ internal static class Generator
         ["Object"] = "object", ["Object[]"] = "object[]",
         ["DateTime"] = "DateTime", ["String[]"] = "string[]", ["Int32[]"] = "int[]",
         ["UInt32[]"] = "uint[]", ["Int64[]"] = "long[]"
+    };
+
+    // Only project portable values. A System.IO.FileInfo constructed on the client would read the wrong disk.
+    private sealed record Output(string Type, string? Properties = null);
+    private static readonly Dictionary<string, Output> Outputs = new()
+    {
+        ["System.String"] = new("string"), ["System.Boolean"] = new("bool"), ["System.Byte"] = new("byte"),
+        ["System.SByte"] = new("sbyte"), ["System.Int16"] = new("short"), ["System.UInt16"] = new("ushort"),
+        ["System.Int32"] = new("int"), ["System.UInt32"] = new("uint"), ["System.Int64"] = new("long"),
+        ["System.UInt64"] = new("ulong"), ["System.Single"] = new("float"), ["System.Double"] = new("double"),
+        ["System.Decimal"] = new("decimal"), ["System.DateTime"] = new("DateTime"),
+        ["System.Guid"] = new("global::System.Guid"), ["System.TimeSpan"] = new("global::System.TimeSpan"),
+        ["System.DateTimeOffset"] = new("global::System.DateTimeOffset"),
+        ["System.IO.FileInfo"] = new("FileInfo", "string Name, string FullName, long Length, DateTime LastWriteTimeUtc"),
+        ["System.IO.DirectoryInfo"] = new("DirectoryInfo", "string Name, string FullName, DateTime LastWriteTimeUtc"),
+        ["System.ServiceProcess.ServiceController"] = new("ServiceInfo", "string Name, string DisplayName, string Status, string StartType")
     };
 
     internal static GeneratedFile Generate(string json,
@@ -60,15 +76,44 @@ internal static class Generator
             .AppendLine($"    public static class {className}")
             .AppendLine("    {");
 
-        // ServiceController exposes Name as a PowerShell alias. Keep live handles and nested services on the target.
-        bool IsServiceQuery(Command command) =>
-            module.Module.Equals("Microsoft.PowerShell.Management", StringComparison.OrdinalIgnoreCase) &&
-            command.Name.Equals("Get-Service", StringComparison.OrdinalIgnoreCase);
-        if (commands.Any(IsServiceQuery))
+        var resultTypes = new Dictionary<string, string>();
+        void DeclareResult(string name, string declaration)
         {
-            if (!members.Add("ServiceInfo")) throw new InvalidDataException("ServiceInfo is reserved for Get-Service.");
-            code.AppendLine("        public sealed record ServiceInfo(string Name, string DisplayName, string Status, string StartType);")
-                .AppendLine();
+            if (resultTypes.TryGetValue(name, out var previous))
+            {
+                if (previous != declaration) throw new InvalidDataException($"Conflicting output types for {name}.");
+                return;
+            }
+            if (!members.Add(name)) throw new InvalidDataException($"Duplicate member {className}.{name}.");
+            resultTypes.Add(name, declaration);
+            code.AppendLine(declaration).AppendLine();
+        }
+
+        string GenerateReturnType(Command command, string stem)
+        {
+            var names = command.OutputTypes;
+            // Metadata exported before OutputTypes already supported typed Get-Service queries.
+            if (names is null && module.Module.Equals("Microsoft.PowerShell.Management", StringComparison.OrdinalIgnoreCase) &&
+                command.Name.Equals("Get-Service", StringComparison.OrdinalIgnoreCase))
+                names = ["System.ServiceProcess.ServiceController"];
+
+            if (names is not { Length: > 0 } || names.Any(n => n is null || !Outputs.ContainsKey(n)))
+                return "PowerShellCommand";
+
+            var types = new List<string>();
+            foreach (var name in names.Distinct().Order(StringComparer.Ordinal))
+            {
+                var output = Outputs[name];
+                types.Add(output.Type);
+                if (output.Properties is not null)
+                    DeclareResult(output.Type, $"        [PowerShellType(\"{name}\")]\n" +
+                        $"        public sealed record {output.Type}({output.Properties});");
+            }
+
+            if (types.Count == 1) return $"PowerShellCommand<{types[0]}>";
+            var result = stem + "Result";
+            DeclareResult(result, $"        public union {result}({string.Join(", ", types)});");
+            return $"PowerShellCommand<{result}>";
         }
 
         foreach (var command in commands.OrderBy(c => c.Name, StringComparer.Ordinal).ThenBy(c => c.Variant, StringComparer.Ordinal))
@@ -113,7 +158,7 @@ internal static class Generator
             }
 
             var qualified = $@"{module.Module}\{command.Name}";
-            var returnType = IsServiceQuery(command) ? "PowerShellCommand<ServiceInfo>" : "PowerShellCommand";
+            var returnType = GenerateReturnType(command, stem);
             code.AppendLine($"        /// <summary>Builds a call to <c>{qualified}</c>.</summary>")
                 .Append($"        public static {returnType} {method}(");
             if (declarations.Count > 0) code.AppendLine().Append("            ").AppendJoin(",\n            ", declarations);

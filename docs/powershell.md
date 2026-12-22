@@ -13,8 +13,8 @@ Commit the tool manifest so other contributors can run `dotnet tool restore`.
 
 ```sh
 dotnet tool install --local Marmotte.Devops.PowerShell.Generator
-dotnet tool run marmotte-ps -- --module Microsoft.PowerShell.Utility --command Get-FileHash
-dotnet tool run marmotte-ps -- --module Microsoft.PowerShell.Management --command Get-Content,Test-Path
+dotnet tool run marmotte-ps -- --module Microsoft.PowerShell.Utility --command Get-FileHash,Get-Date
+dotnet tool run marmotte-ps -- --module Microsoft.PowerShell.Management --command Get-Content,Test-Path,Get-ChildItem
 ```
 
 By default the tool uses Windows PowerShell on Windows and `pwsh` elsewhere.
@@ -87,11 +87,52 @@ var matches = await session.Run(
     select new { service.DisplayName, service.Status });
 ```
 
-`Run` executes the command once and returns a list. PowerShell sends the selected
-row type's properties as JSON. C# evaluates the filters and projections locally.
-Use command parameters to limit the results on the target. For other commands,
-call `.AsQuery<MyRow>()` with a flat record whose property names and types match
-the PowerShell output. Enum values arrive as strings. Use `.Invoke(session)` for text.
+`Run` accepts a typed command or a LINQ query. It executes the command once and
+returns a list. C# evaluates filters and projections locally. Use command
+parameters to limit the results on the target.
+
+## Match multiple output types
+
+The generator reads `(Get-Command ...).OutputType`. A single supported type
+produces a `PowerShellCommand<T>`, such as `PowerShellCommand<bool>` for
+`Test-Path`. Multiple supported types produce a C# union for each output item.
+For example, one `Get-ChildItem` call can return both files and directories.
+
+```csharp
+var entries = await session.Run(Ps.Management.GetChildItem(path: [@"C:\Apps"]));
+foreach (var entry in entries)
+{
+    switch (entry)
+    {
+        case Ps.Management.FileInfo file:
+            Console.WriteLine($"{file.Name} ({file.Length} bytes)");
+            break;
+        case Ps.Management.DirectoryInfo directory:
+            Console.WriteLine($"{directory.Name}/");
+            break;
+    }
+}
+
+var date = (await session.Run(Ps.Utility.GetDate())).Single();
+var formatted = (await session.Run(Ps.Utility.GetDate(format: "o"))).Single();
+if (date is DateTime value && formatted is string text)
+    Console.WriteLine($"{value.Year} — {text}");
+```
+
+PowerShell sends the actual type with each value. The generated
+`GetDateResult(DateTime, string)` union preserves a formatted string even
+when it looks like an ISO date. File, directory and service records contain
+snapshots of properties read on the target. Enum properties arrive as strings.
+
+The generator supports strings, booleans, numeric scalars, `DateTime`,
+`DateTimeOffset`, `TimeSpan`, `Guid` and the three record types above.
+If the output types are missing or any type is unsupported, the wrapper keeps
+the plain `PowerShellCommand` API. You can supply a flat record with
+`.AsQuery<MyRow>()` or use `.Invoke(session)` for text.
+
+PowerShell can emit a type missing from its metadata. A typed query reports
+that mismatch. For example, `Get-ChildItem -Name` emits strings, so use
+`await session.Run(Ps.Management.GetChildItem(name: true).AsQuery<string>())`.
 
 ## Regenerate without installing modules in CI
 
@@ -103,7 +144,8 @@ dotnet tool run marmotte-ps -- --module WebAdministration --class Iis --command 
 dotnet tool run marmotte-ps -- --input modules/iis.json --class Iis --check
 ```
 
-Commit the signatures and generated files alongside your script. To regenerate
+Commit the signatures and generated files alongside your script. Re-export
+older metadata to capture `OutputTypes` for typed queries. To regenerate
 from the saved signatures, omit `--check`. To inspect a different host executable,
 pass `--shell pwsh` or an executable path with `--module`.
 

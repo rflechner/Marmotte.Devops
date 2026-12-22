@@ -46,6 +46,7 @@ $commands = foreach ($name in ($CommandName | Sort-Object -Unique)) {
         continue
     }
     $command = Get-Command -Name $name -Module $Module -CommandType Cmdlet,Function
+    $outputTypes = @($command.OutputType | ForEach-Object { $_.Name } | Sort-Object -Unique)
     $omitted = @{}
     $first = $true
     foreach ($set in ($command.ParameterSets | Sort-Object @{ Expression = 'IsDefault'; Descending = $true }, Name)) {
@@ -71,6 +72,7 @@ $commands = foreach ($name in ($CommandName | Sort-Object -Unique)) {
         if ($skip) { continue }
         $entry = [ordered]@{ Name = $command.Name }
         if (!$first) { $entry.Variant = $set.Name }
+        if ($outputTypes.Count) { $entry.OutputTypes = $outputTypes }
         $entry.Parameters = $parameters
         $first = $false
         $entry

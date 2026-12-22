@@ -9,6 +9,75 @@ public sealed class PowerShellGeneratorTests
 {
     private sealed record FileRow(string Name, long Length);
 
+    [PowerShellType("System.IO.FileInfo")]
+    private sealed record FileEntry(string Name, string FullName, long Length, DateTime LastWriteTimeUtc);
+
+    [PowerShellType("System.IO.DirectoryInfo")]
+    private sealed record FolderEntry(string Name, string FullName, DateTime LastWriteTimeUtc);
+
+    private union ChildItem(FolderEntry, FileEntry);
+    private union DateResult(DateTime, string);
+
+    [Fact]
+    public async Task Each_child_item_keeps_its_remote_type_and_can_be_pattern_matched_in_LINQ()
+    {
+        using var session = RemoteSession.Local();
+        var token = TestContext.Current.CancellationToken;
+        var directory = Directory.CreateTempSubdirectory("children-");
+        try
+        {
+            var children = new PowerShellCommand<ChildItem>(@"Microsoft.PowerShell.Management\Get-ChildItem",
+                new() { ["LiteralPath"] = directory.FullName });
+            Assert.Empty(await session.Run(children, token));
+            var folder = directory.CreateSubdirectory("folder");
+            var path = Path.Combine(directory.FullName, "one.txt");
+            File.WriteAllText(path, "a");
+
+            var rows = await session.Run(children, token);
+            Assert.Equal(2, rows.Count);
+            Assert.Contains(rows, item => item is FolderEntry entry && entry.FullName == folder.FullName);
+            Assert.Contains(rows, item => item is FileEntry { Length: 1 } file && file.FullName == path &&
+                file.LastWriteTimeUtc == File.GetLastWriteTimeUtc(path));
+            var lengths = from child in children select child is FileEntry file ? file.Length : 0L;
+            Assert.Equal(1L, (await session.Run(lengths, token)).Sum());
+
+            var names = new PowerShellCommand<ChildItem>(@"Microsoft.PowerShell.Management\Get-ChildItem",
+                new() { ["LiteralPath"] = directory.FullName, ["Name"] = true });
+            var error = await Assert.ThrowsAnyAsync<System.Management.Automation.RuntimeException>(() => session.Run(names, token));
+            Assert.Contains("System.String", error.Message);
+            Assert.Equal(2, (await session.Run(names.AsQuery<string>(), token)).Count);
+        }
+        finally { directory.Delete(recursive: true); }
+    }
+
+    [Fact]
+    public async Task Single_scalar_outputs_retain_their_value_and_order()
+    {
+        using var session = RemoteSession.Local();
+        var token = TestContext.Current.CancellationToken;
+        var paths = new PowerShellCommand<bool>(@"Microsoft.PowerShell.Management\Test-Path",
+            new() { ["LiteralPath"] = new[] { Path.GetTempPath(), Path.Combine(Path.GetTempPath(), Path.GetRandomFileName()) } });
+        Assert.Equal([true, false], await session.Run(paths, token));
+
+        var span = new PowerShellCommand<TimeSpan>(@"Microsoft.PowerShell.Utility\New-TimeSpan", new() { ["Seconds"] = 42 });
+        Assert.Equal(TimeSpan.FromSeconds(42), Assert.Single(await session.Run(span, token)));
+    }
+
+    [Fact]
+    public async Task Date_and_ISO_text_use_different_union_cases_even_with_the_same_JSON_representation()
+    {
+        using var session = RemoteSession.Local();
+        var token = TestContext.Current.CancellationToken;
+        var when = new DateTime(2026, 1, 15, 12, 30, 45, DateTimeKind.Local);
+        PowerShellCommand<DateResult> GetDate(string? format = null) =>
+            new(@"Microsoft.PowerShell.Utility\Get-Date", new() { ["Date"] = when, ["Format"] = format });
+
+        var date = Assert.Single(await session.Run(GetDate(), token));
+        var text = Assert.Single(await session.Run(GetDate("o"), token));
+        Assert.Equal(when, Assert.IsType<DateTime>(date.Value));
+        Assert.Equal(when.ToString("o"), Assert.IsType<string>(text.Value));
+    }
+
     [Fact]
     public async Task Query_reads_typed_rows_and_applies_CSharp_filters_and_projections()
     {
@@ -52,6 +121,43 @@ public sealed class PowerShellGeneratorTests
         """;
 
     [Fact]
+    public void Output_types_generate_shared_records_and_one_stable_union_across_parameter_sets()
+    {
+        const string metadata = """
+            {"Module":"Example.Tools","Commands":[
+              {"Name":"Read-Item","Parameters":[],"OutputTypes":["System.IO.FileInfo","System.IO.DirectoryInfo","System.IO.FileInfo"]},
+              {"Name":"Read-Item","Variant":"Path","Parameters":[],"OutputTypes":["System.IO.DirectoryInfo","System.IO.FileInfo"]},
+              {"Name":"Read-File","Parameters":[],"OutputTypes":["System.IO.FileInfo"]},
+              {"Name":"Test-Item","Parameters":[],"OutputTypes":["System.Boolean","System.Boolean"]},
+              {"Name":"Read-Unknown","Parameters":[],"OutputTypes":["System.String","External.SomeType"]},
+              {"Name":"Read-Other","Parameters":[]}
+            ]}
+            """;
+        var code = CmdletGenerator.Generate(metadata).Code;
+        Assert.Single(code.Split('\n'), line => line.Contains("public union ReadItemResult(DirectoryInfo, FileInfo);"));
+        Assert.Single(code.Split('\n'), line => line.Contains("public sealed record FileInfo("));
+        Assert.Contains("""[PowerShellType("System.IO.DirectoryInfo")]""", code);
+        Assert.Contains("PowerShellCommand<ReadItemResult> ReadItem(", code);
+        Assert.Contains("PowerShellCommand<ReadItemResult> ReadItemByPath(", code);
+        Assert.Contains("PowerShellCommand<FileInfo> ReadFile(", code);
+        Assert.Contains("PowerShellCommand<bool> TestItem(", code);
+        Assert.Contains("PowerShellCommand ReadUnknown(", code);
+        Assert.Contains("PowerShellCommand ReadOther(", code);
+        Assert.DoesNotContain("External.SomeType", code);
+        Assert.Throws<InvalidDataException>(() => CmdletGenerator.Generate(metadata, className: "ReadItemResult"));
+    }
+
+    [Fact]
+    public void Older_metadata_preserves_the_existing_service_query()
+    {
+        var file = CmdletGenerator.Generate("""
+            {"Module":"Microsoft.PowerShell.Management","Commands":[{"Name":"Get-Service","Parameters":[]}]}
+            """);
+        Assert.Contains("PowerShellCommand<ServiceInfo> GetService(", file.Code);
+        Assert.Contains("public sealed record ServiceInfo(string Name, string DisplayName, string Status, string StartType);", file.Code);
+    }
+
+    [Fact]
     public void Selection_is_case_insensitive_and_keeps_distinct_parameter_sets_and_typed_choices()
     {
         var file = CmdletGenerator.Generate(Module, ["get-entry"]);
@@ -93,12 +199,16 @@ public sealed class PowerShellGeneratorTests
             string[] input = ["--input", "commands.json", "--class", "Selected"];
             if (OperatingSystem.IsWindows())
             {
-                var inspected = await RunAsync("--module", "Microsoft.PowerShell.Utility", "--command", "Get-FileHash",
+                var inspected = await RunAsync("--module", "Microsoft.PowerShell.Utility", "--command", "Get-FileHash,Get-Date",
                     "--save-metadata", "commands.json", "--class", "Selected");
                 Assert.IsType<Shell.ShellExecuteSuccess>(inspected.Value);
                 var json = File.ReadAllText(metadata);
                 Assert.Contains("Get-FileHash", json);
-                Assert.DoesNotContain("Get-Date", json);
+                Assert.DoesNotContain("Get-Random", json);
+                Assert.Contains("System.DateTime", json);
+                var generated = File.ReadAllText(Path.Combine(root.FullName, "Generated", "Ps.Selected.g.cs"));
+                Assert.Contains("public union GetDateResult(DateTime, string);", generated);
+                Assert.Contains("PowerShellCommand<GetDateResult> GetDate(", generated);
             }
             else
             {

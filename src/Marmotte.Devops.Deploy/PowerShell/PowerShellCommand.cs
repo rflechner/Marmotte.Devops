@@ -8,21 +8,35 @@ public class PowerShellCommand
     // Both transports bind strings. A single JSON object preserves arrays, numbers and explicit false
     // switches without putting argument values in PowerShell source, the process arguments or the plan.
     private const string Script = """
-        param($commandName, $argumentsJson, $propertyName, $columns)
+        param($commandName, $argumentsJson, $propertyName, $projectionJson)
         $ErrorActionPreference = 'Stop'
         $parameters = ConvertFrom-Json -InputObject $argumentsJson
         $bound = @{}
         foreach ($p in $parameters.PSObject.Properties) { $bound[$p.Name] = $p.Value }
-        if ($columns) {
-            $names = $columns.Split(',')
+        if ($projectionJson) {
+            $columns = ConvertFrom-Json -InputObject $projectionJson
             $rows = @(& $commandName @bound | ForEach-Object {
-                $row = @{}
-                foreach ($name in $names) {
-                    $value = $_.$name
-                    if ($value -is [Enum]) { $value = $value.ToString() }
-                    $row[$name] = $value
+                $typeName = $_.GetType().FullName
+                $names = $columns.$typeName
+                if ($null -eq $names) { $names = $columns.'*' }
+                if ($null -eq $names) { throw "Unexpected output type '$typeName' from $commandName." }
+                if ($names.Count) {
+                    $value = @{}
+                    foreach ($name in $names) {
+                        $field = $_.$name
+                        if ($field -is [Enum]) { $field = $field.ToString() }
+                        if ($field -is [datetime]) { $field = $field.ToString('o', [cultureinfo]::InvariantCulture) }
+                        $value[$name] = $field
+                    }
+                } else {
+                    $value = $_.PSObject.BaseObject
+                    if ($value -is [datetime] -or $value -is [datetimeoffset]) {
+                        $value = $value.ToString('o', [cultureinfo]::InvariantCulture)
+                    } elseif ($value -is [timespan] -or $value -is [guid]) {
+                        $value = $value.ToString()
+                    }
                 }
-                $row
+                @{ Type = $typeName; Value = $value }
             })
             ConvertTo-Json -InputObject $rows -Compress -Depth 4
         } elseif ($propertyName) {
@@ -59,24 +73,18 @@ public class PowerShellCommand
     public Task<string> Invoke(IRemoteSession session, CancellationToken cancellationToken = default) =>
         InvokeAsync(session, "", cancellationToken);
 
-    private Task<string> InvokeAsync(IRemoteSession session, string columns, CancellationToken cancellationToken) =>
+    private Task<string> InvokeAsync(IRemoteSession session, string projectionJson, CancellationToken cancellationToken) =>
         session.InvokePowerShell(Script, new Dictionary<string, string>
         {
             ["commandName"] = _name, ["argumentsJson"] = _argumentsJson, ["propertyName"] = _property,
-            ["columns"] = columns
+            ["projectionJson"] = projectionJson
         }, cancellationToken);
 
-    /// <summary>Reads matching PowerShell properties into a flat C# result type when the query runs.</summary>
-    public PowerShellQuery<T> AsQuery<T>() where T : class
+    /// <summary>Reads PowerShell results as scalars, flat records or a union of those types.</summary>
+    public PowerShellQuery<T> AsQuery<T>()
     {
-        var columns = string.Join(",", typeof(T).GetProperties(System.Reflection.BindingFlags.Instance |
-            System.Reflection.BindingFlags.Public).Where(p => p.GetIndexParameters().Length == 0).Select(p => p.Name));
-        if (columns.Length == 0) throw new ArgumentException("The result type must expose public properties.");
-        return new(async (session, token) =>
-        {
-            var json = await InvokeAsync(session, columns, token);
-            return JsonSerializer.Deserialize<T[]>(json) ?? throw new JsonException("Expected a PowerShell result array.");
-        });
+        var projection = new PowerShellProjection<T>();
+        return new(async (session, token) => projection.Read(await InvokeAsync(session, projection.Json, token)));
     }
 
     /// <summary>Creates a deployment step. Only the command name appears in the offline plan.</summary>

@@ -2,7 +2,7 @@ namespace Marmotte.Devops.Deploy;
 
 /// <summary>A command with a default result type for LINQ queries.</summary>
 public sealed class PowerShellCommand<T>(string name, Dictionary<string, object?> parameters)
-    : PowerShellCommand(name, parameters) where T : class
+    : PowerShellCommand(name, parameters)
 {
     public PowerShellQuery<T> Where(Func<T, bool> predicate) => AsQuery<T>().Where(predicate);
     public PowerShellQuery<TResult> Select<TResult>(Func<T, TResult> selector) => AsQuery<T>().Select(selector);
@@ -23,6 +23,11 @@ public sealed class PowerShellQuery<T>
 
 public static class PowerShellQueryExtensions
 {
+    /// <summary>Runs a typed command and returns one value per PowerShell output object.</summary>
+    public static Task<IReadOnlyList<T>> Run<T>(this IRemoteSession session, PowerShellCommand<T> command,
+        CancellationToken cancellationToken = default) =>
+        session.Run(command.AsQuery<T>(), cancellationToken);
+
     /// <summary>Runs the command once and materializes the LINQ result.</summary>
     public static async Task<IReadOnlyList<T>> Run<T>(this IRemoteSession session, PowerShellQuery<T> query,
         CancellationToken cancellationToken = default) =>
