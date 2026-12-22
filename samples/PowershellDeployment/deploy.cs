@@ -40,15 +40,6 @@ var options = Args.ParseCommandLineArgs(args, allowSlashOptions: true);
 var wait = options.GetBoolOrDefault("--wait", defaultValue: false);
 var uninstall = options.GetBoolOrDefault(["--uninstall", "-u", "/uninstall"], defaultValue: false);
 
-// Only a single bare switch may remove the service.
-// var uninstall = args.Length == 1 && options.ContainsKey(args[0]) &&
-//                 options.GetBool("--uninstall", "-u", "/uninstall");
-// if (args.Length != 0 && !uninstall)
-// {
-//     Console.Error.WriteLine("Usage: dotnet run --file deploy.cs -- [--uninstall | -u | /uninstall]");
-//     return 2;
-// }
-
 if (!OperatingSystem.IsWindows())
 {
     Console.Error.WriteLine("This proof of concept requires Windows.");
